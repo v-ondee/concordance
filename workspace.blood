@@ -1,6 +1,4 @@
 Workspace {
     members: ["pkg/**", "bench", "tools/*", "examples/*"]
-    toolchain: "0.0.24"
-    // The example draws its screen with `tui`, which talks to the terminal through C.
-    grants: [Grant { via: ["tui", "terminal"], caps: [.Env], allow_ffi: true }]
+    toolchain: "0.0.26"
 }

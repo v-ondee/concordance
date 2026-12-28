@@ -11,5 +11,7 @@ Package {
         Dep { name: "concordance.stem.english", caps: [] }
         Dep { name: "concordance.stem.russian", caps: [] }
         Dep { name: "tui", source: .Blood, caps: [.Env], allow_ffi: true }
+        Dep { name: "terminal", source: .Blood, caps: [.Env], allow_ffi: true }
+        Dep { name: "ui.tokens", source: .Blood }
     ]
 }
