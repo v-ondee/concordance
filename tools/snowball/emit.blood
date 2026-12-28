@@ -1,0 +1,349 @@
+namespace snowball
+
+// Blood for a program: every command is a `bool` expression, what Snowball calls its signal.
+
+struct Emitter {
+    program: Program
+    /// The number of the next local.
+    next: u64 = 0
+    /// The groupings a routine tests: the others only make them up and are not written.
+    tested: Set<str> = Set.new()
+}
+
+priv fn quoted(text: str) -> str {
+    let escaped = text.replace("\\", "\\\\").replace("\"", "\\\"").replace("$$", "$$$$")
+    "\"$escaped\""
+}
+
+priv fn Emitter.local(mut e: Emitter) -> str {
+    e.next += 1
+    "m${e.next}"
+}
+
+/// The cursor kept, to be put back: from the end when reading backwards, so that it stays right when
+/// the word changes before it.
+priv fn kept(back: bool) -> str { if back { "w.l - w.c" } else { "w.c" } }
+
+priv fn put_back(back: bool, m: str) -> str { if back { "w.c = w.l - $m" } else { "w.c = $m" } }
+
+priv fn suffix(back: bool) -> str { if back { "_b" } else { "" } }
+
+priv fn Emitter.arithmetic(e: Emitter, n: Node, back: bool) -> str {
+    match n.op {
+        "number" => n.text.clone(),
+        "cursor" => "w.c.to_i64()",
+        "limit" => if back { "w.lb.to_i64()" } else { "w.l.to_i64()" },
+        "len" => "w.len()",
+        "size" => "w.s.len().to_i64()",
+        "sizeof" => "v.s_${n.text}.len().to_i64()",
+        "lenof" => "concordance.snowball.Word.new(v.s_${n.text}).len()",
+        "maxint" => "std.i64.MAX",
+        "minint" => "std.i64.MIN",
+        "negate" => "(0 - ${e.arithmetic(n.kids[0], back)})",
+        "math" => "(${e.arithmetic(n.kids[0], back)} ${n.text} ${e.arithmetic(n.kids[1], back)})",
+        _ => "v.i_${n.text}",
+    }
+}
+
+priv fn Emitter.argument(e: Emitter, n: Node) -> str {
+    if n.op == "literal" { quoted(n.text) } else { "v.s_${n.text}" }
+}
+
+priv fn Emitter.named(mut e: Emitter, name: str, back: bool) -> str {
+    if e.program.booleans.contains(name) { return "v.b_$name" }
+    if e.program.strings.contains(name) { return "w.eq${suffix(back)}(v.s_$name)" }
+    if e.program.groupings.contains(name) {
+        let _ = e.tested.insert(name.clone())
+        return "w.in_group${suffix(back)}(g_$name)"
+    }
+    "r_$name(mut w, mut v)"
+}
+
+/// The commands one after another, each only when the one before it succeeded.
+priv fn Emitter.sequence(mut e: Emitter, parts: Vec<Node>, back: bool) -> str {
+    let out: Vec<str> = []
+    for part in parts {
+        let one = e.command(part, back)
+        if one != "true" { out.push(move one) }
+    }
+    if out.is_empty() { return "true" }
+    if out.len() == 1 { return out[0].clone() }
+    "(${std.text.join(out, "\n&& ")})"
+}
+
+priv fn Emitter.either(mut e: Emitter, parts: Vec<Node>, back: bool, between: str) -> str {
+    let m = e.local()
+    let out = e.command(parts[0], back)
+    for i in 1..parts.len() {
+        let next = e.command(parts[i], back)
+        out = "$out\n$between {\n${put_back(back, m)}\n$next\n}"
+    }
+    "{\nlet $m = ${kept(back)}\n$out\n}"
+}
+
+priv fn Emitter.looking(mut e: Emitter, n: Node, back: bool, past: bool) -> str {
+    let m = e.local()
+    let inner = e.command(n.kids[0], back)
+    let found: str = if past { "break true" } else { "${put_back(back, m)}\nbreak true" }
+    "loop {\nlet $m = ${kept(back)}\nif $inner {\n$found\n}\n${put_back(back, m)}\nif !w.next${suffix(back)}() { break false }\n}"
+}
+
+priv fn Emitter.repeated(mut e: Emitter, part: Node, back: bool) -> str {
+    let m = e.local()
+    let inner = e.command(part, back)
+    "{\nloop {\nlet $m = ${kept(back)}\nif !($inner) {\n${put_back(back, m)}\nbreak\n}\n}\ntrue\n}"
+}
+
+priv fn Emitter.times(mut e: Emitter, n: Node, back: bool) -> str {
+    let times = e.arithmetic(n.kids[0], back)
+    let inner = e.command(n.kids[1], back)
+    let ok = e.local()
+    let count = e.local()
+    "{\nlet $ok = true\nlet $count: i64 = $times\nfor _ in 0..$count.to_u64() {\nif !($inner) {\n$ok = false\nbreak\n}\n}\n$ok\n}"
+}
+
+/// The action of the among that was matched, by its number.
+priv fn Emitter.chosen(mut e: Emitter, id: u64, back: bool) -> str {
+    let arms: str = ""
+    let count = e.program.amongs[id].actions.len()
+    let all_true = true
+    for i in 0..count {
+        let action = e.program.amongs[id].actions[i].clone()
+        let code = e.command(action, back)
+        if code != "true" { all_true = false }
+        arms.push("${i + 1} => $code,\n")
+    }
+    let matched: str = if all_true { "a$id != 0" } else { "match a$id {\n${arms}_ => false,\n}" }
+    let starter = e.program.amongs[id].starter.clone()
+    if starter.is_empty() { return matched }
+    let first = e.sequence(starter, back)
+    "(a$id != 0\n&& $first\n&& $matched)"
+}
+
+priv fn Emitter.substring(e: Emitter, id: u64) -> str { "{\na$id = among_$id(mut w, mut v)\na$id != 0\n}" }
+
+priv fn Emitter.command(mut e: Emitter, n: Node, back: bool) -> str {
+    match n.op {
+        "sequence" => e.sequence(n.kids, back),
+        "and" => e.either(n.kids, back, "&&"),
+        "or" => e.either(n.kids, back, "||"),
+        "not" => {
+            let m = e.local()
+            let inner = e.command(n.kids[0], back)
+            "{\nlet $m = ${kept(back)}\nif $inner {\nfalse\n} else {\n${put_back(back, m)}\ntrue\n}\n}"
+        }
+        "try" => {
+            let m = e.local()
+            let inner = e.command(n.kids[0], back)
+            "{\nlet $m = ${kept(back)}\nif !($inner) { ${put_back(back, m)} }\ntrue\n}"
+        }
+        "do" => {
+            let m = e.local()
+            let inner = e.command(n.kids[0], back)
+            "{\nlet $m = ${kept(back)}\nlet _ = $inner\n${put_back(back, m)}\ntrue\n}"
+        }
+        "test" => {
+            let m = e.local()
+            let ok = e.local()
+            let inner = e.command(n.kids[0], back)
+            "{\nlet $m = ${kept(back)}\nlet $ok = $inner\nif $ok { ${put_back(back, m)} }\n$ok\n}"
+        }
+        "fail" => "{\nlet _ = ${e.command(n.kids[0], back)}\nfalse\n}",
+        "goto" => e.looking(n, back, false),
+        "gopast" => e.looking(n, back, true),
+        "repeat" => e.repeated(n.kids[0], back),
+        "loop" => e.times(n, back),
+        "atleast" => "(${e.times(n, back)}\n&& ${e.repeated(n.kids[1], back)})",
+        "literal" => "w.eq${suffix(back)}(${quoted(n.text)})",
+        "string" => "w.eq${suffix(back)}(v.s_${n.text})",
+        "name" => e.named(n.text, back),
+        "non" => {
+            let _ = e.tested.insert(n.text.clone())
+            "w.out_group${suffix(back)}(g_${n.text})"
+        }
+        "<-" => "{\nw.replace_slice(${e.argument(n.kids[0])})\ntrue\n}",
+        "insert" | "<+" | "attach" => {
+            let text = e.argument(n.kids[0])
+            // Forward, `insert` leaves the cursor after the text and `attach` before it; backward, the
+            // other way round.
+            if (n.op == "attach") != back {
+                let m = e.local()
+                "{\nlet $m = w.c\nw.insert($text)\nw.c = $m\ntrue\n}"
+            } else {
+                "{\nw.insert($text)\ntrue\n}"
+            }
+        }
+        "=" => "{\nw.assign${suffix(back)}(${e.argument(n.kids[0])})\ntrue\n}",
+        "->" => "{\nv.s_${n.text} = w.slice()\ntrue\n}",
+        "=>" => "{\nv.s_${n.text} = w.s[0..w.l].clone()\ntrue\n}",
+        "[" => if back { "{\nw.ket = w.c\ntrue\n}" } else { "{\nw.bra = w.c\ntrue\n}" },
+        "]" => if back { "{\nw.bra = w.c\ntrue\n}" } else { "{\nw.ket = w.c\ntrue\n}" },
+        "next" => "w.next${suffix(back)}()",
+        "hop" => "w.hop${suffix(back)}(${e.arithmetic(n.kids[0], back)})",
+        "tomark" => "w.to_mark${suffix(back)}(${e.arithmetic(n.kids[0], back)})",
+        "atmark" => "(w.c.to_i64() == ${e.arithmetic(n.kids[0], back)})",
+        "tolimit" => if back { "{\nw.c = w.lb\ntrue\n}" } else { "{\nw.c = w.l\ntrue\n}" },
+        "atlimit" => if back { "(w.c <= w.lb)" } else { "(w.c >= w.l)" },
+        "set" => "{\nv.b_${n.text} = true\ntrue\n}",
+        "unset" => "{\nv.b_${n.text} = false\ntrue\n}",
+        "set_integer" => "{\nv.i_${n.kids[0].text} ${n.text} ${e.arithmetic(n.kids[1], back)}\ntrue\n}",
+        "relation" => "(${e.arithmetic(n.kids[0], back)} ${n.text} ${e.arithmetic(n.kids[1], back)})",
+        "backwards" => {
+            let m = e.local()
+            let ok = e.local()
+            let inner = e.command(n.kids[0], true)
+            "{\nlet $m = w.lb\nw.lb = w.c\nw.c = w.l\nlet $ok = $inner\nw.c = w.lb\nw.lb = $m\n$ok\n}"
+        }
+        "setlimit" => {
+            let m = e.local()
+            let ok = e.local()
+            let old = e.local()
+            let bound = e.command(n.kids[0], back)
+            let inner = e.command(n.kids[1], back)
+            let held: str = if back {
+                "let $old = w.lb\nw.lb = w.c\nw.c = w.l - $m\nlet $ok = $inner\nw.lb = $old"
+            } else {
+                "let $old = w.l - w.c\nw.l = w.c\nw.c = $m\nlet $ok = $inner\nw.l += $old"
+            }
+            "{\nlet $m = ${kept(back)}\nif !($bound) {\nfalse\n} else {\n$held\n$ok\n}\n}"
+        }
+        "substring" => e.substring(n.among),
+        "chosen" => e.chosen(n.among, back),
+        "among" => "(${e.substring(n.among)}\n&& ${e.chosen(n.among, back)})",
+        "false" => "false",
+        _ => "true",
+    }
+}
+
+/// The test of a string of an among: passes it, and keeps it passed when its routine holds.
+priv fn matching(case: Case, back: bool) -> str {
+    let done: str = "return ${case.action}"
+    let body: str = if case.when.is_empty() {
+        done
+    } else {
+        "let after = w.c\nif r_${case.when}(mut w, mut v) {\nw.c = after\n$done\n}\nw.c = from"
+    }
+    if case.text.is_empty() { return if case.when.is_empty() { "$body\n" } else { "{\n$body\n}\n" } }
+    "if w.eq${suffix(back)}(${quoted(case.text)}) {\n$body\n}\n"
+}
+
+/// The number of the action of the longest string that stands at the cursor and whose routine holds,
+/// or zero. The strings are told apart by the byte next to the cursor first.
+priv fn Emitter.lookup(e: Emitter, id: u64) -> str {
+    let back = e.program.amongs[id].backward
+    let by_byte: Map<u8, Vec<Case>> = Map.new()
+    let empty: str = ""
+    let cases = e.program.amongs[id].cases.clone()
+    cases.sort_by { a, b => b.text.len().cmp(a.text.len()) }
+    for case in cases {
+        if case.text.is_empty() {
+            empty = matching(case, back)
+            continue
+        }
+        let b: u8 = if back { case.text.byte(case.text.len() - 1) } else { case.text.byte(0) }
+        let group: Vec<Case> = by_byte.lookup(b) ?? []
+        group.push(case.clone())
+        by_byte.insert(b, move group)
+    }
+    let out: str = "priv fn among_$id(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {\n"
+    // Where a string is gone back to when its routine does not hold.
+    if cases.any({ c => !c.when.is_empty() }) { out.push("let from = w.c\n") }
+    let keys: Vec<u8> = []
+    by_byte.for_each { k, _ => keys.push(k) }
+    keys.sort()
+    if !keys.is_empty() {
+        let near: str = if back { "w.c > w.lb" } else { "w.c < w.l" }
+        let at: str = if back { "w.c - 1" } else { "w.c" }
+        out.push("if $near {\nlet byte = w.s.byte($at)\n")
+        let first = true
+        for k in keys {
+            out.push("${if first { "" } else { "else " }}if byte == $k {\n")
+            for case in by_byte.lookup(k) ?? [] { out.push(matching(case, back)) }
+            out.push("}\n")
+            first = false
+        }
+        out.push("}\n")
+    }
+    out.push(empty)
+    // A string that needs no routine ends the search.
+    if !empty.starts_with("return") { out.push("0\n") }
+    out.push("}\n")
+    out
+}
+
+/// `c` is one of the characters, written as runs.
+priv fn membership(characters: Set<u32>) -> str {
+    let sorted: Vec<u32> = []
+    for c in characters.items_view() { sorted.push(c) }
+    sorted.sort()
+    let runs: Vec<str> = []
+    let i: u64 = 0
+    while i < sorted.len() {
+        let j = i
+        while j + 1 < sorted.len() && sorted[j + 1] == sorted[j] + 1 { j += 1 }
+        if i == j {
+            runs.push("c == ${sorted[i]}")
+        } else {
+            runs.push("(c >= ${sorted[i]} && c <= ${sorted[j]})")
+        }
+        i = j + 1
+    }
+    if runs.is_empty() { return "false" }
+    std.text.join(runs, "\n|| ")
+}
+
+/// Indented by its braces.
+priv fn indented(code: str) -> str {
+    let out: str = ""
+    let depth: u64 = 0
+    for line in code.lines() {
+        let text: str = line.trim()
+        if text.starts_with("}") && depth > 0 { depth -= 1 }
+        if !text.is_empty() {
+            for _ in 0..depth { out.push("    ") }
+            if text.starts_with("&&") || text.starts_with("||") { out.push("    ") }
+            out.push(text)
+        }
+        out.push("\n")
+        if text.ends_with("{") { depth += 1 }
+    }
+    out
+}
+
+/// The routines, groupings and amongs of a program, and `run`, which stems a word with them.
+pub fn emit(move program: Program) -> str {
+    let e = Emitter { program: move program }
+    // The routines first: they say which groupings are tested.
+    let routines: str = ""
+    for i in 0..e.program.routines.len() {
+        let name = e.program.routines[i].name.clone()
+        let back = e.program.routines[i].backward
+        let body = e.program.routines[i].body.clone()
+        let amongs = e.program.routines[i].amongs.clone()
+        e.next = 0
+        let code = e.command(body, back)
+        routines.push("priv fn r_$name(mut w: concordance.snowball.Word, mut v: Vars) -> bool {\n")
+        for id in amongs { routines.push("let a$id: u64 = 0\n") }
+        routines.push("$code\n}\n\n")
+    }
+    let out: str = "/// The integers, booleans and strings of the algorithm.\n"
+    // A string is not copied bit by bit.
+    if e.program.strings.is_empty() { out.push("@derive(Copy)\n") }
+    out.push("priv struct Vars {\n")
+    for name in e.program.integers { out.push("i_$name: i64 = 0\n") }
+    for name in e.program.booleans { out.push("b_$name: bool = false\n") }
+    for name in e.program.strings { out.push("s_$name: str = \"\"\n") }
+    out.push("}\n\n")
+    let names: Vec<str> = []
+    e.program.groupings.for_each { name, _ => if e.tested.contains(name) { names.push(name.clone()) } }
+    for name in names {
+        let characters = e.program.groupings.lookup(name) ?? Set.new()
+        out.push("priv fn g_$name(c: u32) -> bool {\n${membership(characters)}\n}\n\n")
+    }
+    for i in 0..e.program.amongs.len() {
+        out.push(e.lookup(i))
+        out.push("\n")
+    }
+    out.push(routines)
+    indented(out)
+}

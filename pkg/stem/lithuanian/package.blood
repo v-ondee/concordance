@@ -1,0 +1,9 @@
+/// `concordance.stem.lithuanian`: the Snowball stemmer of Lithuanian for `concordance`.
+Package {
+    name: "concordance.stem.lithuanian"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

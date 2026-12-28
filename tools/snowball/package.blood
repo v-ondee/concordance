@@ -1,0 +1,7 @@
+/// The maker of `concordance.stem.*` from Snowball's `.sbl` sources. Not part of the library.
+Package {
+    name: "snowball"
+    src: "."
+    caps: [.Env, .Fs, .Stdio]
+    deps: []
+}

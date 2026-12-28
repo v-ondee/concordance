@@ -1,0 +1,437 @@
+namespace concordance
+
+// An inverted index: word -> the documents and fields it stands in. Where in a field it stands is not
+// written there: every document keeps its words in order, as term numbers, which is what a phrase is
+// looked for in and what says which postings go when the document does. Fields are known by number:
+// their names come with the documents.
+
+/// What separates two texts of one field among a document's words, so that no phrase runs across.
+priv const GAP: u32 = std.u32.MAX
+
+/// A word standing in one field of one document, `count` times. A field's number fits `u16`: an index
+/// has at most 65536 text fields at once. A count past `u16` stays at its largest, which the score can
+/// no longer tell apart.
+@derive(Copy)
+priv struct Posting {
+    doc: u32
+    field: u16
+    count: u16
+}
+
+/// How many documents have a word in one field.
+@derive(Copy)
+priv struct Having {
+    field: u16
+    docs: u32
+}
+
+priv struct Term {
+    /// By document slot; the fields of one document in the order the document has them.
+    postings: Vec<Posting> = []
+    having: Vec<Having> = []
+    /// How many documents have the word, in any field.
+    docs: u32 = 0
+}
+
+/// A text field of one document.
+priv struct Length {
+    field: u32
+    /// The field's name as this document writes it, as a number in the pool.
+    name: u32
+    weight: u64
+    words: u32
+    /// The term slots of the words in order, with `GAP` between two texts.
+    tokens: Vec<u32> = []
+}
+
+/// A text field that some document has.
+priv struct Column {
+    /// Its name, folded.
+    key: str = ""
+    docs: u64 = 0
+    /// Words of the field in all documents together.
+    words: u64 = 0
+    /// By document slot, what the score asks of a document; kept for the first `DENSE` columns only.
+    norms: Vec<Norm> = []
+}
+
+/// How many columns keep their documents' lengths in an array. Declared fields come first, and names
+/// that documents make up, which may be thousands, do not each cost an array over all documents.
+priv const DENSE: u64 = 8
+
+/// How long a field of a document is, and how much it counts.
+@derive(Copy)
+priv struct Norm {
+    words: u32 = 0
+    weight: u32 = 0
+}
+
+/// What a field of the documents holds.
+@derive(Copy, Eq, Show)
+pub enum FieldKind {
+    /// Texts, which are searched. A name that has both texts and values is this.
+    Text
+    /// Values, which are filtered and counted by.
+    Value
+}
+
+priv struct Doc<Id: std.Discard> {
+    id: Id
+    lengths: Vec<Length>
+    values: Vec<Held>
+}
+
+/// Documents of type `T` with ids of type `Id`: their texts ranked by BM25+, their values to filter
+/// by.
+pub struct Index<Id: std.Discard, T: std.Discard> {
+    priv analyzer: Analyzer
+    priv ranking: Ranking = Ranking {}
+    /// The words of `analyzer.stop`, as they are read.
+    priv stop: Set<str> = Set.new()
+    /// The synonyms, under each stem of the word they are synonyms of.
+    priv meanings: Vec<Map<str, Vec<str>>> = []
+    /// For each stemmer, the term slots of the words it changes, under the stem. A word it leaves as
+    /// it is is its own stem and is not listed.
+    priv forms: Vec<Map<str, Vec<u64>>> = []
+    /// The words, and the slot each has in `terms`.
+    priv lexicon: Lexicon = Lexicon {}
+    priv terms: Vec<Term> = []
+    priv docs: Vec<Option<Doc<Id>>> = []
+    priv free_docs: Vec<u64> = []
+    priv slots: Map<Id, u64> = Map.new()
+    priv columns: Vec<Column> = []
+    priv free_columns: Vec<u64> = []
+    /// The column of each folded name.
+    priv fields: Map<str, u64> = Map.new()
+    /// The names and values of the documents.
+    priv pool: Pool = Pool {}
+    /// For each field that has values, under its name's number in the pool, how many the documents
+    /// hold.
+    priv valued: Map<u32, u32> = Map.new()
+}
+
+/// The analyzer is given once, so documents and queries cannot be read differently.
+pub fn Index.new<Id: std.Eq + std.Hash + std.Clone + std.Storable, T: Document>(analyzer: Analyzer) -> Index<Id, T> {
+    let index: Index<Id, T> = Index {
+        analyzer: Analyzer {
+            name: analyzer.name.clone(),
+            split: analyzer.split,
+            yo: analyzer.yo,
+            stems: analyzer.stems.clone(),
+            stop: analyzer.stop.clone(),
+            synonyms: analyzer.synonyms.clone(),
+        },
+        meanings: analyzer.meanings(),
+    }
+    for entry in analyzer.stop {
+        for token in analyzer.read(entry) { let _ = index.stop.insert(token.word.clone()) }
+    }
+    for _ in analyzer.stems { index.forms.push(Map.new()) }
+    index
+}
+
+pub fn Index.len<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>) -> u64 { index.slots.len() }
+
+/// How many different words the documents have.
+pub fn Index.word_count<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>) -> u64 { index.lexicon.len() }
+
+/// The names of the fields the documents have, sorted without regard to case, each written as the
+/// first document that has it writes it. It reads every document.
+pub fn Index.field_names<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>) -> Vec<str> {
+    let seen: Set<str> = Set.new()
+    let found: Vec<(str, str)> = []
+    for i in 0..index.docs.len() {
+        let .Some(doc) = index.docs[i] else { continue }
+        for l in doc.lengths {
+            let key = index.columns[l.field.to_u64()].key.clone()
+            if seen.insert(key.clone()) { found.push((move key, index.pool.texts[l.name.to_u64()].clone())) }
+        }
+        for h in doc.values {
+            let key = index.pool.texts[h.field.to_u64()].clone()
+            if seen.insert(key.clone()) { found.push((move key, index.pool.texts[h.name.to_u64()].clone())) }
+        }
+    }
+    found.sort_by { a, b => a.0.cmp(b.0) }
+    let out: Vec<str> = []
+    for f in found { out.push(f.1.clone()) }
+    out
+}
+
+/// What the field of this name holds, without regard to case; none when no document has it. A text
+/// that is empty counts, an empty list or `None` does not.
+pub fn Index.field_kind<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, name: str) -> Option<FieldKind> {
+    let key = fold(name)
+    if index.fields.contains(key) { return .Some(.Text) }
+    if index.valued.contains(index.pool.id(key)) { return .Some(.Value) }
+    .None
+}
+
+/// The words of a text as the index reads them, stop words included.
+pub fn Index.words_in<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for token in index.analyzer.read(text) { out.push(token.word.clone()) }
+    out
+}
+
+/// Whether a word of `words_in` is a stop word.
+pub fn Index.is_stop<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, word: str) -> bool {
+    index.stop.contains(word)
+}
+
+/// Counts the values of a document under their fields.
+fn Index.count_values<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, values: Vec<Held>) {
+    for h in values {
+        let count = index.valued.lookup(h.field) ?? 0
+        index.valued.insert(h.field, count + 1)
+    }
+}
+
+/// The column of a text field, made if no document has had it.
+fn Index.column<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, name: str) -> u64 {
+    let key = fold(name)
+    if index.fields.lookup(key) is .Some(column) { return column }
+    let column: u64 = 0
+    if index.free_columns.len() > 0 {
+        column = index.free_columns.pop() ?? 0
+        index.columns[column] = Column { key: key.clone() }
+    } else {
+        column = index.columns.len()
+        index.columns.push(Column { key: key.clone() })
+    }
+    index.fields.insert(move key, column)
+    column
+}
+
+priv fn length_at(lengths: Vec<Length>, field: u64) -> Option<u64> {
+    for i in 0..lengths.len() {
+        if lengths[i].field.to_u64() == field { return .Some(i) }
+    }
+    .None
+}
+
+/// Writes a field's length and weight where the score reads them, for a column that keeps them.
+priv fn Index.keep_norm<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, slot: u64, length: Length) {
+    let column = length.field.to_u64()
+    if column >= DENSE { return }
+    while index.columns[column].norms.len() <= slot { index.columns[column].norms.push(Norm {}) }
+    let weight = std.num.min(length.weight, std.u32.MAX.to_u64()).to_u32()
+    index.columns[column].norms[slot] = Norm { words: length.words, weight }
+}
+
+/// Adds a document, or replaces the one with this id. A field may give several texts; they follow
+/// each other, and no phrase runs from one into the next. Field names are compared without regard to
+/// case.
+pub fn Index.add<Id: std.Eq + std.Hash + std.Clone + std.Storable, T: Document>(mut index: Index<Id, T>, id: Id, document: T) {
+    let sheet = Sheet {}
+    Document.describe(document, mut sheet)
+    let slot: u64 = 0
+    if index.slots.lookup(id) is .Some(old) {
+        index.clear_slot(old)
+        slot = old
+    } else if index.free_docs.len() > 0 {
+        slot = index.free_docs.pop() ?? 0
+    } else {
+        slot = index.docs.len()
+        index.docs.push(.None)
+    }
+    let lengths: Vec<Length> = []
+    for text in sheet.texts {
+        let field = index.column(text.name)
+        let at: u64 = 0
+        if length_at(lengths, field) is .Some(known) {
+            at = known
+            if text.weight > lengths[at].weight { lengths[at].weight = text.weight }
+        } else {
+            at = lengths.len()
+            lengths.push(Length { field: field.to_u32(), name: index.pool.hold(text.name), weight: text.weight, words: 0 })
+            index.columns[field].docs += 1
+        }
+        // Not through `read`, which copies every word: this is what building takes its time over.
+        let split = index.analyzer.split
+        let words = split(text.text)
+        if words.len() == 0 { continue }
+        // Room for exactly these, so that a field of one text has nothing to spare.
+        lengths[at].tokens.reserve(words.len() + 1)
+        if !lengths[at].tokens.is_empty() { lengths[at].tokens.push(GAP) }
+        for n in 0..words.len() {
+            let term = if index.analyzer.yo && words[n].word.contains("ё") {
+                index.term_slot(words[n].word.replace("ё", "е"))
+            } else {
+                index.term_slot(words[n].word)
+            }
+            lengths[at].tokens.push(term.to_u32())
+        }
+        lengths[at].words += words.len().to_u32()
+        index.columns[field].words += words.len()
+    }
+    index.list(slot, lengths)
+    index.slots.insert(id.clone(), slot)
+    let values = held(mut index.pool, sheet.values)
+    index.count_values(values)
+    index.docs[slot] = .Some(Doc { id: id.clone(), lengths: move lengths, values: move values })
+}
+
+/// Lists a document under the words of its fields, and keeps their lengths for the score.
+fn Index.list<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, slot: u64, lengths: Vec<Length>) {
+    for i in 0..lengths.len() {
+        index.keep_norm(slot, lengths[i])
+        let sorted = lengths[i].tokens.clone()
+        sorted.sort()
+        let from: u64 = 0
+        while from < sorted.len() && sorted[from] != GAP {
+            let to = from + 1
+            while to < sorted.len() && sorted[to] == sorted[from] { to += 1 }
+            let count = std.num.min(to - from, std.u16.MAX.to_u64()).to_u16()
+            index.post(sorted[from].to_u64(), Posting { doc: slot.to_u32(), field: lengths[i].field.to_u16(), count })
+            from = to
+        }
+    }
+}
+
+/// Lists a word under each stem that is not the word, for the queries that look for its other forms.
+fn Index.keep_form<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, word: str, term: u64) {
+    if index.forms.is_empty() { return }
+    let stems = index.analyzer.stems_of(word)
+    for n in 0..index.forms.len() {
+        if stems[n] == word { continue }
+        let these: Vec<u64> = index.forms[n].lookup(stems[n]) ?? []
+        these.push(term)
+        index.forms[n].insert(stems[n].clone(), move these)
+    }
+}
+
+/// Takes a word from under its stems.
+priv fn Index.drop_form<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, term: u64) {
+    if index.forms.is_empty() { return }
+    let stems = index.analyzer.stems_of(index.lexicon.words[term])
+    for n in 0..index.forms.len() {
+        let kept: Vec<u64> = []
+        for other in index.forms[n].lookup(stems[n]) ?? [] {
+            if other != term { kept.push(other) }
+        }
+        if kept.is_empty() { let _ = index.forms[n].remove(stems[n]) } else { index.forms[n].insert(stems[n].clone(), move kept) }
+    }
+}
+
+/// The slot of a word, made if the word is new.
+priv fn Index.term_slot<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, word: str) -> u64 {
+    if index.lexicon.slot(word) is .Some(known) { return known }
+    let slot = index.lexicon.add(word)
+    index.keep_form(word, slot)
+    // A slot that was freed has an empty term already.
+    if slot == index.terms.len() { index.terms.push(Term {}) }
+    slot
+}
+
+/// Where the postings of a document start, or would.
+priv fn first_of(postings: Vec<Posting>, doc: u32) -> u64 {
+    let low: u64 = 0
+    let high = postings.len()
+    while low < high {
+        let middle = (low + high) / 2
+        if postings[middle].doc < doc { low = middle + 1 } else { high = middle }
+    }
+    low
+}
+
+/// Lists a document under a term, after what is listed of the same document already.
+priv fn Index.post<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, term: u64, posting: Posting) {
+    let len = index.terms[term].postings.len()
+    // The document before the end of the list, if the list has one.
+    let last: u32 = if len == 0 { 0 } else { index.terms[term].postings[len - 1].doc }
+    // A new document, and one read from bytes, goes to the end: no place has to be looked for.
+    if len == 0 || last < posting.doc {
+        index.terms[term].docs += 1
+        index.terms[term].postings.push(posting)
+    } else if last == posting.doc {
+        index.terms[term].postings.push(posting)
+    } else {
+        let at = first_of(index.terms[term].postings, posting.doc + 1)
+        if at == 0 || index.terms[term].postings[at - 1].doc < posting.doc { index.terms[term].docs += 1 }
+        // `at` is never past the end.
+        index.terms[term].postings.insert_copy(at, posting) catch { std.NotFound { .. } => assert false }
+    }
+    for i in 0..index.terms[term].having.len() {
+        if index.terms[term].having[i].field == posting.field {
+            index.terms[term].having[i] = Having { field: posting.field, docs: index.terms[term].having[i].docs + 1 }
+            return
+        }
+    }
+    index.terms[term].having.push(Having { field: posting.field, docs: 1 })
+}
+
+/// Takes a document out from under a term; a term no document is left under is forgotten.
+priv fn Index.unpost<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, term: u64, doc: u32) {
+    let at = first_of(index.terms[term].postings, doc)
+    let len = index.terms[term].postings.len()
+    let end = at
+    while end < len && index.terms[term].postings[end].doc == doc {
+        let field = index.terms[term].postings[end].field
+        for i in 0..index.terms[term].having.len() {
+            if index.terms[term].having[i].field == field {
+                index.terms[term].having[i] = Having { field, docs: index.terms[term].having[i].docs - 1 }
+            }
+        }
+        end += 1
+    }
+    // The document's postings stand together: the tail moves over them at once.
+    if end > at {
+        index.terms[term].docs -= 1
+        index.terms[term].postings.items.copy_within(at, end, len - end)
+        index.terms[term].postings.truncate(len - (end - at))
+    }
+    if index.terms[term].postings.len() == 0 {
+        index.drop_form(term)
+        index.lexicon.remove(term)
+        index.terms[term] = Term {}
+    }
+}
+
+priv fn Index.clear_slot<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, slot: u64) {
+    let .Some(doc) = std.mem.replace(mut index.docs[slot], .None) else { return }
+    let words: Vec<u32> = []
+    for l in doc.lengths {
+        for t in l.tokens {
+            if t != GAP { words.push(t) }
+        }
+        index.pool.release(l.name)
+        let column = l.field.to_u64()
+        index.columns[column].words -= l.words.to_u64()
+        index.columns[column].docs -= 1
+        if index.columns[column].docs == 0 {
+            let _ = index.fields.remove(index.columns[column].key)
+            index.columns[column] = Column {}
+            index.free_columns.push(column)
+        }
+    }
+    for h in doc.values {
+        let count = index.valued.lookup(h.field) ?? 0
+        if count > 1 { index.valued.insert(h.field, count - 1) } else { let _ = index.valued.remove(h.field) }
+        index.pool.release(h.field)
+        index.pool.release(h.value)
+        index.pool.release(h.written)
+        index.pool.release(h.name)
+    }
+    words.sort()
+    for i in 0..words.len() {
+        // Once for each different word.
+        if i == 0 || words[i] != words[i - 1] { index.unpost(words[i].to_u64(), slot.to_u32()) }
+    }
+}
+
+/// The ids of all documents, in the order ties are broken in.
+pub fn Index.ids<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>) -> Vec<Id> {
+    let out: Vec<Id> = []
+    for i in 0..index.docs.len() {
+        if index.docs[i] is .Some(doc) { out.push(doc.id.clone()) }
+    }
+    out
+}
+
+/// Forgets a document; false when there was none with this id.
+pub fn Index.remove<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, id: Id) -> bool {
+    let .Some(slot) = index.slots.remove(id) else { return false }
+    index.clear_slot(slot)
+    index.free_docs.push(slot)
+    true
+}

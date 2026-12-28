@@ -1,0 +1,42 @@
+namespace concordance.stem.czech
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+ncovcc:ncovcc deštůvnc:deštůvnc inamiavc:inamiavc ataémuovc:ataémuovc usěmiínc:usěmiínc
+émuebčt:émuebčt éíchšt:éíchšt ěmtlášt:ěmtlášt etemavcdešt:etemavcdešt evovišt:evovišt
+ímamaíšt:ímamaíšt žémlešt:žémlešt ucětempoušt:ucětempoušt ovcetemov:ovcetem íštíův:íští
+atůmečin:atůmeč amancatech:amanc ýmpouštatům:ýmpoušt yatyách:yaty ěéhoých:ěého echěové:echě
+ecetiými:eceti ťmiiata:ťmiiat ímužaty:ímuž tlcama:tlc okleštami:oklešt čtataovi:čtata
+pouštouat:pouštou ýchýám:ýchý ovieteus:oviete ouťmiům:ouťmi asým:asým ěmikarmi:ěmikar
+emiíštou:emiíšt ěkýmiého:ěkými ímiém:ími léému:léém dotemiu:dotemi cťy:cťy áštřů:áštř
+ůvoka:ůvok ýmiišto:ýmiišt ámovéá:ámové émýmé:émým ááý:ááý ětiemě:ětiem
+etievětem:etiev etlěmi:etl íhohěte:íhoh sdeštěti:sdešt snýchěm:sných avcůme:avcům ištoech:išto
+atechechem:atechech atyetemi:atyet ůmčete:ůmč uuceti:uucet ýáštetem:ýáštet eácheb:eáchb
+ebusec:ebusk ťaek:ťaek ímieěk:ímieěk ečeňeň:ečeňeň hímuet:hímuet íncsnev:íncsnv
+leštštť:leštštt áchatůmťmi:áchatůmt amiámi:amiá miůí:miůí ůěmích:ůěm ěteměkího:ěteměk
+emímiím:emími ekoblími:ekobl ičtímu:ick čatechč:čatechč esatl:esatl karyř:karyř štětis:štětis
+ovekž:ovekž ovéímeč:ovéímeč
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

@@ -1,0 +1,17 @@
+namespace concordance.fs
+
+// The file of an index. What is in it is `concordance`'s; this only writes and reads it whole.
+
+/// Writes the index to the file at `path`, in place of what is there. The file is never left half
+/// written: a reader finds the old one or the new one.
+pub fn save<Id: std.Eq + std.Hash + std.Clone + std.Storable + std.Json, T>(index: concordance.Index<Id, T>, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let bytes = index.to_bytes()
+    std.sys.Fs.write_atomic(path, bytes.view_of())?
+}
+
+/// The index that was saved at `path`, with the analyzer it was saved with. A file that is not there
+/// is an `IoError`.
+pub fn load<Id: std.Eq + std.Hash + std.Clone + std.Storable + std.Json, T: concordance.Document>(path: str, analyzer: concordance.Analyzer) -> concordance.Index<Id, T> needs { std.sys.Fs } fails { std.sys.IoError, concordance.Unreadable } {
+    let bytes = std.sys.Fs.read(path)?
+    concordance.Index.from_bytes<Id, T>(bytes.view_of(), analyzer)?
+}

@@ -1,0 +1,220 @@
+namespace concordance
+
+// What a document is: the caller's struct. `@derive(concordance.Document)` reads its fields when the
+// program is compiled and hands each to `Cell`, which says what a field of that type gives the index.
+
+/// What a field of a document may say about itself: `@concordance.Document(weight: 3)`.
+@derive(Copy)
+pub struct Attrs {
+    /// How much a word found in the field counts. A field with a weight is a text to search.
+    pub weight: u64 = 1
+    /// A value to filter and count by, not a text to search. `filter: false` makes a text of a
+    /// field that has no weight.
+    pub filter: bool = true
+    /// For a list of pairs: its names are not prefixed by the field's.
+    pub flatten: bool = false
+}
+
+/// The attributes of one field, with its name.
+pub struct Declared {
+    pub name: str
+    pub weight: u64
+    pub filter: bool
+    pub flatten: bool
+}
+
+priv struct Text {
+    name: str
+    weight: u64
+    text: str
+}
+
+/// What one document holds, as its fields are read.
+pub struct Sheet {
+    priv texts: Vec<Text> = []
+    /// Pairs of a field's name and a value to filter by.
+    priv values: Vec<(str, str)> = []
+}
+
+/// A type a field of a document can have. Implement it for a type of your own by handing what it holds
+/// to the `Cell` of a type this package knows.
+pub trait Cell {
+    fn put(x: Self, field: Declared, mut out: Sheet)
+}
+
+impl Cell for str {
+    fn put(x: str, field: Declared, mut out: Sheet) {
+        if field.filter {
+            out.values.push((field.name.clone(), x.clone()))
+        } else {
+            out.texts.push(Text { name: field.name.clone(), weight: field.weight, text: x.clone() })
+        }
+    }
+}
+
+/// A number, a yes-or-no or a date is only filtered and sorted by.
+priv fn value<T: std.Show>(x: T, field: Declared, mut out: Sheet) { out.values.push((field.name.clone(), "$x")) }
+
+impl Cell for bool {
+    fn put(x: bool, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for u8 {
+    fn put(x: u8, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for u16 {
+    fn put(x: u16, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for u32 {
+    fn put(x: u32, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for u64 {
+    fn put(x: u64, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for i8 {
+    fn put(x: i8, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for i16 {
+    fn put(x: i16, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for i32 {
+    fn put(x: i32, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for i64 {
+    fn put(x: i64, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for f32 {
+    fn put(x: f32, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+impl Cell for f64 {
+    fn put(x: f64, field: Declared, mut out: Sheet) { value(x, field, mut out) }
+}
+
+/// A date is written year first, `2026-12-28`, which is the order of dates.
+impl Cell for std.time.Date {
+    fn put(x: std.time.Date, field: Declared, mut out: Sheet) { value(std.time.format_date(x), field, mut out) }
+}
+
+/// A moment is written in UTC without the `Z`, `2026-12-28T10:00:00` with what there is of a
+/// fraction, which is the order of moments.
+impl Cell for std.time.Timestamp {
+    fn put(x: std.time.Timestamp, field: Declared, mut out: Sheet) {
+        let written = std.time.format_rfc3339(x)
+        let bare: str = written[0..written.len() - 1].clone()
+        value(bare, field, mut out)
+    }
+}
+
+/// A dynamic field: a name the program made up, and its value. It becomes `field.name`, or `name`
+/// alone when the field is flattened.
+impl Cell for (str, str) {
+    fn put(x: (str, str), field: Declared, mut out: Sheet) {
+        let name: str = if field.flatten { x.0.clone() } else { "${field.name}.${x.0}" }
+        Cell.put(x.1, Declared { name: move name, weight: field.weight, filter: field.filter, flatten: field.flatten }, mut out)
+    }
+}
+
+impl<T: Cell> Cell for Vec<T> {
+    fn put(x: Vec<T>, field: Declared, mut out: Sheet) {
+        for i in 0..x.len() { Cell.put(x[i], field, mut out) }
+    }
+}
+
+impl<T: Cell> Cell for Option<T> {
+    fn put(x: Option<T>, field: Declared, mut out: Sheet) {
+        if x is .Some(held) { Cell.put(held, field, mut out) }
+    }
+}
+
+/// What derived code calls for each field.
+pub fn put_field<T: Cell>(x: T, field: Declared, mut out: Sheet) { Cell.put(x, field, mut out) }
+
+/// A struct the index can take. Derive it; a struct `T` then also has the enum `T.Field` of its
+/// fields, and `T.Field.title.as_str()` is the name a query or a filter asks for.
+@deriver(concordance.derive_document, attrs: concordance.Attrs, uses: [concordance.put_field, concordance.Declared], outputs: ["default", "enum {T}.Field", "fn {T}.Field.as_str"])
+pub trait Document {
+    /// Writes what `document` holds.
+    fn describe(document: Self, mut out: Sheet)
+}
+
+/// Writes `Document` for a struct, and the enum of its fields.
+@budget(max_steps: 4000000)
+pub fn derive_document(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let info = std.meta.def_info(s, s.target)
+    let fields = match info.shape {
+        std.meta.DefShape.Struct { linear: false, fields } => fields
+        _ => fail std.meta.Refused { field: "", reason: "concordance.Document is derived for a struct" }
+    }
+    if fields.len() == 0 { fail std.meta.Refused { field: "", reason: "concordance.Document needs a struct with a field" } }
+    let b = std.meta.builder(s)
+    let put = s.uses[0]
+    let declared = s.uses[1]
+    let document = std.meta.param(mut b, 0u32)
+    let out = std.meta.param(mut b, 1u32)
+    let text = std.meta.push_ty(mut b, std.meta.TyNode.Str)
+    // The enum is the plan's first item, so this is how the plan names it.
+    let enumeration = std.meta.emitted_def(0)
+    let enumerated = std.meta.push_ty(mut b, std.meta.TyNode.Emitted { item: 0 })
+    let field_of = std.meta.param(mut b, 0u32)
+    let calls: Vec<std.meta.Expr> = []
+    let variants: Vec<std.meta.Variant> = []
+    let arms: Vec<std.meta.MatchArm> = []
+    for i in 0..fields.len() {
+        let f = fields[i]
+        let written = std.meta.attr_int(f.attrs, "weight", 1)?
+        let weighed = std.meta.attr(f.attrs, "weight")?.is_some()
+        let said = std.meta.attr(f.attrs, "filter")?.is_some()
+        let filtered = if said { std.meta.attr_bool(f.attrs, "filter")? } else { !weighed }
+        if weighed && filtered { fail std.meta.Refused { field: f.name.clone(), reason: "a field with a weight is searched, not filtered" } }
+        if written < 0 { fail std.meta.Refused { field: f.name.clone(), reason: "a weight cannot be negative" } }
+        let weight = std.meta.u64_lit(mut b, written.to_u64())
+        let filter = std.meta.bool_lit(mut b, filtered)
+        let flatten = std.meta.bool_lit(mut b, std.meta.attr_bool(f.attrs, "flatten")?)
+        let name = std.meta.str_lit(mut b, f.name)
+        let field = f.name
+        let says = std.meta.push_expr(mut b, std.meta.ExprNode.StructInit {
+            ty: declared,
+            type_args: [],
+            fields: [
+                std.meta.FieldInit { name: "name", value: name },
+                std.meta.FieldInit { name: "weight", value: weight },
+                std.meta.FieldInit { name: "filter", value: filter },
+                std.meta.FieldInit { name: "flatten", value: flatten },
+            ],
+        })
+        calls.push(quote { $put($document.$field, $says, mut $out) })
+        variants.push(std.meta.Variant { name: f.name.clone(), fields: [], attrs: [] })
+        let pat = std.meta.push_pat(mut b, std.meta.PatNode.Variant { ty: enumeration, variant: f.name.clone(), fields: [] })
+        let same = std.meta.str_lit(mut b, f.name)
+        arms.push(std.meta.arm(mut b, pat, same))
+    }
+    let companion: str = "${info.name}.Field"
+    let self_type = std.meta.push_ty(mut b, std.meta.TyNode.Named { def: s.target, args: [] })
+    let describe = std.meta.block_stmts(mut b, calls)
+    let as_str = std.meta.match_expr(mut b, field_of, arms)
+    std.meta.items(b, [
+        std.meta.Item.Type { name: companion.clone(), linear: false, variants },
+        std.meta.Item.Fn {
+            name: "$companion.as_str",
+            params: [std.meta.ParamSig { name: "field", ty: enumerated, convention: std.meta.Convention.Read, attrs: [], refined: .None }],
+            return_type: text,
+            needs: [],
+            overflow: std.meta.OverflowMode.Default,
+            body: as_str,
+        },
+        std.meta.Item.Impl {
+            trait_def: s.trait_def,
+            self_type,
+            fns: [std.meta.ImplFn { name: "describe", overflow: std.meta.OverflowMode.Default, body: describe }],
+        },
+    ])
+}

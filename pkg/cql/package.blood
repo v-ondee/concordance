@@ -1,0 +1,10 @@
+/// `concordance.cql`: the Concordance Query Language: a typed line turned into a query and a filter
+/// of `concordance`.
+Package {
+    name: "concordance.cql"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }]
+    test_deps: [Dep { name: "verify", source: .Blood }]
+}

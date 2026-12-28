@@ -1,0 +1,54 @@
+namespace concordance
+
+// What an `Index` is asked. A query is a tree, so there is no operator to spell or to misspell.
+
+/// How many letters of a word may be wrong.
+@derive(Copy, Show)
+pub enum Fuzzy {
+    Off
+    /// At most this many characters inserted, dropped or replaced.
+    Edits(u64)
+    /// That share of the word's characters, rounded.
+    Ratio(f64)
+    /// By the word's length in characters: one edit from 4, two from 8, none in a shorter word.
+    ByLength
+}
+
+/// How a word is compared with the words of the index.
+@derive(Copy)
+pub struct How {
+    /// The word may go on: `map` finds `maps`.
+    pub prefix: bool = false
+    pub fuzzy: Fuzzy = .Off
+    /// How many longer words `prefix` looks for at most: those that most documents have. A letter or
+    /// two begin a large part of all words, and a bound answers them sooner, without the documents
+    /// that have only rarer ones.
+    pub expansions: u64 = std.u64.MAX
+}
+
+pub enum Query {
+    /// Every document, each with a score of nothing: to page and sort without a word. Inside `In` it
+    /// is every document that has the text field.
+    Every
+    /// A word. Text that the analyzer splits asks for every part of it.
+    Term { text: str, how: How }
+    /// Whole words in a row, in one field.
+    Phrase(str)
+    /// The same query, looked for in one field.
+    In { field: str, query: Box<Query> }
+    /// Every one of `of` and none of `without`. Exclusions have nowhere else to stand, so a query
+    /// cannot consist of them alone.
+    All { of: Vec<Query>, without: Vec<Query> }
+    /// At least one. A document that answers more of them ranks higher.
+    Any(Vec<Query>)
+}
+
+/// The edits `fuzzy` allows for a word of `len` characters.
+priv fn allowed(fuzzy: Fuzzy, len: u64) -> u64 {
+    match fuzzy {
+        .Off => 0,
+        .Edits(n) => n,
+        .Ratio(r) => std.f64.round(std.f64.max(r, 0.0) * len.to_f64()).to_u64(),
+        .ByLength => if len >= 8 { 2 } else if len >= 4 { 1 } else { 0 },
+    }
+}

@@ -1,0 +1,93 @@
+namespace concordance.stem.spanish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a abocó:aboc absorba:absorb acaparar:acapar aceptara:acept aclimatado:aclimat acostumbramos:acostumbr
+acudan:acud adaptándose:adapt adjudicarse:adjudic adquirió:adquir afectada:afect africano:african
+agradezco:agradezc aguascalientes:aguascalient ajusco:ajusc alcaldías:alcald alentador:alent alineación:alin
+alternativas:altern amaro:amar amga:amga anacrónico:anacron angel:angel antepenúltimo:antepenultim
+anunciaba:anunci aparte:apart apocalípticas:apocalipt aprecio:apreci aprovechó:aprovech arbusto:arbust
+armoniosa:armoni arreglas:arregl artefacto:artefact aseguraba:asegur asimilación:asimil asume:asum
+atenta:atent atribuciones:atribu aureola:aureol autores:autor avanzan:avanz ayudarle:ayud bailable:bailabl
+bancarios:bancari barrerse:barr batalló:batall beisbolero:beisboler berlanga:berlang bilbao:bilba blues:blu
+bonos:bon boy:boy brisas:bris buitres:buitr by:by caciques:caciqu calibradas:calibr cambia:cambi
+campestre:campestr cansados:cans caprichos:caprich carecen:carec carpera:carper cascabeles:cascabel
+catastro:catastr cañamar:cañam celta:celt cerda:cerd ceu:ceu checar:chec chispa:chisp cientos:cient
+circuló:circul clasificación:clasif coachman:coachm cohen:coh colina:colin comanda:comand comenzaremos:comenz
+comodato:comodat competentes:competent comportan:comport compuertas:compuert concentradas:concentr
+concretas:concret conduzcan:conduzc conforman:conform conmemorar:conmemor consejeros:consejer
+consistieron:consist construirán:constru contaminen:contamin continuación:continu contraten:contrat
+convención:convencion cooperaron:cooper corporativas:corpor corrompa:corromp costera:coster creará:cre
+criollos:crioll cráteres:crater cubran:cubr cuidadoso:cuidad cuota:cuot cástulo:castul damas:dam deben:deb
+decimos:dec dedicaran:dedic definió:defin delia:deli demonio:demoni dependencias:dependent
+derramamiento:derram desamparados:desampar descalificada:descalific descontento:descontent desempeño:desempeñ
+designador:design despacio:despaci desprestigiando:desprestigi desviaciones:desviacion determinaron:determin
+diccionario:diccionari difundir:difund dio:dio disciplinadas:disciplin diskete:disket distingos:disting
+dividió:divid dolares:dolar doris:doris dulce:dulc dése:des económico:econom efectiva:efect
+ejecutivas:ejecut elegirse:eleg eloxochitlán:eloxochitlan eminentemente:eminent empezó:empez
+encantados:encant encontraran:encontr enfocados:enfoc enmascarado:enmascar entera:enter entrego:entreg
+enviará:envi eric:eric esclarezca:esclarezc escuadras:escuadr espantadas:espant esperara:esper
+establecido:establec estatutos:estatut estrecharon:estrech estuvimos:estuv evaluados:evalu examinó:examin
+exhibirse:exhib expectativa:expect exponer:expon extensivo:extens exámenes:examen falcón:falcon
+farmacología:farmacolog feeder:feed festejar:festej filatelismo:filatel finos:fin flotantes:flotant
+formal:formal foto:fot frapi:frapi fruta:frut fundada:fund fíjate:fijat ganados:gan gastando:gast
+generosa:gener gigantezca:gigantezc gobierno:gobiern goyesco:goyesc grandiosas:grandi grosera:groser guiada:gui
+habitables:habit haciéndose:hac harvey:harvey herdez:herdez hidráulicos:hidraul hobbie:hobbi hopkins:hopkins
+huelguistas:huelguist hábito:habit idéntico:ident imagínense:imaginens implementan:implement
+impresionante:impresion inaugura:inaugur inclusión:inclusion incrementos:increment indican:indic
+ineficaz:ineficaz informaba:inform ingresara:ingres inmiscuidos:inmiscu insiders:insiders instituya:institu
+inteligencia:inteligent interesado:interes interpreten:interpret introspectivo:introspect investigarse:investig
+iraq:iraq isssteleon:isssteleon japonesas:japones jornada:jorn juicios:juici kansai:kansai krill:krill
+lamentó:lament latino:latin legislan:legisl letal:letal liberia:liberi ligne:lign literatura:literatur
+llegaría:lleg llueve:lluev lomelí:lomel luiz:luiz machado:mach magno:magn mancha:manch manifestado:manifest
+maoísta:maoist margaretha:margareth martin:martin materializarse:materializ mcenroe:mcenro mejor:mejor
+menores:menor mes:mes mexicanismo:mexican mignón:mignon minivolei:minivolei mitin:mitin mol:mol montar:mont
+morris:morris movida:mov mujercita:mujercit museum:museum mínimos:min narcos:narc necaxistas:necax
+negroponte:negropont neófito:neofit nombra:nombr notado:not nucleado:nucl obedecer:obedec observada:observ
+ocasiones:ocasion oea:oea ojeda:ojed onzas:onzas opuestos:opuest orgulloso:orgull ortopedia:ortopedi
+ovacionado:ovacion pag:pag palos:pal paradas:par parlamentario:parlamentari parturienta:parturient pasta:past
+pausa:paus pedradas:pedr pendleton:pendleton perderá:perd perjudicado:perjudic perredistas:perred pesar:pes
+pidas:pid pintora:pintor planauto:planaut platicamos:platic pocas:poc pollution:pollution populismo:popul
+posesión:posesion pozos:poz predial:predial premiaron:premi prerrogativa:prerrog presidió:presid prevee:preve
+prioridades:prioridad procesal:procesal profesores:profesor prometen:promet propias:propi prosinecky:prosinecky
+provisional:provisional psicológica:psicolog puesteros:puester pusilánime:pusilanim quedaríamos:qued
+quinteto:quintet radicado:radic rastro:rastr reafirmó:reafirm rebelión:rebelion recibirlas:recib
+recomendara:recomend recrudecieron:recrudec reducirá:reduc reflexiones:reflexion registra:registr
+rehabilitado:rehabilit relevista:relev renegociado:renegoci repercusión:repercusion represivos:repres
+rescate:rescat respectivamente:respect resto:rest reto:ret reunirse:reun revolucionarias:revolucionari
+riegas:rieg rke:rke roedores:roedor rosilí:rosil ruperto:rupert saborizantes:saboriz salaz:salaz
+salvador:salvador santiso:santis schmal:schmal sedientos:sedient semanas:seman sentado:sent serias:seri
+señal:señal siga:sig simulación:simul sistefin:sistefin sobrepoblación:sobrepobl sogem:sogem
+solventar:solvent sorprendidos:sorprend sprenger:spreng suben:sub sucede:suced sufrió:sufr suntuoso:suntuos
+suponemos:supon suspendidos:suspend síntomas:sintom también:tambien tarjeta:tarjet tejidos:tej
+temporales:temporal tepeyac:tepeyac terroristas:terror tierra:tierr tlalpan:tlalp tomen:tom
+torrescano:torrescan traduce:traduc transbordador:transbord transportaba:transport tratamos:trat
+tricolores:tricolor trout:trout tuvimos:tuv ubican:ubic unilateralmente:unilateral usados:usad
+vacunación:vacun valore:valor vaticinen:vaticin vencidos:venc ventura:ventur veré:ver victoriana:victorian
+vigésima:vigesim virtud:virtud vite:vit volcánico:volcan vuelo:vuel westinghouse:westinghous yoga:yog
+zimmerman:zimmerm éticas:etic
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

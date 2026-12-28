@@ -1,0 +1,9 @@
+/// `concordance.fs`: a `concordance` index saved to a file and loaded from one.
+Package {
+    name: "concordance.fs"
+    version: "0.2.0"
+    src: "."
+    caps: [.Fs]
+    deps: [Dep { name: "concordance", caps: [] }]
+    test_deps: []
+}

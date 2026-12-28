@@ -1,0 +1,103 @@
+namespace concordance.cql
+
+// Laws of the language on generated input. Each law takes the function it is about, so that the test
+// beside it can hand it a broken one.
+
+/// Up to `most` pieces in a row: what the language reads specially, and what it must not trip over.
+fn drawn(mut t: std.Tape, most: u64) -> str {
+    let atoms: Vec<str> = [
+        "a", "b", "é", "e\u{301}", "甲", "5", " ", " ", "\u{A0}", "\u{3000}", "\t", "\"", "\"", "\\", ":", ":", "-",
+        ">", "<", "=", ".", ".", ",", "—", "🎲", "\u{0}", "year", "tag", "title", "ship class",
+    ]
+    let out: str = ""
+    for _ in 0..t.pick(most + 1) { out.push(atoms[t.pick(atoms.len())]) }
+    out
+}
+
+/// Parts stand in order inside the line, between characters, and so do issues.
+priv fn placed(line: str, parsed: Parsed) -> bool {
+    let after: u64 = 0
+    for p in parsed.parts {
+        if p.start < after || p.end <= p.start || p.end > line.len() { return false }
+        if !line.is_char_boundary(p.start) || !line.is_char_boundary(p.end) { return false }
+        after = p.end
+    }
+    parsed.issues.all({ i =>
+        i.start < i.end && i.end <= line.len() && line.is_char_boundary(i.start) && line.is_char_boundary(i.end)
+    })
+}
+
+priv fn every_line_is_read(f: |str| -> Parsed) -> verify.Proof<()> {
+    verify.check(.{ name: "cql-lines", trials: 20000 }) { mut t =>
+        let line = drawn(mut t, 12)
+        placed(line, f(line))
+    }
+}
+
+@derive(concordance.Document)
+priv struct Pair {
+    a: str
+    b: str
+}
+
+/// What `write` gives asks for exactly the value, alone and after another.
+priv fn written_is_read(f: |str, str| -> str) -> verify.Proof<()> {
+    verify.check(.{ name: "cql-write", trials: 20000 }) { mut t =>
+        let first: str = "n${drawn(mut t, 3)}"
+        let second: str = "${drawn(mut t, 3)}m"
+        let a = drawn(mut t, 4)
+        let b = drawn(mut t, 4)
+        // Names that differ only in case are one name.
+        if concordance.fold(first) == concordance.fold(second) { return true }
+        let index: concordance.Index<u64, Pair> = concordance.Index.new(concordance.Analyzer.words())
+        index.add(1, Pair { a: "x", b: "x" })
+        let options = Options { aliases: [(first.clone(), "a"), (second.clone(), "b")] }
+        let typed: str = "${f(first, a)} ${f(second, b)}"
+        let parsed = parse(typed, index, options)
+        let wanted: concordance.Filter = .All([.Under { field: "a", path: a.clone() }, .Under { field: "b", path: b.clone() }])
+        parsed.issues.is_empty() && kept(parsed.filter) == kept(wanted) && shown(parsed.query) == "*"
+    }
+}
+
+priv fn past_the_end(line: str) -> Parsed {
+    let parsed = parsed_of(line)
+    parsed.issues.push(Issue { kind: .Unclosed, start: 0, end: line.len() + 1 })
+    parsed
+}
+
+test "every line is read" {
+    every_line_is_read({ s => parsed_of(s) }).assert_ok()
+    verify.breaks("an issue past the end", every_line_is_read({ s => past_the_end(s) }), .{}).assert_caught()
+}
+
+test "what is written is read back" {
+    written_is_read({ name, value => write(name, value) }).assert_ok()
+    verify.breaks("never quotes", written_is_read({ name, value => "$name:$value" }), .{}).assert_caught()
+}
+
+@derive(concordance.Document)
+priv struct Note {
+    @concordance.Document(filter: false) title: str
+    year: u64
+    tags: Vec<str>
+}
+
+priv fn found(index: concordance.Index<u64, Note>, text: str) -> Vec<u64> {
+    let parsed = parse(text, index, reading())
+    let ids: Vec<u64> = []
+    for hit in index.find(parsed.query, parsed.filter) { ids.push(hit.id) }
+    ids.sort()
+    ids
+}
+
+test "a typed line searches an index" {
+    let index: concordance.Index<u64, Note> = concordance.Index.new(concordance.Analyzer.words())
+    index.add(1, Note { title: "An old map", year: 1650, tags: ["area/map"] })
+    index.add(2, Note { title: "An old mill", year: 1800, tags: ["place"] })
+    assert found(index, "") == [1, 2]
+    assert found(index, "old m") == [1, 2]
+    assert found(index, "old -mill") == [1]
+    assert found(index, "title:\"old map\"") == [1]
+    assert found(index, "year:1600..1700") == [1]
+    assert found(index, "tag:area,place -year:>1700 ") == [1]
+}

@@ -1,0 +1,316 @@
+namespace concordance
+
+// Marks, passages and suggestions, each against a reading of the texts. The words and the queries are
+// those of the search checks.
+
+priv fn spans_said(text: str, spans: Vec<Span>) -> Vec<str> {
+    let out: Vec<str> = []
+    for s in spans {
+        let part: str = text[s.start..s.end].clone()
+        out.push(move part)
+    }
+    out
+}
+
+priv fn empty_index() -> Index<u64, Paper> { Index.new(Analyzer.words()) }
+
+test "highlight marks the words as they are written" {
+    let index = empty_index()
+    let text: str = "Старая КАРТА, карты и картограф: e\u{301}."
+    let marks = index.highlight(.Term { text: "кар", how: How { prefix: true } }, "body", text)
+    assert spans_said(text, marks) == ["КАРТА", "карты", "картограф"]
+    // Composed or not, the marks stay with their letter.
+    assert spans_said(text, index.highlight(.Term { text: "é", how: How {} }, "body", text)) == ["e\u{301}"]
+    // A phrase is one mark, and a word within it adds none.
+    let query: Query = .Any([.Phrase("карты и"), .Term { text: "и", how: How {} }])
+    assert spans_said(text, index.highlight(query, "body", text)) == ["карты и"]
+    // A query for one field marks nothing in another, and what is excluded is not marked.
+    let narrow: Query = .In { field: "Head", query: Box.new(.Term { text: "карта", how: How {} }) }
+    assert index.highlight(narrow, "body", text).is_empty()
+    assert index.highlight(narrow, "head", text).len() == 1
+    let but: Query = .All { of: [.Term { text: "и", how: How {} }], without: [.Term { text: "карта", how: How {} }] }
+    assert spans_said(text, index.highlight(but, "body", text)) == ["и"]
+}
+
+test "a snippet is the passage with the most of what is asked" {
+    let index = empty_index()
+    let text: str = "one two map three four five six old map seven eight nine."
+    let query: Query = .Any([.Term { text: "old", how: How {} }, .Term { text: "map", how: How {} }])
+    let cut = index.snippet(query, "body", text, 4)
+    let passage: str = text[cut.span.start..cut.span.end].clone()
+    assert passage == "six old map seven"
+    assert spans_said(text, cut.marks) == ["old", "map"]
+    // Nothing of the query: the beginning. The last word takes the rest of the text along.
+    let none = index.snippet(.Phrase("absent"), "body", text, 2)
+    assert none.span.start == 0 && none.span.end == 7 && none.marks.is_empty()
+    let whole = index.snippet(query, "body", text, 100)
+    assert whole.span.start == 0 && whole.span.end == text.len()
+}
+
+priv fn said(index: Index<u64, Paper>, typed: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for s in index.suggest(typed, 3, .All([])) { out.push("${s.text}:${s.count}") }
+    out
+}
+
+test "suggestions complete a word, then follow the words before it" {
+    let index = empty_index()
+    index.add(1, Paper { head: ["An old map"], body: ["old maps of old mines"], more: [], props: [] })
+    index.add(2, Paper { head: ["Old mill"], body: ["an old map"], more: [], props: [] })
+    assert said(index, "o") == ["old:2", "of:1"]
+    assert said(index, "Old M") == ["old map:2", "old maps:1", "old mill:1"]
+    assert said(index, "an old ") == ["an old map:2"]
+    assert said(index, "new ma").is_empty()
+    assert said(index, "  ").is_empty()
+}
+
+/// The words of a text, split the slow way, without their places.
+priv fn split_plainly(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let word: str = ""
+    for c in fold(text).chars() {
+        // A letter written without spaces ends the word before it and takes only marks after it.
+        if !word.is_empty() && !is_mark(c) && std.text.is_alphanumeric(c) && (is_unspaced(c) || is_unspaced(first_scalar(word))) {
+            out.push(std.mem.replace(mut word, ""))
+        }
+        if std.text.is_alphanumeric(c) || (!word.is_empty() && is_mark(c)) {
+            std.text.push_char(mut word, c)
+        } else if !word.is_empty() {
+            out.push(std.mem.replace(mut word, ""))
+        }
+    }
+    if !word.is_empty() { out.push(move word) }
+    out
+}
+
+/// The words are those of the folded text, and the bytes of each, read alone, give it again.
+priv fn places_hold(split: |str| -> Vec<Token>) -> verify.Proof<()> {
+    verify.check(.{ name: "tokens", trials: 5000 }) { mut t =>
+        let text = any_text(mut t)
+        let found = split(text)
+        let plain: Vec<str> = []
+        let end: u64 = 0
+        for token in found {
+            if token.start < end || token.end <= token.start || token.end > text.len() { return false }
+            end = token.end
+            if !text.is_char_boundary(token.start) || !text.is_char_boundary(token.end) { return false }
+            let part: str = text[token.start..token.end].clone()
+            if words(part) != [token.word.clone()] { return false }
+            plain.push(token.word.clone())
+        }
+        plain == split_plainly(text)
+    }
+}
+
+/// The words a query looks for in a field, read plainly: each word of each term, and each phrase.
+priv fn looked_for(query: Query, field: str, mut single: Vec<(str, How)>, mut phrases: Vec<Vec<str>>) {
+    match query {
+        .Every => {}
+        .Term { text, how } => {
+            for piece in pieces_of(text) {
+                if piece.len() == 1 { single.push((piece[0].clone(), how)) } else { phrases.push(piece.clone()) }
+            }
+        }
+        .Phrase(text) => phrases.push(words(text)),
+        .In { field: wanted, query: inner } => {
+            if fold(wanted) == field { looked_for(inner.view(), field, mut single, mut phrases) }
+        }
+        .All { of, without: _ } => {
+            for part in of { looked_for(part, field, mut single, mut phrases) }
+        }
+        .Any(of) => {
+            for part in of { looked_for(part, field, mut single, mut phrases) }
+        }
+    }
+}
+
+/// Whether each token of a text is to be marked.
+priv fn to_mark(found: Vec<Token>, query: Query, field: str) -> Vec<bool> {
+    let single: Vec<(str, How)> = []
+    let phrases: Vec<Vec<str>> = []
+    looked_for(query, fold(field), mut single, mut phrases)
+    let out: Vec<bool> = []
+    for token in found { out.push(single.any({ w => fits(token.word, w.0, w.1) })) }
+    for phrase in phrases {
+        if phrase.is_empty() { continue }
+        for start in 0..found.len() {
+            if start + phrase.len() > found.len() { break }
+            let same = for i in 0..phrase.len() {
+                if found[start + i].word != phrase[i] { break false }
+            } else { true }
+            if same {
+                for i in 0..phrase.len() { out[start + i] = true }
+            }
+        }
+    }
+    out
+}
+
+/// The marks cover the tokens that answer and no others, and stand in order.
+priv fn marks_agree(highlight: |Index<u64, Paper>, Query, str, str| -> Vec<Span>) -> verify.Proof<()> {
+    verify.check(.{ name: "highlight", trials: 5000 }) { mut t =>
+        let index = empty_index()
+        let query = some_query(mut t, 2)
+        let field = some_field(mut t)
+        let text = some_text(mut t)
+        let marks = highlight(index, query, field, text)
+        for i in 1..marks.len() {
+            if marks[i].start < marks[i - 1].end { return false }
+        }
+        let found = tokens(text)
+        let want = to_mark(found, query, field)
+        for i in 0..found.len() {
+            let marked = marks.any({ s => s.start <= found[i].start && found[i].end <= s.end })
+            if marked != want[i] { return false }
+        }
+        // Every mark begins and ends with a word.
+        marks.all({ s => found.any({ x => x.start == s.start }) && found.any({ x => x.end == s.end }) })
+    }
+}
+
+/// A passage holds no more words than asked, marks what `highlight` does within it, and for one word
+/// asked no other passage of that length has more of it.
+priv fn snippets_agree(cut: |Index<u64, Paper>, Query, str, str, u64| -> Snippet) -> verify.Proof<()> {
+    verify.check(.{ name: "snippet", trials: 5000 }) { mut t =>
+        let index = empty_index()
+        let single = t.bool()
+        let query: Query = if single {
+            let word = pick_one(mut t, ["кот", "дом", "map"])
+            .Term { text: move word, how: How { prefix: t.bool() } }
+        } else {
+            some_query(mut t, 2)
+        }
+        let text: str = "${some_text(mut t)} ${some_text(mut t)} ${some_text(mut t)}"
+        let size = 1 + t.pick(5)
+        let got = cut(index, query, "body", text, size)
+        let found = tokens(text)
+        if got.span.start > got.span.end || got.span.end > text.len() { return false }
+        if found.is_empty() { return got.marks.is_empty() }
+        let inside: u64 = 0
+        for token in found {
+            if got.span.start <= token.start && token.end <= got.span.end {
+                inside += 1
+            } else if token.start < got.span.end && token.end > got.span.start {
+                return false
+            }
+        }
+        if inside != std.num.min(size, found.len()) { return false }
+        let all = index.highlight(query, "body", text)
+        let marks = got.marks
+        if !marks.all({ m => got.span.start <= m.start && m.end <= got.span.end && all.any({ s => s.start <= m.start && m.end <= s.end }) }) { return false }
+        if marks.is_empty() != all.is_empty() { return false }
+        if !single { return true }
+        let want = to_mark(found, query, "body")
+        let most: u64 = 0
+        for start in 0..found.len() {
+            let here: u64 = 0
+            for i in start..std.num.min(start + size, found.len()) {
+                if want[i] { here += 1 }
+            }
+            most = std.num.max(most, here)
+        }
+        marks.len() == most
+    }
+}
+
+/// Whether a text of the paper has these words in a row.
+priv fn has_in_a_row(paper: Paper, wanted: Vec<str>) -> bool { has_phrase(paper, wanted, .None) }
+
+/// The words with spaces between them, but none between two letters written without.
+priv fn joined(row: Vec<str>) -> str {
+    let out: str = ""
+    for i in 0..row.len() {
+        if i > 0 && !(is_unspaced(first_scalar(row[i - 1])) && is_unspaced(first_scalar(row[i]))) { out.push(" ") }
+        out.push(row[i])
+    }
+    out
+}
+
+/// The suggestions for `head` words and then a word begun with `partial`, read from every document.
+priv fn suggested(papers: Vec<Paper>, held: Vec<u64>, head: Vec<str>, partial: str) -> Vec<str> {
+    let candidates: Set<str> = Set.new()
+    for id in held {
+        for text in texts_in(papers[id]) {
+            for w in words(text.1) {
+                if w.starts_with(partial) { let _ = candidates.insert(w.clone()) }
+            }
+        }
+    }
+    let counted: Vec<(u64, str)> = []
+    for word in candidates.items_view() {
+        let row = head.clone()
+        row.push(word.clone())
+        let having: u64 = 0
+        for id in held {
+            if has_in_a_row(papers[id], row) { having += 1 }
+        }
+        if having > 0 { counted.push((having, joined(row))) }
+    }
+    counted.sort_by { a, b => if a.0 > b.0 { std.Ordering.Less } else if a.0 < b.0 { std.Ordering.Greater } else { a.1.cmp(b.1) } }
+    let out: Vec<str> = []
+    for c in counted { out.push("${c.1}:${c.0}") }
+    out
+}
+
+priv fn suggestions_agree(suggest: |Index<u64, Paper>, str, u64, Filter| -> Vec<Suggestion>) -> verify.Proof<()> {
+    verify.check(.{ name: "suggest", trials: 5000 }) { mut t =>
+        let papers: Vec<Paper> = []
+        let index = some_index(mut t, mut papers)
+        let held: Vec<u64> = []
+        for id in 0..papers.len() {
+            if t.pick(4) == 0 {
+                let _ = index.remove(id)
+            } else {
+                held.push(id)
+            }
+        }
+        let head: Vec<str> = []
+        for _ in 0..t.pick(3) { head.push(pick_one(mut t, ["кот", "дом", "карта", "map", "甲"])) }
+        let partial = pick_one(mut t, ["", "к", "ко", "кар", "карты", "m", "x"])
+        if head.is_empty() && partial.is_empty() { return true }
+        let typed: str = ""
+        for w in head {
+            typed.push(w)
+            typed.push(" ")
+        }
+        typed.push(partial)
+        let limit = t.pick(5)
+        let filter: Filter = if t.bool() { .All([]) } else { some_filter(mut t, 2) }
+        let passing: Vec<u64> = []
+        for id in held {
+            if lets(papers[id].props, filter) { passing.push(id) }
+        }
+        let want = suggested(papers, passing, head, partial)
+        want.truncate(std.num.min(limit, want.len()))
+        let got: Vec<str> = []
+        for s in suggest(index, typed, limit, filter) { got.push("${s.text}:${s.count}") }
+        got == want
+    }
+}
+
+test "every token stands where it says" {
+    places_hold({ text => tokens(text) }).assert_ok()
+    let short = places_hold({ text =>
+        let found = tokens(text)
+        for i in 0..found.len() { found[i].end -= 1 }
+        found
+    })
+    verify.breaks("a byte short", short, .{}).assert_caught()
+}
+
+test "highlight marks what a reading of the text finds" {
+    marks_agree({ index, query, field, text => index.highlight(query, field, text) }).assert_ok()
+    verify.breaks("forgets the field", marks_agree({ index, query, _, text => index.highlight(query, "body", text) }), .{}).assert_caught()
+}
+
+test "a snippet holds the marks it can" {
+    snippets_agree({ index, query, field, text, size => index.snippet(query, field, text, size) }).assert_ok()
+    let from_the_start = snippets_agree({ index, _, field, text, size => index.snippet(.Phrase(""), field, text, size) })
+    verify.breaks("always the beginning", from_the_start, .{}).assert_caught()
+}
+
+test "suggestions are what the documents have next" {
+    suggestions_agree({ index, typed, limit, filter => index.suggest(typed, limit, filter) }).assert_ok()
+    verify.breaks("one fewer", suggestions_agree({ index, typed, limit, filter => index.suggest(typed, limit.saturating_sub(1), filter) }), .{}).assert_caught()
+    verify.breaks("forgets the filter", suggestions_agree({ index, typed, limit, _ => index.suggest(typed, limit, .All([])) }), .{}).assert_caught()
+}

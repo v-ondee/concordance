@@ -1,0 +1,41 @@
+namespace concordance.stem.finnish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+kaankokin:kaanko pämmekaan:päm nnetäkään:nnetä llaooko:llaooko ltähönkö:ltähö ooähan:ooäha
+uiimpahän:uiimp honkäänpa:honk ansäpä:ans mpänasti:mpänast immiiisi:imii kin'ni:kin paansa:paans
+mmeimpinsä:mmeimp stakaanmme:staka llänsanne:lläns iiltaan:iil oieeän:oieeän hinöien:hinö nnta:nnta
+mpammässa:mpam impäkinsta:impäkin jnilla:jnil hänllalta:hänl nsäaana:nsäaana ssaäitä:ssaäitä
+stättenssä:stätten eemmastä:eem eijllä:eij hensiltä:hens ttenstanä:ttenst mpiinelle:mpiine
+impauiine:impau idenaa:iden hanmmiee:hanmie nsaiii:nsaiii tastioo:tastio ssässauu:ssäsau aalleää:aaleä
+aioiöö:aioiöö hönseenai:hönseenai denmpäei:denmpäei ksiejäoi:ksiejäoi impipäui:impipäui
+ejätaäi:ejätaäi könäöi:könäöi niei':niei ensiinhön:ensiinhö tämpahen:tämpah ineejahin:ineejah
+ööpahon:ööpaho 'enhun:'enhu seenltäsiin:seenltäs ttäaiseen:ttäaise mmähunden:mmähund
+ejampitten:ejampit koimmän:koim sihäna:sihä änänä:änä nallätta:nallät lleööttä:lleööt
+äähonksi:äähon öiksimpi:öiksimp siinimmampa:siinim ttahanmpä:ttahan mmaanmmi:mmaanm immästämma:immäst
+käänäämmä:käänääm stihinimpi:stihin anttäimpa:anttäimp ltaimmiimpä:ltaimmiimp näköimmi:näköim
+uunneimma:uunneim äissäimmä:äissäim hunuueja:hunuuej ähenejä:ähen mmittai:mmitai immaimpäj:immaimpäj
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

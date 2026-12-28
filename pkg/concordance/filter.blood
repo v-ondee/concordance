@@ -1,0 +1,174 @@
+namespace concordance
+
+// Documents have values besides their texts. A filter narrows what is found by them, and facets count
+// them. Field names and values are compared without regard to case, as `fold` does it.
+
+/// What the values of a document have to be. It is a tree beside `Query`: it takes no part in the
+/// score.
+pub enum Filter {
+    /// The field has this value.
+    Is { field: str, value: str }
+    /// The field has this value or one under it, `/` separating the steps of a path: `area` holds
+    /// `area/map`.
+    Under { field: str, path: str }
+    /// The field has a value between these, in the order of values: a number as a number, `10` after
+    /// `9`, and a date written year first as a date. A number is between numbers only, and a text
+    /// between texts.
+    Range { field: str, from: Bound, to: Bound }
+    /// Every one of these; an empty list lets every document through.
+    All(Vec<Filter>)
+    /// At least one of these; an empty list lets no document through.
+    Any(Vec<Filter>)
+    Not(Box<Filter>)
+}
+
+/// A value of a field and how many documents have it.
+pub struct Facet {
+    /// As the first of those documents wrote it.
+    pub value: str
+    pub count: u64
+}
+
+/// A value of a document, as numbers in the pool: folded to be compared, and as written to be shown.
+@derive(Copy)
+priv struct Held {
+    field: u32
+    value: u32
+    written: u32
+    /// The field's name as written.
+    name: u32
+}
+
+/// The values of a document, each said once.
+priv fn held(mut pool: Pool, values: Vec<(str, str)>) -> Vec<Held> {
+    let out: Vec<Held> = []
+    let seen: Set<(str, str)> = Set.new()
+    out.reserve(values.len())
+    for i in 0..values.len() {
+        let field = fold(values[i].0)
+        let value = fold(values[i].1)
+        if seen.insert((field.clone(), value.clone())) {
+            out.push(Held {
+                field: pool.hold(field),
+                value: pool.hold(value),
+                written: pool.hold(values[i].1),
+                name: pool.hold(values[i].0),
+            })
+        }
+    }
+    out
+}
+
+/// A filter made ready to be asked about many documents: its names and values folded, and looked up.
+priv enum Wanted {
+    Is { field: u32, value: u32 }
+    /// The path, and what the values under it start with.
+    Under { field: u32, path: str, under: str }
+    Range { field: u32, from: Limit, to: Limit }
+    All(Vec<Wanted>)
+    Any(Vec<Wanted>)
+    Not(Box<Wanted>)
+}
+
+priv fn prepared(pool: Pool, filter: Filter) -> Wanted {
+    match filter {
+        .Is { field, value } => .Is { field: pool.id(fold(field)), value: pool.id(fold(value)) },
+        .Under { field, path } => {
+            let folded = fold(path)
+            let under: str = "$folded/"
+            .Under { field: pool.id(fold(field)), path: move folded, under: move under }
+        }
+        .Range { field, from, to } => .Range { field: pool.id(fold(field)), from: limit_of(from), to: limit_of(to) },
+        .All(of) => .All(all_prepared(pool, of)),
+        .Any(of) => .Any(all_prepared(pool, of)),
+        .Not(inner) => .Not(Box.new(prepared(pool, inner.view()))),
+    }
+}
+
+priv fn all_prepared(pool: Pool, filters: Vec<Filter>) -> Vec<Wanted> {
+    let out: Vec<Wanted> = []
+    for f in filters { out.push(prepared(pool, f)) }
+    out
+}
+
+/// Whether a prepared filter lets every document through whatever its values.
+fn lets_all(wanted: Wanted) -> bool {
+    match wanted {
+        .All(of) => of.is_empty(),
+        _ => false,
+    }
+}
+
+/// Whether the values of a document pass a prepared filter.
+priv fn passes(pool: Pool, values: Vec<Held>, wanted: Wanted) -> bool {
+    match wanted {
+        .Is { field, value } => values.any({ h => h.field == field && h.value == value }),
+        .Under { field, path, under } => values.any({ h =>
+            h.field == field && (pool.texts[h.value.to_u64()] == path || pool.texts[h.value.to_u64()].starts_with(under))
+        }),
+        .Range { field, from, to } => values.any({ h =>
+            let at = h.value.to_u64()
+            h.field == field && within_end(pool.texts[at], pool.numbers[at], from, .Less) && within_end(pool.texts[at], pool.numbers[at], to, .Greater)
+        }),
+        .All(of) => {
+            for f in of {
+                if !passes(pool, values, f) { return false }
+            }
+            true
+        }
+        .Any(of) => {
+            for f in of {
+                if passes(pool, values, f) { return true }
+            }
+            false
+        }
+        .Not(inner) => !passes(pool, values, inner.view()),
+    }
+}
+
+/// A value while it is counted.
+@derive(Copy)
+priv struct Tally {
+    value: u32
+    written: u32
+    count: u64
+}
+
+/// The values the documents of `found` have in `field`: the most common first, then in the order of
+/// values, at most `limit` of them. An id the index does not hold counts for nothing.
+pub fn Index.facets<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Vec<Id>, field: str, limit: u64) -> Vec<Facet> {
+    let wanted = index.pool.id(fold(field))
+    let tallies: Vec<Tally> = []
+    let places: Map<u32, u64> = Map.new()
+    for id in found {
+        let .Some(slot) = index.slots.lookup(id) else { continue }
+        let .Some(doc) = index.docs[slot] else { continue }
+        for h in doc.values {
+            if h.field != wanted { continue }
+            if places.lookup(h.value) is .Some(at) {
+                tallies[at].count += 1
+            } else {
+                places.insert(h.value, tallies.len())
+                tallies.push(Tally { value: h.value, written: h.written, count: 1 })
+            }
+        }
+    }
+    tallies.sort_by { a, b =>
+        if a.count > b.count {
+            std.Ordering.Less
+        } else if a.count < b.count {
+            std.Ordering.Greater
+        } else {
+            let x = a.value.to_u64()
+            let y = b.value.to_u64()
+            let order = value_order(index.pool.texts[x], index.pool.numbers[x], index.pool.texts[y], index.pool.numbers[y])
+            // Two ways of writing one number are two values.
+            if order == std.Ordering.Equal { index.pool.texts[x].cmp(index.pool.texts[y]) } else { order }
+        }
+    }
+    let out: Vec<Facet> = []
+    for i in 0..std.num.min(limit, tallies.len()) {
+        out.push(Facet { value: index.pool.texts[tallies[i].written.to_u64()].clone(), count: tallies[i].count })
+    }
+    out
+}

@@ -1,0 +1,46 @@
+namespace concordance.stem.italian
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+l's'd':s'd' dell'tutt'l':tutt'l' un'glim':glim' Iglielas':iglielas' lotelet':lotelet' glielaveliv':glielaveliv'
+meliiciall':meliiciall' teneistadall':teneistadall' veleatricedell':veleatricedell' eruzionigl':eruzionigl'
+iceivonell':iceivonell' ibilearonoquell':ibilearonoquell' istìavanoquest':istìavanoquest'
+atricieresull':atricieresull' logiaesserotutt':logiaesserotutt' enzeiràun':enzeiràun' ivoireteá:ivoirete
+abiliteé:abilite assid'í:assid' avamoquell'ó:avamoquell' endeIú:endeiù erebberotiqu:erebberotiqu
+eròmeloI:eròmeloi evateceneU:evateceneu iraianzaci:iraianzac iremoabiligli:iremoabiligl
+iscanoosala:iscanoosal itelogiale:itelogial utaimentili:utaimentil s'ammolo:ammol nell'atomi:atom
+éeràne:èeràn cieretesi:cieretes neYamoti:neYamot glieliiremovi:glieliiremov meneisconosene:meneisconosen
+celeutegliela:celeutegliel velodell'gliele:velodell'gliel anzaóglieli:anzaògliel ichimiglielo:ichimigliel
+istamelagliene:istamelaglien osicelemela:osicelemel antiarmele:anti uzioneismomeli:uzioneismomel
+amentiistìmelo:amentiistìmel ivaazionimene:ivaazionimen anoamentotela:anoamentotel ataostele:ataostel
+avateatateli:avateatatel eràendatelo:eràendatel eremmoeremotene:eremmoeremoten esseroevatecela:esseroevatecel
+evoirebberocele:evoirebberocel ireisceceli:ireiscecel irestiivatecelo:irestiivatecel isciv'cene:isciv'cen
+itoávela:itoàvel utilevele:utilevel v'glieliveli:glielivel quest'telovelo:telovel óvenevene:òveneven
+laiceando:laic tiistiendo:tiist glieneantear:glieneant teleusionier:teleusionier celoivair:celoiv
+andoasseroanza:andoasser icoavianze:icoav ismierebberoico:ismierebber istievaici:istiev oseirannoica:oseirann
+azioniironoice:azioniiron usioneitoiche:usioneit imentim'ichi:imentim' ivsull'ismo:ivsull' aronociismi:aronoc
+atiseneabile:atisen avotelaabili:avotel erannoveleibile:erannovel eresteicoibili:eresteic
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

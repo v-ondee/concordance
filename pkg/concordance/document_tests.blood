@@ -1,0 +1,83 @@
+namespace concordance
+
+@derive(Copy)
+priv enum Status {
+    Open
+    Closed
+}
+
+impl Cell for Status {
+    fn put(x: Status, field: Declared, mut out: Sheet) {
+        let name: str = match x {
+            .Open => "open",
+            .Closed => "closed",
+        }
+        Cell.put(name, field, mut out)
+    }
+}
+
+@derive(concordance.Document)
+priv struct Note {
+    @concordance.Document(weight: 4) name: str
+    @concordance.Document(filter: false) body: Option<str> = .None
+    year: u64 = 2000
+    done: bool = false
+    status: Status = .Open
+    tags: Vec<str> = []
+    props: Vec<(str, str)> = []
+    @concordance.Document(filter: false) said: Vec<(str, str)> = []
+    @concordance.Document(flatten: true) bare: Vec<(str, str)> = []
+}
+
+priv fn note() -> Note {
+    Note {
+        name: "Old Map",
+        body: .Some("a map of the town"),
+        year: 1650,
+        status: .Closed,
+        tags: ["area/map", "old"],
+        props: [("Level", "3")],
+        said: [("Editor", "it is mine")],
+        bare: [("owner", "Ann")],
+    }
+}
+
+priv fn is(field: str, value: str) -> Filter { .Is { field: field.clone(), value: value.clone() } }
+
+priv fn word(text: str) -> Query { .Term { text: text.clone(), how: How {} } }
+
+priv fn inside(field: str, text: str) -> Query { .In { field: field.clone(), query: Box.new(word(text)) } }
+
+test "each type of field gives the index what it holds" {
+    let index: Index<u64, Note> = Index.new(Analyzer.words())
+    index.add(0, note())
+    for filter in [is("year", "1650"), is("done", "false"), is("status", "closed"), is("tags", "old"), is("props.level", "3"), is("owner", "ann")] {
+        assert index.matching(filter) == [0]
+    }
+    assert index.find(word("town"), .All([])).len() == 1
+    assert index.find(inside("said.editor", "mine"), .All([])).len() == 1
+    // A value to filter by is not searched.
+    assert index.find(word("ann"), .All([])).is_empty()
+    assert index.find(word("old"), .All([])).len() == 1
+    assert index.find(inside("tags", "old"), .All([])).is_empty()
+}
+
+test "a field is named by the derived enum, and a dynamic one by its prefix" {
+    let index: Index<u64, Note> = Index.new(Analyzer.words())
+    index.add(0, note())
+    assert index.find(inside(Note.Field.name.as_str(), "map"), .All([])).len() == 1
+    assert index.matching(is(Note.Field.year.as_str(), "1650")) == [0]
+    assert index.field_names() == ["body", "done", "name", "owner", "props.Level", "said.Editor", "status", "tags", "year"]
+    let hits = index.find(word("mine"), .All([]))
+    assert hits[0].matched[0].field == "said.Editor"
+    assert index.remove(0)
+    assert index.field_names().is_empty()
+}
+
+test "a word counts more in a field of more weight" {
+    let index: Index<u64, Note> = Index.new(Analyzer.words())
+    index.add(0, Note { name: "town", body: .Some("map") })
+    index.add(1, Note { name: "map", body: .Some("town") })
+    let hits = index.find(word("map"), .All([]))
+    assert hits[0].id == 1 && hits[1].id == 0
+}

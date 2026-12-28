@@ -1,0 +1,9 @@
+/// `concordance.stem.hindi`: the Snowball stemmer of Hindi for `concordance`.
+Package {
+    name: "concordance.stem.hindi"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

@@ -1,0 +1,52 @@
+namespace concordance
+
+// Input for the checks, drawn from a tape. The alphabets are small and awkward on purpose: a rare
+// character has to meet another rare one often.
+
+fn pick_one(mut t: std.Tape, from: Vec<str>) -> str { from[t.pick(from.len())].clone() }
+
+/// Up to `most` atoms in a row.
+fn drawn(mut t: std.Tape, atoms: Vec<str>, most: u64) -> str {
+    let out: str = ""
+    for _ in 0..t.pick(most + 1) {
+        let atom = pick_one(mut t, atoms)
+        out.push(atom)
+    }
+    out
+}
+
+/// Any text: scripts, marks, punctuation, emoji and `U+0000`.
+fn any_text(mut t: std.Tape) -> str {
+    drawn(mut t, [
+        "a", "b", "A", "é", "e", "\u{301}", "\u{323}", "ё", "Е", "\u{308}", "甲", "。", "×", "🎲",
+        "İ", "ß", "\u{0}", " ", " ", "-", "'", "\"", ":", ">", "<", "=", "1", "/", ".", "−",
+        "\u{200D}", "\u{3000}",
+    ], 10)
+}
+
+// Stemmers made up for the tests: they cut one ending off a word of their letters.
+
+priv fn without(word: str, endings: Vec<str>) -> str {
+    for ending in endings {
+        if word.len() > ending.len() && word.ends_with(ending) {
+            let kept: str = word[0..word.len() - ending.len()].clone()
+            return kept
+        }
+    }
+    word.clone()
+}
+
+/// `ой` and `ом` come off longer words only, so that `дом` stays whole.
+fn toy_russian_stem(word: str) -> str {
+    if word.len() > 6 && (word.ends_with("ой") || word.ends_with("ом")) { return without(word, ["ой", "ом"]) }
+    without(word, ["а", "ы", "и"])
+}
+
+fn toy_english_stem(word: str) -> str {
+    let single = without(word, ["s"])
+    without(single, ["e"])
+}
+
+fn toy_russian() -> Stemmer { Stemmer { name: "toy russian", stem: toy_russian_stem } }
+
+fn toy_english() -> Stemmer { Stemmer { name: "toy english", stem: toy_english_stem } }

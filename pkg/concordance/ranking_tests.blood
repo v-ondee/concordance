@@ -1,0 +1,145 @@
+namespace concordance
+
+// Ranges, the order of the results and the numbers of the score, each by example.
+
+@derive(concordance.Document)
+priv struct Book {
+    @concordance.Document(filter: false) title: str
+    year: u64
+    price: Vec<f64>
+    read: Option<std.time.Date>
+    seen: Option<std.time.Timestamp>
+    edition: str
+}
+
+priv fn day(year: i32, month: std.time.Month, date: std.time.Day) -> std.time.Date {
+    std.time.date(year, month, date) catch { std.Malformed { .. } => assert false }
+}
+
+priv fn book(title: str, year: u64, price: Vec<f64>, read: Option<std.time.Date>, edition: str) -> Book {
+    Book { title: title.clone(), year, price: price.clone(), read, seen: .None, edition: edition.clone() }
+}
+
+priv fn bookcase() -> Index<u64, Book> {
+    let index: Index<u64, Book> = Index.new(Analyzer.words())
+    index.add(0, book("old maps", 999, [12.5, 3.0], .Some(day(2026, 12, 28)), "2"))
+    index.add(1, book("the map", 1650, [9.0], .Some(day(2027, 1, 2)), "10"))
+    index.add(2, book("mapping", 2001, [], .None, "first"))
+    index
+}
+
+priv fn passing_books(index: Index<u64, Book>, field: str, from: Bound, to: Bound) -> Vec<u64> {
+    index.matching(.Range { field: field.clone(), from: from.clone(), to: to.clone() })
+}
+
+priv fn ordered(index: Index<u64, Book>, query: Query, order: Vec<Rule>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for hit in index.search(query, Options { order: order.clone() }).hits { out.push(hit.id) }
+    out
+}
+
+priv fn begun_with_map() -> Query { .Term { text: "map", how: How { prefix: true } } }
+
+test "a range compares numbers as numbers and dates as dates" {
+    let index = bookcase()
+    assert passing_books(index, "year", .Including("999"), .Excluding("2001")) == [0, 1]
+    assert passing_books(index, "price", .Excluding("3"), .Including("9.0")) == [1]
+    assert passing_books(index, "read", .Including("2026-12"), .Excluding("2027")) == [0]
+    assert passing_books(index, "read", .Including("2027"), .Open) == [1]
+    // A number is between numbers, a text between texts.
+    assert passing_books(index, "edition", .Including("1"), .Open) == [0, 1]
+    assert passing_books(index, "edition", .Including("a"), .Open) == [2]
+    // Both ends open: the documents that have the field.
+    assert passing_books(index, "price", .Open, .Open) == [0, 1]
+}
+
+test "moments are ordered by their time" {
+    let index: Index<u64, Book> = Index.new(Analyzer.words())
+    let at: Vec<i64> = [1500000000, 1000000000, 2000000000, 0]
+    for i in 0..at.len() {
+        let one = book("x", 1, [], .None, "")
+        one.seen = .Some(std.time.Timestamp { ns: at[i] })
+        index.add(i, one)
+    }
+    assert ordered(index, .Every, [.Ascending("seen")]) == [3, 1, 0, 2]
+    assert passing_books(index, "seen", .Excluding("1970-01-01T00:00:01"), .Open) == [0, 2]
+}
+
+test "documents are put in order by a field, those without it last" {
+    let index = bookcase()
+    assert ordered(index, .Every, [.Descending("year")]) == [2, 1, 0]
+    // The smallest of the values going up, the greatest going down.
+    assert ordered(index, .Every, [.Ascending("price")]) == [0, 1, 2]
+    assert ordered(index, .Every, [.Descending("price")]) == [0, 1, 2]
+    assert ordered(index, .Every, [.Ascending("edition")]) == [0, 1, 2]
+    assert ordered(index, begun_with_map(), [.Ascending("read")]) == [0, 1, 2]
+    assert ordered(index, begun_with_map(), [.Descending("read")]) == [1, 0, 2]
+}
+
+test "the rules are taken in turn" {
+    let index = bookcase()
+    // Only "the map" has the word as written.
+    assert ordered(index, begun_with_map(), [.Exactness, .Ascending("year")]) == [1, 0, 2]
+    // Only "old maps" answers both.
+    let any: Query = .Any([begun_with_map(), .Term { text: "old", how: How {} }])
+    assert ordered(index, any, [.Words, .Descending("year")]) == [0, 2, 1]
+}
+
+test "facets of numbers are in the order of numbers" {
+    let index = bookcase()
+    let values: Vec<str> = []
+    for f in index.facets(index.ids(), "edition", 10) { values.push(f.value.clone()) }
+    assert values == ["2", "10", "first"]
+}
+
+priv fn scores_of(index: Index<u64, Book>, query: Query) -> Vec<(u64, f64)> {
+    let out: Vec<(u64, f64)> = []
+    for hit in index.find(query, .All([])) { out.push((hit.id, hit.score)) }
+    out
+}
+
+test "the numbers of the score are the caller's" {
+    let index = bookcase()
+    let before = scores_of(index, begun_with_map())
+    assert before.len() == 3
+    // A longer word that weighs more than the word itself passes it.
+    index.set_ranking(Ranking { prefix: 20.0 })
+    assert scores_of(index, begun_with_map())[2].0 == 1
+    index.set_ranking(Ranking {})
+    assert scores_of(index, begun_with_map()) == before
+    // With no repeats and no `delta`, no length counts: a word adds its rarity.
+    index.set_ranking(Ranking { k1: 0.0, delta: 0.0 })
+    let flat = scores_of(index, .Term { text: "map", how: How {} })
+    index.add(1, book("the map of a very long and winding road", 1650, [], .None, ""))
+    assert scores_of(index, .Term { text: "map", how: How {} }) == flat
+}
+
+priv fn some_number(mut t: std.Tape) -> f64 {
+    let from: Vec<f64> = [0.0, 0.5, 1.0, 2.0, -1.0, 1000000000000.0, std.f64.INFINITY, std.f64.NAN]
+    from[t.pick(from.len())]
+}
+
+/// No ranking loses a document or gives a score that is no number.
+priv fn ranking_keeps_all(set: |mut Index<u64, Book>, Ranking| -> ()) -> verify.Proof<()> {
+    verify.check(.{ name: "ranking", trials: 2000 }) { mut t =>
+        let index = bookcase()
+        let query: Query = .Term { text: "map", how: How { prefix: true, fuzzy: .Edits(1) } }
+        let found = index.find(query, .All([])).len()
+        set(mut index, Ranking {
+            k1: some_number(mut t),
+            b: some_number(mut t),
+            delta: some_number(mut t),
+            prefix: some_number(mut t),
+            typo: some_number(mut t),
+            form: some_number(mut t),
+            synonym: some_number(mut t),
+        })
+        let hits = index.find(query, .All([]))
+        hits.len() == found && hits.all({ h => h.score >= 0.0 && h.score < 1000000000000000000000000000000.0 })
+    }
+}
+
+test "no numbers of the score lose a document" {
+    ranking_keeps_all({ mut index, ranking => index.set_ranking(ranking) }).assert_ok()
+    verify.breaks("takes them as they are", ranking_keeps_all({ mut index, ranking => index.ranking = ranking }), .{}).assert_caught()
+}

@@ -1,0 +1,104 @@
+namespace concordance.stem.german
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a abgefallen:abgefall abgewichen:abgewich ablösung:ablos absieht:absieht abwendig:abwend
+achtgegeben:achtgegeb agnetendorfer:agnetendorf alleebäumen:alleebaum allobrogischen:allobrog amol:amol
+anderer:and anfällen:anfall angeklebte:angeklebt angestiert:angestiert ankamen:ankam
+annäherungsweise:annaherungsweis anspruchlosen:anspruchlos anwachs:anwach apodiktischen:apodikt armee:arme
+atmend:atmend auffiel:auffiel aufgerüttelt:aufgeruttelt aufmerksamen:aufmerksam aufsicht:aufsicht
+aufzuge:aufzug ausdauer:ausdau ausgedientes:ausgedient ausgespart:ausgespart ausliesse:ausliess
+aussetzen:aussetz auswendig:auswend autonomie:autonomi bang:bang bauch:bauch beantwortung:beantwort
+bedrücken:bedruck befrachten:befracht begieriger:begier behaftet:behaft beifälliges:beifall beißen:beiss
+belehren:belehr beneidet:beneid bereiften:bereift berufen:beruf beschirmt:beschirmt besessener:besess
+besteckt:besteckt bestürzt:besturzt betrügen:betrug bewegtes:bewegt bezeichnet:bezeichn bildung:bildung
+blasse:blass blinkten:blinkt blutungen:blutung bote:bot breiten:breit brunnen:brunn budgetiert:budgetiert
+bäschen:basch bürgerlichem:burg chemie:chemi copulatus:copulatus damc:damc dasein:dasein dei:dei
+derbknochige:derbknoch dialectica:dialectica dienstzeit:dienstzeit doktor:doktor draussen:drauss druckes:druck
+dunkleres:dunkl durchsickern:durchsick dürftig:durftig edens:eden ehrlichkeit:ehrlich eigentümliche:eigentum
+einfachheit:einfach eingefahren:eingefahr eingeständlich:eingestand einkleben:einkleb einschränkt:einschrankt
+einwandfrei:einwandfrei eisenkörben:eisenkorb emes:emes endlichen:endlich enten:ent enthielten:enthielt
+entschloss:entschloss entweihtes:entweiht erbgrafen:erbgraf erfahrungsgemäss:erfahrungsgemass ergoß:ergoss
+erinnernd:erinnernd erleichtern:erleicht ernsthafter:ernsthaft erschrak:erschrak erstickend:erstick
+erwidern:erwid eröffnet:eroffn ewige:ewig fair:fair fastnachtslüge:fastnachtslug feinden:feind
+fenstersimse:fenstersims feucht:feucht findt:findt flehenden:flehend flughafenpolizei:flughafenpolizei
+folgten:folgt fortlaufende:fortlauf frauenkirche:frauenkirch freud:freud frist:frist frühlingstag:fruhlingstag
+futterbarren:futterbarr fülle:full gabelhirsch:gabelhirsch gaststube:gaststub gebläuter:geblaut
+gedankenaustausch:gedankenaustausch gefangen:gefang gefühlvoller:gefuhlvoll gehassten:gehasst gehöriger:gehor
+gekreißt:gekreisst geleitete:geleit gemeindespritze:gemeindespritz genagelt:genagelt genügsamkeit:genugsam
+gerechter:gerecht geruch:geruch geschenkt:geschenkt geschrieen:geschrie gesellschaftliche:gesellschaft
+gespreizt:gespreizt gestützt:gestutzt gevatterschaften:gevatterschaft gewissenhaft:gewissenhaft
+gewürdigt:gewurdigt giftes:gift gleichem:gleich gläsernen:glasern goldenem:gold grafenrock:grafenrock
+greuelhafte:greuelhaft großartiger:grossart grösserm:grosserm guckten:guckt göttlich:gottlich haftet:haft
+haltlosen:haltlos hantierung:hantier hauchten:haucht hautnah:hautnah heimatlich:heimat helena:helena
+heranrutschte:heranrutscht herbe:herb heringen:hering herumgeflogen:herumgeflog herunterziehen:herunterzieh
+herziehens:herzieh hiedurch:hiedurch himmelsraums:himmelsraum hinausgegangen:hinausgegang
+hineinkomme:hineinkomm hinreichender:hinreich hinwegnehmen:hinwegnehm hoch:hoch hofstaats:hofstaat hose:hos
+hurra:hurra häupter:haupt höret:hor ihrem:ihr inhaber:inhab instituts:institut irgendetwas:irgendetwas
+jagd:jagd je:je jobsten:jobst junges:jung kaffeeklatsch:kaffeeklatsch kannegiesserin:kannegiess kasuale:kasual
+kei:kei kinde:kind kirchgemeinden:kirchgemeind klecks:kleck klugheitsregel:klugheitsregel knöchel:knochel
+kompaniechef:kompaniechef koppenplan:koppenplan kranz:kranz kriegerischen:krieger kränken:krank
+kunstlos:kunstlos kämme:kamm küchenchef:kuchenchef lachkrampf:lachkrampf landsmannes:landsmann lauft:lauft
+lebensretter:lebensrett lehmiger:lehmig leichtsinn:leichtsinn lerche:lerch lichtete:licht liebte:liebt
+listigen:listig losrennen:losrenn lustwandelte:lustwandelt läufer:lauf madln:madl mandeln:mandel
+marschrichtung:marschricht maximen:maxim meist:meist merkmal:merkmal
+milchstrassenschlagsahne:milchstrassenschlagsahn missionieren:missioni mitkommen:mitkomm mitzunehmen:mitzunehm
+mondscheinfladen:mondscheinflad motiv:motiv mutesäusserung:mutesausser mäulern:maul müssiggange:mussiggang
+nachgeschaut:nachgeschaut nachtrauern:nachtrau nanu:nanu natürlichkeit:natur nephilim:nephilim nichten:nicht
+niederstes:niederst norden:nord nächstbeste:nachstb ober:ober offenem:off ordinäre:ordinar ozean:ozean
+parteileute:parteileut peiniger:peinig pfefferkuchenmännchen:pfefferkuchenmannch pfütze:pfutz
+plappermaul:plappermaul polnischer:polnisch praktizierende:praktizier profession:profession
+präsidentin:prasidentin päcklein:packlein raffiniert:raffiniert raub:raub rechter:recht rege:reg
+reichere:reich reissender:reissend rette:rett riesenkanone:riesenkanon riß:riss rothaarigen:rothaar
+rundgang:rundgang rückhaltlosen:ruckhaltlos sackgasse:sackgass sandmännchens:sandmannch
+savoyardenkindern:savoyardenkind schatze:schatz scheinwahrem:scheinwahr schiefe:schief schlafe:schlaf
+schlemmen:schlemm schlug:schlug schmerzen:schmerz schnee:schnee schnäbel:schnabel schreitendes:schreitend
+schur:schur schwefels:schwefel schwimmen:schwimm schämst:scham sechsten:sech sehvermögen:sehvermog
+selbstbeherrschung:selbstbeherrsch sendung:sendung sichniederwerfen:sichniederwerf silbers:silb sirrr:sirrr
+solchergestalt:solchergestalt sonnenbraunes:sonnenbraun sowas:sowas speisopfern:speisopf spital:spital
+sprunge:sprung stadt:stadt stattfindet:stattfind stein:stein sternenmädchens:sternenmadch stimmung:stimmung
+strahlte:strahlt strengste:streng stumme:stumm stössel:stossel sumsemänner:sumsemann sätze:satz tag:tag
+taschentüchern:taschentuch tees:tees teufelsreitern:teufelsreit tierfabel:tierfabel tollkühnen:tollkuhn
+tragik:tragik trennung:trennung trompeter:trompet trübsale:trubsal tätigkeitsbereiche:tatigkeitsbereich uf:uf
+umgestülpt:umgestulpt umschliessung:umschliess unangemeldet:unangemeld unbenutzten:unbenutzt
+unerfahrener:unerfahr ungeheuer:ungeheu ungleichartigkeit:ungleichart unmittelbaren:unmittelbar
+unschuldiges:unschuld untereinander:untereinand unterrichten:unterricht untreue:untreu unwandelbar:unwandelbar
+urfeld:urfeld veilchenzeit:veilchenzeit verbittert:verbittert verderber:verderb verena:verena
+verführerischen:verfuhrer vergolten:vergolt verhärtete:verhart verlange:verlang verlorensein:verlorensein
+vernachlässigung:vernachlass vernünftigsein:vernunftigsein verschiedenste:verschieden versenkte:versenkt
+versteinerte:versteinert vertauschen:vertausch vervollkommnet:vervollkommn verwirrtem:verwirrt
+verächtlichen:veracht vierspännige:vierspann vollendet:vollend vorbei:vorbei vorgenommen:vorgenomm
+vorlaut:vorlaut vorsitzender:vorsitz vorzugsweise:vorzugsweis wachsames:wachsam wahnsinn:wahnsinn
+wandellose:wandellos wasserfluten:wasserflut weggeholt:weggeholt wehrhaft:wehrhaft
+weihnachtslied:weihnachtslied weiterer:weit weltliche:weltlich wertvoll:wertvoll widerlich:wid
+wiedergebärers:wiedergebar willenbestimmend:willenbestimm wirbel:wirbel wisst:wisst wohlgefallens:wohlgefall
+wohnten:wohnt wunde:wund wählte:wahlt würtembergischen:wurtemberg zauberei:zauberei zeitgenossen:zeitgenoss
+zerknicken:zerknick zeugen:zeug zigarrenbengel:zigarrenbengel zopf:zopf zugefügt:zugefugt zulässigkeit:zulass
+zurückgehen:zuruckgeh zusammengedichtete:zusammengedicht zusammenzubringen:zusammenzubring zuwenden:zuwend
+zweimonatszeitschrift:zweimonatszeitschrift zärtlichste:zartlich ärgerlichen:arg äxten:axt
+übereinstimmende:ubereinstimm überlegten:uberlegt übersehenden:uberseh üblen:ubl
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

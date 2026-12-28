@@ -1,0 +1,270 @@
+namespace concordance
+
+/// A title that counts twice, a body, and values of any name.
+@derive(concordance.Document)
+priv struct Page {
+    @concordance.Document(weight: 2) title: Vec<str> = []
+    @concordance.Document(filter: false) body: Vec<str> = []
+    @concordance.Document(flatten: true) props: Vec<(str, str)> = []
+}
+
+@derive(concordance.Document)
+priv struct Wide {
+    @concordance.Document(filter: false) more: Vec<(str, str)>
+}
+
+priv fn shelf() -> Index<u64, Page> {
+    let index: Index<u64, Page> = Index.new(Analyzer.words())
+    index.add(1, Page { title: ["Старая карта"], body: ["Издал её лучший картограф."] })
+    index.add(2, Page { title: ["Редактор"], body: ["Знает старую карту и картографа."] })
+    index.add(3, Page { title: ["Библиотека"], body: ["Карта старая, библиотека молчит."] })
+    index
+}
+
+priv fn ids(index: Index<u64, Page>, query: Query) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for hit in index.find(query, .All([])) { out.push(hit.id) }
+    out
+}
+
+priv fn term(text: str) -> Query { .Term { text: text.clone(), how: How {} } }
+
+priv fn start(text: str) -> Query { .Term { text: text.clone(), how: How { prefix: true } } }
+
+priv fn like(text: str, edits: u64) -> Query { .Term { text: text.clone(), how: How { fuzzy: .Edits(edits) } } }
+
+test "a word, its beginning, and the field it counts more in" {
+    let index = shelf()
+    assert ids(index, term("карта"))[0] == 1
+    assert ids(index, term("карт")).is_empty()
+    assert ids(index, start("картограф")).len() == 2
+    assert ids(index, term("карта")).len() == 2
+}
+
+test "all, any and without" {
+    let index = shelf()
+    assert ids(index, .All { of: [term("карта"), term("библиотека")], without: [] }) == [3]
+    assert ids(index, .All { of: [term("карта")], without: [term("библиотека")] }) == [1]
+    assert ids(index, .Any([term("редактор"), term("библиотека")])).len() == 2
+    assert ids(index, .All { of: [], without: [term("библиотека")] }).is_empty()
+    // Two answers rank above one.
+    assert ids(index, .Any([term("карта"), term("библиотека")]))[0] == 3
+}
+
+test "phrases run in order and do not leave their field" {
+    let index = shelf()
+    assert ids(index, .Phrase("старая карта")) == [1]
+    assert ids(index, .Phrase("карта старая")) == [3]
+    assert ids(index, .Phrase("карта издал")).is_empty()
+    index.add(4, Page { body: ["один два", "три"] })
+    assert ids(index, .Phrase("один два")) == [4]
+    assert ids(index, .Phrase("два три")).is_empty()
+}
+
+test "a field narrows the query" {
+    let index = shelf()
+    assert ids(index, .In { field: "title", query: Box.new(term("карта")) }) == [1]
+    assert ids(index, .In { field: "body", query: Box.new(term("библиотека")) }) == [3]
+}
+
+test "misspelled words are counted in characters" {
+    let index = shelf()
+    assert ids(index, like("картп", 1)).len() == 3
+    assert ids(index, like("крата", 1)).is_empty()
+    assert ids(index, like("крата", 2)).len() == 2
+    assert ids(index, like("библиотка", 1)) == [3]
+    assert ids(index, like("библиотеками", 2)) == [3]
+    assert ids(index, .Term { text: "редоктор", how: How { fuzzy: .Ratio(0.2) } }) == [2]
+}
+
+test "a hit says which words answered and where" {
+    let index = shelf()
+    let hits = index.find(start("редакт"), .All([]))
+    assert hits.len() == 1
+    assert hits[0].matched.len() == 1
+    assert hits[0].matched[0].word == "редактор" && hits[0].matched[0].field == "title"
+}
+
+test "a hit says nothing of a part of the query it did not answer" {
+    let index = shelf()
+    // Document 1 has `карта` but not `библиотека`, so only `старая` answers for it.
+    let query: Query = .Any([.All { of: [term("карта"), term("библиотека")], without: [] }, term("старая")])
+    for hit in index.find(query, .All([])) {
+        if hit.id != 1 { continue }
+        assert hit.matched.len() == 1 && hit.matched[0].word == "старая"
+    }
+}
+
+test "search gives a page of the hits and how many there are" {
+    let index = shelf()
+    let query = like("карта", 1)
+    let all = index.find(query, .All([]))
+    let first = index.search(query, Options { limit: 2 })
+    assert first.total == all.len() && first.hits.len() == 2
+    assert first.hits[0].id == all[0].id && first.hits[1].id == all[1].id
+    let rest = index.search(query, Options { limit: 2, offset: 2 })
+    assert rest.hits.len() == all.len() - 2 && rest.hits[0].id == all[2].id
+    assert index.search(query, Options { offset: 100 }).hits.is_empty()
+    let none = index.search(query, Options { limit: 0 })
+    assert none.hits.is_empty() && none.total == all.len()
+    assert index.search(query, Options { limit: std.u64.MAX, offset: 1 }).hits.len() == all.len() - 1
+}
+
+test "a word repeated past the largest count is still found" {
+    let index: Index<u64, Page> = Index.new(Analyzer.words())
+    index.add(0, Page { body: ["map ".repeat(70000)] })
+    index.add(1, Page { body: ["map"] })
+    assert ids(index, term("map")).len() == 2
+    assert index.remove(0)
+    assert ids(index, term("map")) == [1]
+}
+
+test "a field past those kept in arrays is scored like the others" {
+    let wide: Index<u64, Wide> = Index.new(Analyzer.words())
+    for i in 0..20 { wide.add(i, Wide { more: [("field$i", "map")] }) }
+    let hits = wide.find(term("map"), .All([]))
+    assert hits.len() == 20
+    for hit in hits { assert hit.score == hits[0].score }
+}
+
+test "removing and replacing leave nothing behind" {
+    let index = shelf()
+    let before = index.word_count()
+    index.add(4, Page { body: ["совсем новые слова"] })
+    assert index.remove(4)
+    assert !index.remove(4)
+    assert index.word_count() == before
+    index.add(3, Page { title: ["Пусто"] })
+    assert ids(index, term("библиотека")).is_empty()
+    assert index.len() == 3
+}
+
+priv fn town() -> Index<u64, Page> {
+    let index: Index<u64, Page> = Index.new(Analyzer.words())
+    index.add(0, Page { title: ["Old Map"], props: [("tag", "Area/Map"), ("level", "3")] })
+    index.add(1, Page { body: ["knows the old map"], props: [("tag", "zone"), ("level", "7"), ("in", "people")] })
+    index.add(2, Page { title: ["Areas"], props: [("tag", "areas"), ("tag", "ZONE"), ("tag", "zone")] })
+    index
+}
+
+priv fn tag(value: str) -> Filter { .Is { field: "tag", value: value.clone() } }
+
+test "a filter alone gives every document that passes, in the order they were added" {
+    let index = town()
+    assert index.matching(.All([])) == [0, 1, 2]
+    assert index.matching(.Any([])).is_empty()
+    assert index.matching(tag("zone")) == [1, 2]
+    assert index.matching(.Is { field: "Tag", value: "AREA/MAP" }) == [0]
+    assert index.matching(tag("area")).is_empty()
+    assert index.matching(.Under { field: "tag", path: "area" }) == [0]
+    assert index.matching(.Not(Box.new(tag("zone")))) == [0]
+    assert index.matching(.All([tag("zone"), .Is { field: "level", value: "7" }])) == [1]
+    assert index.matching(.Any([tag("areas"), .Is { field: "in", value: "people" }])) == [1, 2]
+}
+
+test "a filter narrows a query and leaves the scores" {
+    let index = town()
+    let all = index.find(term("map"), .All([]))
+    let some = index.find(term("map"), tag("zone"))
+    assert all.len() == 2 && some.len() == 1
+    assert some[0].id == 1 && some[0].score == all[1].score
+}
+
+test "facets count documents, the most common value first" {
+    let index = town()
+    let tags = index.facets([0, 1, 2, 9], "Tag", 10)
+    assert tags.len() == 3
+    assert tags[0].value == "zone" && tags[0].count == 2
+    assert tags[1].value == "Area/Map" && tags[1].count == 1
+    assert tags[2].value == "areas"
+    assert index.facets([0, 1, 2], "tag", 1).len() == 1
+    assert index.facets([0, 1, 2], "missing", 10).is_empty()
+    // A replaced document loses its old values.
+    index.add(1, Page {})
+    assert index.matching(tag("zone")) == [2]
+    assert index.facets([1], "level", 10).is_empty()
+}
+
+priv fn by_length(text: str) -> Query { .Term { text: text.clone(), how: How { fuzzy: .ByLength } } }
+
+test "the typos a word is allowed grow with its length" {
+    let index: Index<u64, Page> = Index.new(Analyzer.words())
+    index.add(0, Page { body: ["cat card cartographer"] })
+    assert ids(index, by_length("cut")).is_empty()
+    assert ids(index, by_length("cord")) == [0]
+    assert ids(index, by_length("cxrtogrxpher")) == [0]
+    assert ids(index, by_length("cxxd")).is_empty()
+}
+
+priv const VOCABULARY: str = "кот код ком дом дым сом карта карты парта"
+
+priv fn text_of(seed: u64) -> str {
+    let all = words(VOCABULARY)
+    let out: str = ""
+    let n = seed
+    for _ in 0..(seed % 5) {
+        out.push("${all[n % all.len()]} ")
+        n = n / 3 + 7
+    }
+    out
+}
+
+@overflow(wrap)
+priv fn next(seed: u64) -> u64 { seed * 6364136223846793005 + 1442695040888963407 }
+
+priv fn answers(index: Index<u64, Page>) -> Vec<str> {
+    let asked: Vec<Query> = [term("кот"), start("ка"), like("дом", 1), .Phrase("кот код")]
+    let out: Vec<str> = []
+    for q in asked {
+        let lines: Vec<str> = []
+        for hit in index.find(q, .All([])) { lines.push("${hit.id}:${std.f64.round(hit.score * 1000000.0)}") }
+        lines.sort()
+        out.push(std.text.join(lines, " "))
+    }
+    out
+}
+
+test "an index that was changed answers like one built anew" {
+    let seed: u64 = 1
+    for _ in 0..40 {
+        let changed: Index<u64, Page> = Index.new(Analyzer.words())
+        let kept: Map<u64, str> = Map.new()
+        for _ in 0..30 {
+            seed = next(seed)
+            let id = (seed >> 32) % 8
+            if (seed >> 40) % 3 == 0 {
+                let _ = changed.remove(id)
+                let _ = kept.remove(id)
+            } else {
+                let text = text_of(seed >> 16)
+                changed.add(id, Page { body: [text.clone()] })
+                kept.insert(id, move text)
+            }
+        }
+        let fresh: Index<u64, Page> = Index.new(Analyzer.words())
+        kept.for_each { id, text => fresh.add(id, Page { body: [text.clone()] }) }
+        assert answers(changed) == answers(fresh)
+        assert changed.word_count() == fresh.word_count()
+    }
+}
+
+@derive(Document)
+priv struct Kinds {
+    @concordance.Document(filter: false) title: str
+    year: Option<u64>
+    title_too: Vec<(str, str)>
+}
+
+test "a field is of the kind its documents give it, also after loading" {
+    let index: Index<u64, Kinds> = Index.new(Analyzer.words())
+    index.add(1, Kinds { title: "a", year: .Some(1), title_too: [] })
+    index.add(2, Kinds { title: "b", year: .Some(2), title_too: [] })
+    assert index.field_kind("Title") == .Some(.Text)
+    assert index.field_kind("year") == .Some(.Value)
+    assert index.field_kind("title_too").is_none()
+    index.add(2, Kinds { title: "b", year: .None, title_too: [] })
+    let loaded: Index<u64, Kinds> = Index.from_bytes(index.to_bytes(), Analyzer.words()) catch { _ => assert false }
+    assert loaded.field_kind("year") == .Some(.Value)
+    let _ = loaded.remove(1)
+    assert loaded.field_kind("year").is_none()
+}

@@ -1,0 +1,175 @@
+namespace concordance
+
+// What a person typing may be about to type: the words of the index that go on from the last word,
+// and, after other words, those that the documents have next.
+
+pub struct Suggestion {
+    /// The words typed, the last of them made whole, as the index keeps them.
+    pub text: str
+    /// How many of the documents that pass the filter have these words in a row.
+    pub count: u64
+}
+
+/// A word that may come, by its slot.
+@derive(Copy)
+priv struct Next {
+    term: u64
+    count: u64
+}
+
+/// The most common first, then by the word.
+priv fn Index.sooner<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, a: Next, b: Next) -> std.Ordering {
+    if a.count > b.count {
+        std.Ordering.Less
+    } else if a.count < b.count {
+        std.Ordering.Greater
+    } else {
+        index.lexicon.words[a.term].cmp(index.lexicon.words[b.term])
+    }
+}
+
+/// The words beginning with `partial` that follow `terms` somewhere in a document, each once.
+priv fn Index.next_in<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, slot: u64, terms: Vec<u64>, partial: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let .Some(doc) = index.docs[slot] else { return out }
+    for l in doc.lengths {
+        let tokens = l.tokens.view_of()
+        for_each_place(tokens, terms[0].to_u32()) { start =>
+            let at = start + terms.len()
+            if at < tokens.len() && tokens[at] != GAP && in_row(tokens, start, terms) {
+                let term = tokens[at].to_u64()
+                if index.lexicon.words[term].starts_with(partial) && !out.contains(term) { out.push(term) }
+            }
+        }
+    }
+    out
+}
+
+/// Which documents a filter lets through; each is asked at most once.
+priv struct Asked {
+    wanted: Wanted
+    /// By slot: not asked yet, passes, or does not. Empty when everything passes.
+    known: Vec<u8> = []
+}
+
+priv const PASSES: u8 = 1u8
+priv const STOPPED: u8 = 2u8
+
+priv fn Index.asked<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, filter: Filter) -> Asked {
+    let wanted = prepared(index.pool, filter)
+    let known: Vec<u8> = if lets_all(wanted) { [] } else { Vec.filled(index.docs.len(), 0u8) }
+    Asked { wanted: move wanted, known: move known }
+}
+
+priv fn Index.lets<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, mut asked: Asked, slot: u64) -> bool {
+    if asked.known.is_empty() { return true }
+    if asked.known[slot] == 0u8 {
+        let .Some(doc) = index.docs[slot] else { return false }
+        asked.known[slot] = if passes(index.pool, doc.values, asked.wanted) { PASSES } else { STOPPED }
+    }
+    asked.known[slot] == PASSES
+}
+
+/// How many of the documents that pass have a term.
+priv fn Index.shown<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, term: u64, mut asked: Asked) -> u64 {
+    let out: u64 = 0
+    let last = std.u64.MAX
+    for p in 0..index.terms[term].postings.len() {
+        let slot = index.terms[term].postings[p].doc.to_u64()
+        // Once for each document, whatever the fields.
+        if slot == last { continue }
+        last = slot
+        if index.lets(mut asked, slot) { out += 1 }
+    }
+    out
+}
+
+/// The first `limit` of `found`, whose counts are of all documents, by how many of those that pass
+/// have the word.
+priv fn Index.first_shown<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Vec<Next>, limit: u64, mut asked: Asked) -> Vec<Next> {
+    let out: Vec<Next> = []
+    for next in found {
+        // No word has more of the passing documents than it has of all, so none further on can
+        // come before the last kept.
+        if out.len() == limit && index.sooner(next, out[limit - 1]) != std.Ordering.Less { break }
+        let count = index.shown(next.term, mut asked)
+        if count == 0 { continue }
+        out.push(Next { term: next.term, count })
+        out.sort_by { a, b => index.sooner(a, b) }
+        out.truncate(limit)
+    }
+    out
+}
+
+/// The words beginning with `partial` that follow `terms`, counted by the documents that pass.
+priv fn Index.followers<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, terms: Vec<u64>, partial: str, mut asked: Asked) -> Vec<Next> {
+    // Only the documents of the rarest word can hold them all.
+    let rarest = terms[0]
+    for term in terms {
+        if index.terms[term].docs < index.terms[rarest].docs { rarest = term }
+    }
+    let out: Vec<Next> = []
+    let places: Map<u64, u64> = Map.new()
+    for p in 0..index.terms[rarest].postings.len() {
+        let slot = index.terms[rarest].postings[p].doc
+        // Once for each document, whatever the fields.
+        if p > 0 && index.terms[rarest].postings[p - 1].doc == slot { continue }
+        if !index.lets(mut asked, slot.to_u64()) { continue }
+        for term in index.next_in(slot.to_u64(), terms, partial) {
+            if places.lookup(term) is .Some(at) {
+                out[at].count += 1
+            } else {
+                places.insert(term, out.len())
+                out.push(Next { term, count: 1 })
+            }
+        }
+    }
+    out
+}
+
+/// What may be meant by `typed`, at most `limit` of them: the most documents first. A text that ends
+/// inside a word is completed to the words that begin so; one that ends past a word, after a space,
+/// to the words that follow it. Words before the last have to be written as the documents have them,
+/// in a row. Only the documents that pass `filter` are counted, and a word that none of them has is
+/// not offered; `.All([])` filters nothing out.
+pub fn Index.suggest<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, typed: str, limit: u64, filter: Filter) -> Vec<Suggestion> {
+    let tokens = index.analyzer.read(typed)
+    if tokens.is_empty() || limit == 0 { return [] }
+    // A letter of a script written without spaces is whole: what may follow it is asked.
+    let last = tokens[tokens.len() - 1].clone()
+    let ongoing = last.end == typed.len() && !is_unspaced(first_scalar(last.word))
+    let whole = if ongoing { tokens.len() - 1 } else { tokens.len() }
+    let partial: str = if ongoing { tokens[whole].word.clone() } else { "" }
+    let head: str = ""
+    let terms: Vec<u64> = []
+    for i in 0..whole {
+        let .Some(term) = index.lexicon.slot(tokens[i].word) else { return [] }
+        terms.push(term)
+        head.push(tokens[i].word)
+        // No space between two letters written without one, nor yet after the last of them.
+        let letter = is_unspaced(first_scalar(tokens[i].word))
+        if !letter || (i + 1 < whole && !is_unspaced(first_scalar(tokens[i + 1].word))) { head.push(" ") }
+    }
+    let asked = index.asked(filter)
+    let found: Vec<Next> = []
+    if terms.is_empty() {
+        index.lexicon.for_each_prefix(partial) { _, term =>
+            found.push(Next { term, count: index.terms[term].docs.to_u64() })
+        }
+    } else {
+        found = index.followers(terms, partial, mut asked)
+    }
+    found.sort_by { a, b => index.sooner(a, b) }
+    if terms.is_empty() && !asked.known.is_empty() { found = index.first_shown(found, limit, mut asked) }
+    let out: Vec<Suggestion> = []
+    for i in 0..std.num.min(limit, found.len()) {
+        let text = head.clone()
+        // A space was left out after a letter written without spaces, in case another follows.
+        if whole > 0 && is_unspaced(first_scalar(tokens[whole - 1].word)) && !is_unspaced(first_scalar(index.lexicon.words[found[i].term])) {
+            text.push(" ")
+        }
+        text.push(index.lexicon.words[found[i].term])
+        out.push(Suggestion { text: move text, count: found[i].count })
+    }
+    out
+}

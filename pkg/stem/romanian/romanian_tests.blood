@@ -1,0 +1,102 @@
+namespace concordance.stem.romanian
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a abrutizat:abrutiz abundenţei:abundențe accese:acce acomodație:acomod activismul:activist
+acţionez:acțion adiacență:adiacenț adorată:ador afaceri:afacer agasanți:agasanț aiuriţi:aiur
+alchimică:alchim alimentată:aliment alung:alung ameliorez:amelior amoral:amoral amărăluță:amărăluț
+anex:anex antichimic:antichim anulăm:anul apertură:apert aprobativitate:aprob arbitrajul:arbitraj
+arhitecturale:arhitectural artiştilor:artișt asemui:asem aspră:aspră atlantică:atlant
+autoanulării:autoanulăr avea:ave aştri:aștri balansat:balans banditesc:bandit bazarurile:bazarur
+bestializa:bestializ bileţel:bilețel birtului:birt blindata:blindat boierinaş:boierinaș
+borcănaș:borcănaș branșe:branș brumoși:brumoș bucureştenească:bucureșten buline:bulin
+butucoasa:butuc băcăuan:băcăuan bănuieşti:bănui băzgăun:băzgăun cadână:cadân
+caligrafiere:caligrafier camuflare:camufl capacitate:capac caracatiţei:caracatițe
+caricaturistici:caricaturist cascadorie:cascador catifelata:catifel cazuistă:cazuist celălalt:celălalt
+cercănat:cercăn cetește:ceteșt chezăşii:chezăș chiseliţă:chiseliț cinci:cinc
+ciornoiesotnik:ciornoiesotnik cititoare:citit clanului:clan clinic:clinic coagulare:coagul
+codificatoare:codific colectivului:colect comandaţi:comand companiei:compan complexului:complex
+comunicau:comunic concrete:concret confecţionarea:confecțion congresului:congres consolidare:consolid
+consum:consum contractat:contract convenienţele:convenienț conștiință:conștiinț
+corespondenţei:corespondențe covalent:covalent cremene:cremen cromolitografiei:cromolitograf culesul:cules
+cupla:cupl cutiuțelor:cutiuț cîntare:cînt călătoreşte:călător căutata:căutat datornici:datorn
+deceleraţie:deceler declarațiune:declar decupa:decup defileu:defileu deghizate:deghiz deluleț:deluleț
+demolarea:demol denunțului:denunț depoziţii:depoz derivatoare:deriv descuiat:descui desfășurau:desfășur
+detectabile:detect dezastrul:dezastr dezorganizarea:dezorganiz diamantata:diamant digerat:diger
+direction:direction discursivității:discurs dispreţuit:disprețu distruse:distr doborând:dobor
+domniile:domn dozatoare:dozat drămuiesc:drămui durea:dur dărăpănată:dărăpăn economie:econom
+eforturilor:efortur elibera:eliber emitentului:emitent engolpion:engolpion enunţă:enunț epigonii:epigon
+erectil:erectil erudiției:erud estuar:estuar etilaţie:etil eucoloid:eucoloid eventiv:event
+exaltările:exaltăr exemplară:exempl experimenteze:experiment extaziat:extaz eşaloneze:eșalon
+factual:factual fantome:fantom fasonări:fasonăr federală:federal ferit:ferit ființa:ființ firul:fir
+flăcăul:flăc formaliza:formaliz fracţia:fracț frige-linte:frige-lint fugarul:fugar fundează:fund
+fîşîitul:fîșîit făuri:făur garanţii:garanț geograf:geograf gingașă:gingaș gradațiile:grad
+gregarității:gregar grădinăritului:grădinăr gândurilor:gândur găunoase:găunoas hamislie:hamisl
+hars:hars haşura:hașur hidrometeorologic:hidrometeorolog hirsuta:hirsut humarie:humar hârcăi:hârcă
+hărăgică:hărăg ideologie:ideolog iertaţi:iert iluminismului:iluminist imortalizează:imortaliz
+impluvii:impluv impregnantă:impregn improvizatorica:improvizator in:in incalec:incalec incineratoare:inciner
+increzuti:increz indigență:indigenț inelului:inel informaticieni:informaticien iniţiali:inițial
+insistențele:insistenț instalatiune:instalatiun intangibilul:intang interesau:interes
+interpelațiune:interpel intervalele:interval intregita:intreg investește:invest iperbolica:iperbol
+irigabile:irig iscă:iscă istoriile:istor izbutiseră:izbut jegoase:jegoas judeţeană:județean
+jăcmăneală:jăcmăneal laic:laic lansările:lansăr legiferate:legifer lelicuta:lelic leșietică:leșiet
+ligatura:ligatur lingvisticii:lingvist livada:livad logoclonie:logoclon luciola:luciol luptător:luptat
+lăcrămare:lăcrăm lărgind:lărg machiavelicul:machiavel maimuţărire:maimuțăr manevrabilitate:manevr
+marchitani:marchitan matematizabil:matematiz medicinii:medicin mentale:mental metalului:metal
+microsecundele:microsecund miloagă:miloag minuţioase:minuț mitului:mit modelatoare:model molifţi:molifț
+morala:moral motorizate:motoriz multele:mult muntean:muntean muzicieni:muzicien mângâietor:mângâietor
+mâţuţ:mâțuț mănuşi:mănuș măsuță:măsuț naufragiu:naufragiu neajutorați:neajutor
+necontondentă:necontondent nefamiliari:nefamiliar neimplicat:neimplic nemțoaică:nemțoaic nepuşi:nepuș
+nesăbuită:nesăbu neîntîrziate:neîntîrz nodurile:nodur notorietății:notorietăț numiți:num oalele:oal
+obositoare:obos occidentalizează:occidentaliz odihnire:odihn olimpică:olimp onirice:onir
+opozanților:opozanț orbilă:orbil oriental:oriental orăşeneşti:orășen ostentaţie:ostent
+ozonometru:ozonometru paloș:paloș paralizată:paraliz paronimic:paronim pasionată:pasion patrioți:patrioț
+penalizatoare:penaliz pereți:per permanentă:permanent perturbaţiuni:perturbat picurată:picur piron:piron
+plasare:plas plimbările:plimbăr pocăiește:pocăi politizare:politiz populația:popul posesorii:posesor
+povestit:povest precauţiei:precauț prefecturilor:prefectur premiat:premiat pretenție:pretenț
+preţiozitate:prețioz primitiviste:primitivist privirilor:privir producţii:producț progresăm:progres
+proporţii:proporț protestante:protest prăbușirea:prăbuș pulsații:puls putrefacţie:putrefacț
+pădurari:pădurar pătimașa:pătimaș radium:radium raţiona:rațion realocare:realoc reclamație:reclam
+recunoaște:recunoașt reduşi:reduș refăcute:refăc regulatoare:regul religiozitate:religioz reopresc:reopr
+reprezentanţele:reprezentanț respectabilă:respect resursa:resurs revanşe:revanș revînd:revînd
+reîntra:reîntr ritoasă:ritoas românizați:româniz rugăciuni:rugăciun rîdă:rîd rărite:rărit
+răvăşiţi:răvăș salivații:saliv satisfacția:satisfacț scenografic:scenograf scoaterea:scoat
+scuipatul:scuipat scăzînd:scăzînd segmentul:segment seminarişti:seminarist sentință:sentinț
+sesiune:sesiun sfâșiată:sfâșiat simetrice:simetr sinapselor:sinap situațiile:situ sociabilitatea:sociabil
+solidarizării:solidarizăr sortimentul:sortiment specii:spec spital:spital spălător:spălat
+staţiuni:stațiun stimăm:stim strigate:strigat străduiesc:strădui stâncile:stânc sublimele:sublim
+subvenţiilor:subvenț sufletească:suflet supleanți:supleanț supărare:supăr susții:susț sărat:sărat
+taică:taic taximetru:taximetru temperaturi:temperatur teribilul:teribil thomas:thomas titan:titan
+toponimică:toponim traducerea:traduc translatoare:translat trase:tra trepadușul:trepaduș
+trivialităţile:trivial trăsnit:trăsnit tâmpie:tâmp ucideri:ucider umblăreţ:umblăreț unici:unic
+urcă:urcă urăm:urăm v:v vaporizator:vaporiz vegheaseră:vegheaser versurilor:versur victimei:victime
+virtualității:virtual vocabulă:vocabul vrei:vre văi:văi zenon:zenon zădărnicia:zădărnic
+îmbătrînite:îmbătrîn împușcatul:împușc încasare:încas încinse:încin încurajator:încuraj
+îndestul:îndest înfiinţatei:înființ îngheţare:îngheț înlesnită:înlesn înscrieri:înscrier
+întoarcerii:întoarcer întreținut:întrețin înveliţi:învel înălţimea:înălțim înțărcat:înțărc
+şocantă:șocant ţeluri:țelur șaselea:șasel ștampilei:ștampile ținuturile:ținutur
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

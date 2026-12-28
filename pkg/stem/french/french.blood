@@ -1,0 +1,1723 @@
+namespace concordance.stem.french
+
+// Made by `tools/snowball` from `french.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of French, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "french", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_pV: i64 = 0
+    i_p1: i64 = 0
+    i_p2: i64 = 0
+}
+
+priv fn g_v(c: u32) -> bool {
+    c == 97
+        || c == 101
+        || c == 105
+        || c == 111
+        || c == 117
+        || c == 121
+        || c == 224
+        || c == 226
+        || (c >= 232 && c <= 235)
+        || (c >= 238 && c <= 239)
+        || c == 244
+        || c == 249
+        || c == 251
+}
+
+priv fn g_oux_ending(c: u32) -> bool {
+    c == 98
+        || c == 104
+        || c == 106
+        || c == 108
+        || c == 110
+        || c == 112
+}
+
+priv fn g_elision_char(c: u32) -> bool {
+    (c >= 99 && c <= 100)
+        || c == 106
+        || (c >= 108 && c <= 110)
+        || (c >= 115 && c <= 116)
+        || c == 122
+}
+
+priv fn g_keep_with_s(c: u32) -> bool {
+    c == 97
+        || c == 105
+        || c == 111
+        || c == 115
+        || c == 117
+        || c == 232
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 99 {
+            if w.eq("col") {
+                return 1
+            }
+        }
+        else if byte == 110 {
+            if w.eq("ni") {
+                return 2
+            }
+        }
+        else if byte == 112 {
+            if w.eq("par") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq("tap") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 72 {
+            if w.eq("He") {
+                return 4
+            }
+            if w.eq("Hi") {
+                return 5
+            }
+            if w.eq("H") {
+                return 6
+            }
+        }
+        else if byte == 73 {
+            if w.eq("I") {
+                return 1
+            }
+        }
+        else if byte == 85 {
+            if w.eq("U") {
+                return 2
+            }
+        }
+        else if byte == 89 {
+            if w.eq("Y") {
+                return 3
+            }
+        }
+    }
+    return 7
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 101 {
+            if w.eq_b("atrice") {
+                return 2
+            }
+            if w.eq_b("logie") {
+                return 3
+            }
+            if w.eq_b("ance") {
+                return 1
+            }
+            if w.eq_b("iqUe") {
+                return 1
+            }
+            if w.eq_b("isme") {
+                return 1
+            }
+            if w.eq_b("able") {
+                return 1
+            }
+            if w.eq_b("iste") {
+                return 1
+            }
+            if w.eq_b("ence") {
+                return 5
+            }
+            if w.eq_b("euse") {
+                return 12
+            }
+            if w.eq_b("ive") {
+                return 8
+            }
+        }
+        else if byte == 102 {
+            if w.eq_b("if") {
+                return 8
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("ation") {
+                return 2
+            }
+            if w.eq_b("usion") {
+                return 4
+            }
+            if w.eq_b("ution") {
+                return 4
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("ateur") {
+                return 2
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("issements") {
+                return 13
+            }
+            if w.eq_b("atrices") {
+                return 2
+            }
+            if w.eq_b("ateurs") {
+                return 2
+            }
+            if w.eq_b("ations") {
+                return 2
+            }
+            if w.eq_b("logies") {
+                return 3
+            }
+            if w.eq_b("usions") {
+                return 4
+            }
+            if w.eq_b("utions") {
+                return 4
+            }
+            if w.eq_b("ements") {
+                return 6
+            }
+            if w.eq_b("ances") {
+                return 1
+            }
+            if w.eq_b("iqUes") {
+                return 1
+            }
+            if w.eq_b("ismes") {
+                return 1
+            }
+            if w.eq_b("ables") {
+                return 1
+            }
+            if w.eq_b("istes") {
+                return 1
+            }
+            if w.eq_b("ences") {
+                return 5
+            }
+            if w.eq_b("ités") {
+                return 7
+            }
+            if w.eq_b("euses") {
+                return 12
+            }
+            if w.eq_b("ments") {
+                return 16
+            }
+            if w.eq_b("ives") {
+                return 8
+            }
+            if w.eq_b("ifs") {
+                return 8
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("issement") {
+                return 13
+            }
+            if w.eq_b("amment") {
+                return 14
+            }
+            if w.eq_b("emment") {
+                return 15
+            }
+            if w.eq_b("ement") {
+                return 6
+            }
+            if w.eq_b("ment") {
+                return 16
+            }
+        }
+        else if byte == 120 {
+            if w.eq_b("eaux") {
+                return 9
+            }
+            if w.eq_b("eux") {
+                return 1
+            }
+            if w.eq_b("aux") {
+                return 10
+            }
+            if w.eq_b("oux") {
+                return 11
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("ité") {
+                return 7
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 85 {
+            if w.eq_b("iqU") {
+                return 3
+            }
+        }
+        else if byte == 108 {
+            if w.eq_b("abl") {
+                return 3
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("ièr") {
+                return 4
+            }
+            if w.eq_b("Ièr") {
+                return 4
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("eus") {
+                return 2
+            }
+        }
+        else if byte == 118 {
+            if w.eq_b("iv") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 99 {
+            if w.eq_b("ic") {
+                return 2
+            }
+        }
+        else if byte == 108 {
+            if w.eq_b("abil") {
+                return 1
+            }
+        }
+        else if byte == 118 {
+            if w.eq_b("iv") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_5(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("ira") {
+                return 1
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("issante") {
+                return 1
+            }
+            if w.eq_b("isse") {
+                return 1
+            }
+            if w.eq_b("ie") {
+                return 1
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("irai") {
+                return 1
+            }
+            if w.eq_b("i") {
+                return 1
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("ir") {
+                return 1
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("issantes") {
+                return 1
+            }
+            if w.eq_b("issants") {
+                return 1
+            }
+            if w.eq_b("issions") {
+                return 1
+            }
+            if w.eq_b("irions") {
+                return 1
+            }
+            if w.eq_b("issais") {
+                return 1
+            }
+            if w.eq_b("issons") {
+                return 1
+            }
+            if w.eq_b("îmes") {
+                return 1
+            }
+            if w.eq_b("îtes") {
+                return 1
+            }
+            if w.eq_b("irais") {
+                return 1
+            }
+            if w.eq_b("irons") {
+                return 1
+            }
+            if w.eq_b("isses") {
+                return 1
+            }
+            if w.eq_b("iras") {
+                return 1
+            }
+            if w.eq_b("ies") {
+                return 1
+            }
+            if w.eq_b("is") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("issaIent") {
+                return 1
+            }
+            if w.eq_b("iraIent") {
+                return 1
+            }
+            if w.eq_b("issait") {
+                return 1
+            }
+            if w.eq_b("issant") {
+                return 1
+            }
+            if w.eq_b("issent") {
+                return 1
+            }
+            if w.eq_b("irait") {
+                return 1
+            }
+            if w.eq_b("irent") {
+                return 1
+            }
+            if w.eq_b("iront") {
+                return 1
+            }
+            if w.eq_b("ît") {
+                return 1
+            }
+            if w.eq_b("it") {
+                return 1
+            }
+        }
+        else if byte == 122 {
+            if w.eq_b("issiez") {
+                return 1
+            }
+            if w.eq_b("iriez") {
+                return 1
+            }
+            if w.eq_b("issez") {
+                return 1
+            }
+            if w.eq_b("irez") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_6(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("era") {
+                return 2
+            }
+            if w.eq_b("a") {
+                return 3
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("ante") {
+                return 3
+            }
+            if w.eq_b("asse") {
+                return 3
+            }
+            if w.eq_b("aise") {
+                return 4
+            }
+            if w.eq_b("ée") {
+                return 2
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("erai") {
+                return 2
+            }
+            if w.eq_b("ai") {
+                return 3
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("er") {
+                return 2
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("assions") {
+                return 3
+            }
+            if w.eq_b("erions") {
+                return 2
+            }
+            if w.eq_b("erais") {
+                return 2
+            }
+            if w.eq_b("erons") {
+                return 2
+            }
+            if w.eq_b("âmes") {
+                return 3
+            }
+            if w.eq_b("âtes") {
+                return 3
+            }
+            if w.eq_b("antes") {
+                return 3
+            }
+            if w.eq_b("asses") {
+                return 3
+            }
+            if w.eq_b("aises") {
+                return 4
+            }
+            if w.eq_b("ions") {
+                return 1
+            }
+            if w.eq_b("ées") {
+                return 2
+            }
+            if w.eq_b("eras") {
+                return 2
+            }
+            if w.eq_b("ants") {
+                return 3
+            }
+            if w.eq_b("eais") {
+                return 5
+            }
+            if w.eq_b("és") {
+                return 2
+            }
+            if w.eq_b("ais") {
+                return 4
+            }
+            if w.eq_b("as") {
+                return 3
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("eraIent") {
+                return 2
+            }
+            if w.eq_b("èrent") {
+                return 2
+            }
+            if w.eq_b("assent") {
+                return 3
+            }
+            if w.eq_b("erait") {
+                return 2
+            }
+            if w.eq_b("eront") {
+                return 2
+            }
+            if w.eq_b("aIent") {
+                return 3
+            }
+            if w.eq_b("ât") {
+                return 3
+            }
+            if w.eq_b("ait") {
+                return 3
+            }
+            if w.eq_b("ant") {
+                return 3
+            }
+        }
+        else if byte == 122 {
+            if w.eq_b("assiez") {
+                return 3
+            }
+            if w.eq_b("eriez") {
+                return 2
+            }
+            if w.eq_b("erez") {
+                return 2
+            }
+            if w.eq_b("iez") {
+                return 2
+            }
+            if w.eq_b("ez") {
+                return 2
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("é") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_7(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 108 {
+            if w.eq_b("épl") {
+                return 2
+            }
+            if w.eq_b("al") {
+                return 1
+            }
+        }
+        else if byte == 118 {
+            if w.eq_b("auv") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_8(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 101 {
+            if w.eq_b("ière") {
+                return 2
+            }
+            if w.eq_b("Ière") {
+                return 2
+            }
+            if w.eq_b("e") {
+                return 3
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("ion") {
+                return 1
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("ier") {
+                return 2
+            }
+            if w.eq_b("Ier") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_9(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 108 {
+            if w.eq_b("eill") {
+                return 1
+            }
+            if w.eq_b("ell") {
+                return 1
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("enn") {
+                return 1
+            }
+            if w.eq_b("onn") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("ett") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_elisions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        let m1 = w.c
+        w.in_group(g_elision_char)
+            || {
+            w.c = m1
+            w.eq("qu")
+        }
+    }
+        && w.eq("'")
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        let m2 = w.c
+        if (w.c >= w.l) {
+            false
+        } else {
+            w.c = m2
+            true
+        }
+    }
+        && {
+        w.replace_slice("")
+        true
+    })
+}
+
+priv fn r_prelude(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        loop {
+            let m1 = w.c
+            if !(loop {
+                let m2 = w.c
+                if {
+                    let m3 = w.c
+                    (w.in_group(g_v)
+                        && {
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        let m4 = w.c
+                        (w.eq("u")
+                            && {
+                            w.ket = w.c
+                            true
+                        }
+                            && w.in_group(g_v)
+                            && {
+                            w.replace_slice("U")
+                            true
+                        })
+                            || {
+                            w.c = m4
+                            (w.eq("i")
+                                && {
+                                w.ket = w.c
+                                true
+                            }
+                                && w.in_group(g_v)
+                                && {
+                                w.replace_slice("I")
+                                true
+                            })
+                        }
+                            || {
+                            w.c = m4
+                            (w.eq("y")
+                                && {
+                                w.ket = w.c
+                                true
+                            }
+                                && {
+                                w.replace_slice("Y")
+                                true
+                            })
+                        }
+                    })
+                        || {
+                        w.c = m3
+                        ({
+                            w.bra = w.c
+                            true
+                        }
+                            && w.eq("ë")
+                            && {
+                            w.ket = w.c
+                            true
+                        }
+                            && {
+                            w.replace_slice("He")
+                            true
+                        })
+                    }
+                        || {
+                        w.c = m3
+                        ({
+                            w.bra = w.c
+                            true
+                        }
+                            && w.eq("ï")
+                            && {
+                            w.ket = w.c
+                            true
+                        }
+                            && {
+                            w.replace_slice("Hi")
+                            true
+                        })
+                    }
+                        || {
+                        w.c = m3
+                        ({
+                            w.bra = w.c
+                            true
+                        }
+                            && w.eq("y")
+                            && {
+                            w.ket = w.c
+                            true
+                        }
+                            && w.in_group(g_v)
+                            && {
+                            w.replace_slice("Y")
+                            true
+                        })
+                    }
+                        || {
+                        w.c = m3
+                        (w.eq("q")
+                            && {
+                            w.bra = w.c
+                            true
+                        }
+                            && w.eq("u")
+                            && {
+                            w.ket = w.c
+                            true
+                        }
+                            && {
+                            w.replace_slice("U")
+                            true
+                        })
+                    }
+                } {
+                    w.c = m2
+                    break true
+                }
+                w.c = m2
+                if !w.next() { break false }
+            }) {
+                w.c = m1
+                break
+            }
+        }
+        true
+    }
+}
+
+priv fn r_mark_regions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        v.i_pV = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p1 = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p2 = w.l.to_i64()
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = ({
+            let m2 = w.c
+            (w.in_group(g_v)
+                && w.in_group(g_v)
+                && w.next())
+                || {
+                w.c = m2
+                ({
+                    a0 = among_0(mut w, mut v)
+                    a0 != 0
+                }
+                    && match a0 {
+                    1 => true,
+                    2 => w.in_group(g_v),
+                    _ => false,
+                })
+            }
+                || {
+                w.c = m2
+                (w.next()
+                    && loop {
+                    let m3 = w.c
+                    if w.in_group(g_v) {
+                        break true
+                    }
+                    w.c = m3
+                    if !w.next() { break false }
+                })
+            }
+        }
+            && {
+            v.i_pV = w.c.to_i64()
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        let m4 = w.c
+        let _ = (loop {
+            let m5 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m5
+            if !w.next() { break false }
+        }
+            && loop {
+            let m6 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m6
+            if !w.next() { break false }
+        }
+            && {
+            v.i_p1 = w.c.to_i64()
+            true
+        }
+            && loop {
+            let m7 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m7
+            if !w.next() { break false }
+        }
+            && loop {
+            let m8 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m8
+            if !w.next() { break false }
+        }
+            && {
+            v.i_p2 = w.c.to_i64()
+            true
+        })
+        w.c = m4
+        true
+    })
+}
+
+priv fn r_postlude(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    {
+        loop {
+            let m1 = w.c
+            if !(({
+                w.bra = w.c
+                true
+            }
+                && {
+                a1 = among_1(mut w, mut v)
+                a1 != 0
+            }
+                && {
+                w.ket = w.c
+                true
+            }
+                && match a1 {
+                1 => {
+                    w.replace_slice("i")
+                    true
+                },
+                2 => {
+                    w.replace_slice("u")
+                    true
+                },
+                3 => {
+                    w.replace_slice("y")
+                    true
+                },
+                4 => {
+                    w.replace_slice("ë")
+                    true
+                },
+                5 => {
+                    w.replace_slice("ï")
+                    true
+                },
+                6 => {
+                    w.replace_slice("")
+                    true
+                },
+                7 => w.next(),
+                _ => false,
+            })) {
+                w.c = m1
+                break
+            }
+        }
+        true
+    }
+}
+
+priv fn r_RV(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_pV <= w.c.to_i64())
+}
+
+priv fn r_R1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p1 <= w.c.to_i64())
+}
+
+priv fn r_R2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p2 <= w.c.to_i64())
+}
+
+priv fn r_standard_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    let a3: u64 = 0
+    let a4: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a2 = among_2(mut w, mut v)
+        a2 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a2 {
+        1 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            if !(({
+                w.ket = w.c
+                true
+            }
+                && w.eq_b("ic")
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                let m2 = w.l - w.c
+                (r_R2(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                })
+                    || {
+                    w.c = w.l - m2
+                    {
+                        w.replace_slice("iqU")
+                        true
+                    }
+                }
+            })) { w.c = w.l - m1 }
+            true
+        }),
+        3 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("log")
+            true
+        }),
+        4 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("u")
+            true
+        }),
+        5 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("ent")
+            true
+        }),
+        6 => (r_RV(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            let m3 = w.l - w.c
+            if !(({
+                w.ket = w.c
+                true
+            }
+                && {
+                a3 = among_3(mut w, mut v)
+                a3 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a3 {
+                1 => (r_R2(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                }
+                    && {
+                    w.ket = w.c
+                    true
+                }
+                    && w.eq_b("at")
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && r_R2(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                2 => {
+                    let m4 = w.l - w.c
+                    (r_R2(mut w, mut v)
+                        && {
+                        w.replace_slice("")
+                        true
+                    })
+                        || {
+                        w.c = w.l - m4
+                        (r_R1(mut w, mut v)
+                            && {
+                            w.replace_slice("eux")
+                            true
+                        })
+                    }
+                },
+                3 => (r_R2(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                4 => (r_RV(mut w, mut v)
+                    && {
+                    w.replace_slice("i")
+                    true
+                }),
+                _ => false,
+            })) { w.c = w.l - m3 }
+            true
+        }),
+        7 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            let m5 = w.l - w.c
+            if !(({
+                w.ket = w.c
+                true
+            }
+                && {
+                a4 = among_4(mut w, mut v)
+                a4 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a4 {
+                1 => {
+                    let m6 = w.l - w.c
+                    (r_R2(mut w, mut v)
+                        && {
+                        w.replace_slice("")
+                        true
+                    })
+                        || {
+                        w.c = w.l - m6
+                        {
+                            w.replace_slice("abl")
+                            true
+                        }
+                    }
+                },
+                2 => {
+                    let m7 = w.l - w.c
+                    (r_R2(mut w, mut v)
+                        && {
+                        w.replace_slice("")
+                        true
+                    })
+                        || {
+                        w.c = w.l - m7
+                        {
+                            w.replace_slice("iqU")
+                            true
+                        }
+                    }
+                },
+                3 => (r_R2(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                _ => false,
+            })) { w.c = w.l - m5 }
+            true
+        }),
+        8 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            let m8 = w.l - w.c
+            if !(({
+                w.ket = w.c
+                true
+            }
+                && w.eq_b("at")
+                && {
+                w.bra = w.c
+                true
+            }
+                && r_R2(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }
+                && {
+                w.ket = w.c
+                true
+            }
+                && w.eq_b("ic")
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                let m9 = w.l - w.c
+                (r_R2(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                })
+                    || {
+                    w.c = w.l - m9
+                    {
+                        w.replace_slice("iqU")
+                        true
+                    }
+                }
+            })) { w.c = w.l - m8 }
+            true
+        }),
+        9 => {
+            w.replace_slice("eau")
+            true
+        },
+        10 => (r_R1(mut w, mut v)
+            && {
+            w.replace_slice("al")
+            true
+        }),
+        11 => (w.in_group_b(g_oux_ending)
+            && {
+            w.replace_slice("ou")
+            true
+        }),
+        12 => {
+            let m10 = w.l - w.c
+            (r_R2(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            })
+                || {
+                w.c = w.l - m10
+                (r_R1(mut w, mut v)
+                    && {
+                    w.replace_slice("eux")
+                    true
+                })
+            }
+        },
+        13 => (r_R1(mut w, mut v)
+            && w.out_group_b(g_v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        14 => (r_RV(mut w, mut v)
+            && {
+            let _ = {
+                w.replace_slice("ant")
+                true
+            }
+            false
+        }),
+        15 => (r_RV(mut w, mut v)
+            && {
+            let _ = {
+                w.replace_slice("ent")
+                true
+            }
+            false
+        }),
+        16 => ({
+            let m11 = w.l - w.c
+            let m12 = (w.in_group_b(g_v)
+                && r_RV(mut w, mut v))
+            if m12 { w.c = w.l - m11 }
+            m12
+        }
+            && {
+            let _ = {
+                w.replace_slice("")
+                true
+            }
+            false
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_i_verb_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a5: u64 = 0
+    {
+        let m1 = w.l - w.c
+        if !(w.to_mark_b(v.i_pV)) {
+            false
+        } else {
+            let m3 = w.lb
+            w.lb = w.c
+            w.c = w.l - m1
+            let m2 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a5 = among_5(mut w, mut v)
+                a5 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a5 {
+                1 => ({
+                    let m4 = w.l - w.c
+                    if w.eq_b("H") {
+                        false
+                    } else {
+                        w.c = w.l - m4
+                        true
+                    }
+                }
+                    && w.out_group_b(g_v)
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                _ => false,
+            })
+            w.lb = m3
+            m2
+        }
+    }
+}
+
+priv fn r_verb_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a6: u64 = 0
+    let a7: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        if !(w.to_mark_b(v.i_pV)) {
+            false
+        } else {
+            let m3 = w.lb
+            w.lb = w.c
+            w.c = w.l - m1
+            let m2 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a6 = among_6(mut w, mut v)
+                a6 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            })
+            w.lb = m3
+            m2
+        }
+    }
+        && match a6 {
+        1 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => {
+            w.replace_slice("")
+            true
+        },
+        3 => ({
+            let m4 = w.l - w.c
+            if !((w.eq_b("e")
+                && r_RV(mut w, mut v)
+                && {
+                w.bra = w.c
+                true
+            })) { w.c = w.l - m4 }
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        4 => ({
+            let m5 = w.l - w.c
+            if ({
+                a7 = among_7(mut w, mut v)
+                a7 != 0
+            }
+                && match a7 {
+                1 => (w.next_b()
+                    && (w.c <= w.lb)),
+                2 => true,
+                _ => false,
+            }) {
+                false
+            } else {
+                w.c = w.l - m5
+                true
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        5 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_residual_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a8: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        if !(({
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("s")
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            let m2 = w.l - w.c
+            let m3 = {
+                let m4 = w.l - w.c
+                w.eq_b("Hi")
+                    || {
+                    w.c = w.l - m4
+                    w.out_group_b(g_keep_with_s)
+                }
+            }
+            if m3 { w.c = w.l - m2 }
+            m3
+        }
+            && {
+            w.replace_slice("")
+            true
+        })) { w.c = w.l - m1 }
+        true
+    }
+        && {
+        let m5 = w.l - w.c
+        if !(w.to_mark_b(v.i_pV)) {
+            false
+        } else {
+            let m7 = w.lb
+            w.lb = w.c
+            w.c = w.l - m5
+            let m6 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a8 = among_8(mut w, mut v)
+                a8 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a8 {
+                1 => (r_R2(mut w, mut v)
+                    && {
+                    let m8 = w.l - w.c
+                    w.eq_b("s")
+                        || {
+                        w.c = w.l - m8
+                        w.eq_b("t")
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                2 => {
+                    w.replace_slice("i")
+                    true
+                },
+                3 => {
+                    w.replace_slice("")
+                    true
+                },
+                _ => false,
+            })
+            w.lb = m7
+            m6
+        }
+    })
+}
+
+priv fn r_un_double(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a9: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let m2 = ({
+            a9 = among_9(mut w, mut v)
+            a9 != 0
+        }
+            && a9 != 0)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && w.next_b()
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    })
+}
+
+priv fn r_un_accent(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (({
+        let m1 = true
+        let m2: i64 = 1
+        for _ in 0..m2.to_u64() {
+            if !(w.out_group_b(g_v)) {
+                m1 = false
+                break
+            }
+        }
+        m1
+    }
+        && {
+        loop {
+            let m3 = w.l - w.c
+            if !(w.out_group_b(g_v)) {
+                w.c = w.l - m3
+                break
+            }
+        }
+        true
+    })
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        let m4 = w.l - w.c
+        w.eq_b("é")
+            || {
+            w.c = w.l - m4
+            w.eq_b("è")
+        }
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("e")
+        true
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.c
+        let _ = r_elisions(mut w, mut v)
+        w.c = m1
+        true
+    }
+        && {
+        let m2 = w.c
+        let _ = r_prelude(mut w, mut v)
+        w.c = m2
+        true
+    }
+        && {
+        let m3 = w.c
+        let _ = r_mark_regions(mut w, mut v)
+        w.c = m3
+        true
+    }
+        && {
+        let m4 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m5 = ({
+            let m6 = w.l - w.c
+            let _ = {
+                let m7 = w.l - w.c
+                {
+                    let m8 = w.l - w.c
+                    {
+                        let m9 = w.l - w.c
+                        r_standard_suffix(mut w, mut v)
+                            || {
+                            w.c = w.l - m9
+                            r_i_verb_suffix(mut w, mut v)
+                        }
+                            || {
+                            w.c = w.l - m9
+                            r_verb_suffix(mut w, mut v)
+                        }
+                    }
+                        && {
+                        w.c = w.l - m8
+                        {
+                            let m10 = w.l - w.c
+                            if !(({
+                                w.ket = w.c
+                                true
+                            }
+                                && {
+                                let m11 = w.l - w.c
+                                (w.eq_b("Y")
+                                    && {
+                                    w.bra = w.c
+                                    true
+                                }
+                                    && {
+                                    w.replace_slice("i")
+                                    true
+                                })
+                                    || {
+                                    w.c = w.l - m11
+                                    (w.eq_b("ç")
+                                        && {
+                                        w.bra = w.c
+                                        true
+                                    }
+                                        && {
+                                        w.replace_slice("c")
+                                        true
+                                    })
+                                }
+                            })) { w.c = w.l - m10 }
+                            true
+                        }
+                    }
+                }
+                    || {
+                    w.c = w.l - m7
+                    r_residual_suffix(mut w, mut v)
+                }
+            }
+            w.c = w.l - m6
+            true
+        }
+            && {
+            let m12 = w.l - w.c
+            let _ = r_un_double(mut w, mut v)
+            w.c = w.l - m12
+            true
+        }
+            && {
+            let m13 = w.l - w.c
+            let _ = r_un_accent(mut w, mut v)
+            w.c = w.l - m13
+            true
+        })
+        w.c = w.lb
+        w.lb = m4
+        m5
+    }
+        && {
+        let m14 = w.c
+        let _ = r_postlude(mut w, mut v)
+        w.c = m14
+        true
+    })
+}
+

@@ -1,0 +1,203 @@
+namespace concordance
+
+// Where in a text the words of a query stand, to mark them and to cut a passage around them. The
+// index keeps no texts, so the caller hands the text over, and it is read again with the analyzer:
+// a text costs what its length does, and the index nothing.
+
+/// Bytes of a text: `start` up to `end`.
+@derive(Copy)
+pub struct Span {
+    pub start: u64
+    pub end: u64
+}
+
+/// A passage of a text, and what to mark in it. Both are places in the whole text.
+pub struct Snippet {
+    pub span: Span
+    pub marks: Vec<Span>
+}
+
+/// What a query looks for in one field.
+priv struct Sought {
+    words: Vec<(str, How)> = []
+    phrases: Vec<Vec<str>> = []
+}
+
+/// A run of tokens that answers one word or one phrase of the query.
+@derive(Copy)
+priv struct Answer {
+    first: u64
+    last: u64
+    /// Which word or phrase, so that different ones can be told apart.
+    of: u64
+}
+
+/// Gathers what `query` looks for in the field of the folded name `field`. Exclusions are not looked
+/// for.
+priv fn Index.gather<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query, field: str, mut sought: Sought) {
+    match query {
+        .Every => {}
+        .Term { text, how } => {
+            for piece in index.pieces(text) {
+                if piece.len() == 1 {
+                    sought.words.push((piece[0].clone(), how))
+                } else {
+                    sought.phrases.push(piece.clone())
+                }
+            }
+        }
+        .Phrase(text) => {
+            let phrase: Vec<str> = []
+            for token in index.analyzer.read(text) { phrase.push(token.word.clone()) }
+            if !phrase.is_empty() { sought.phrases.push(move phrase) }
+        }
+        .In { field: wanted, query: inner } => {
+            if fold(wanted) == field { index.gather(inner.view(), field, mut sought) }
+        }
+        .All { of, without: _ } => {
+            for part in of { index.gather(part, field, mut sought) }
+        }
+        .Any(of) => {
+            for part in of { index.gather(part, field, mut sought) }
+        }
+    }
+}
+
+/// A word asked, made ready to be compared with the words of a text.
+priv struct Ready {
+    letters: Vec<std.text.Char>
+    /// The edits it allows.
+    limit: u64
+    /// For each stemmer, the stems a word of a text may have to be another form of it or of a synonym.
+    stems: Vec<Vec<str>>
+}
+
+priv fn Index.ready<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, word: str, how: How) -> Ready {
+    let letters = scalars(word)
+    let stems: Vec<Vec<str>> = []
+    // A stop word has no other forms, as in `alike`.
+    if !index.stop.contains(word) {
+        let mine = index.analyzer.stems_of(word)
+        for stem in mine { stems.push([stem.clone()]) }
+        for n in 0..mine.len() {
+            for other in index.meanings[n].lookup(mine[n]) ?? [] {
+                let theirs = index.analyzer.stems_of(other)
+                for k in 0..theirs.len() { stems[k].push(theirs[k].clone()) }
+            }
+        }
+    }
+    Ready { limit: allowed(how.fuzzy, letters.len()), letters: move letters, stems: move stems }
+}
+
+/// Whether a word of a text, whose stems are `stems`, answers a word asked.
+priv fn is_answer(word: str, stems: Vec<str>, wanted: (str, How), ready: Ready) -> bool {
+    word == wanted.0
+        || for n in 0..std.num.min(stems.len(), ready.stems.len()) {
+            if ready.stems[n].contains(stems[n]) { break true }
+        } else { false }
+        || (wanted.1.prefix && word.starts_with(wanted.0))
+        || (ready.limit > 0 && within(scalars(word), ready.letters, ready.limit))
+}
+
+/// Every place of `tokens` that answers, in the order of their first tokens.
+priv fn Index.places_in<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, tokens: Vec<Token>, sought: Sought) -> Vec<Answer> {
+    let ready: Vec<Ready> = []
+    for wanted in sought.words { ready.push(index.ready(wanted.0, wanted.1)) }
+    let out: Vec<Answer> = []
+    for i in 0..tokens.len() {
+        let stems: Vec<str> = if index.stop.contains(tokens[i].word) { [] } else { index.analyzer.stems_of(tokens[i].word) }
+        for k in 0..sought.words.len() {
+            if is_answer(tokens[i].word, stems, sought.words[k], ready[k]) { out.push(Answer { first: i, last: i, of: k }) }
+        }
+        for k in 0..sought.phrases.len() {
+            let len = sought.phrases[k].len()
+            if i + len > tokens.len() { continue }
+            let same = for j in 0..len {
+                if tokens[i + j].word != sought.phrases[k][j] { break false }
+            } else { true }
+            if same { out.push(Answer { first: i, last: i + len - 1, of: sought.words.len() + k }) }
+        }
+    }
+    out
+}
+
+/// The bytes of the answers from `from` up to `to` in the text, those that overlap made one.
+priv fn marked(tokens: Vec<Token>, found: Vec<Answer>, from: u64, to: u64) -> Vec<Span> {
+    let out: Vec<Span> = []
+    for answer in found {
+        let start = std.num.max(tokens[answer.first].start, from)
+        let end = std.num.min(tokens[answer.last].end, to)
+        if start >= end { continue }
+        if !out.is_empty() && start < out[out.len() - 1].end {
+            let at = out.len() - 1
+            out[at].end = std.num.max(out[at].end, end)
+        } else {
+            out.push(Span { start, end })
+        }
+    }
+    out
+}
+
+/// The places of `text`, a text of `field`, where the words and phrases of `query` stand: in order,
+/// none overlapping another. A word answers as it does in `find`: itself, or longer, or misspelled,
+/// as the query allows.
+pub fn Index.highlight<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query, field: str, text: str) -> Vec<Span> {
+    let sought = Sought {}
+    index.gather(query, fold(field), mut sought)
+    let tokens = index.analyzer.read(text)
+    marked(tokens, index.places_in(tokens, sought), 0, text.len())
+}
+
+/// The first of the answers that the most different words and phrases, and then the most answers,
+/// follow within `size` tokens: its place in `found`, and the last token they reach.
+priv fn richest(found: Vec<Answer>, size: u64) -> (u64, u64) {
+    let best: u64 = 0
+    let reach: u64 = 0
+    let kinds: u64 = 0
+    let answered: u64 = 0
+    for a in 0..found.len() {
+        let limit = found[a].first + size
+        let seen: Set<u64> = Set.new()
+        let count: u64 = 0
+        let last = found[a].first
+        for b in a..found.len() {
+            if found[b].first >= limit { break }
+            if found[b].last >= limit { continue }
+            let _ = seen.insert(found[b].of)
+            count += 1
+            last = std.num.max(last, found[b].last)
+        }
+        if a == 0 || seen.len() > kinds || (seen.len() == kinds && count > answered) {
+            best = a
+            reach = last
+            kinds = seen.len()
+            answered = count
+        }
+    }
+    (best, reach)
+}
+
+/// A passage of `text`, a text of `field`, of at most `size` words: the one with the most of what
+/// `query` looks for, that in its middle; the beginning of the text when nothing of it is there. A
+/// passage that reaches the first or the last word takes the text to its end.
+pub fn Index.snippet<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query, field: str, text: str, size: u64) -> Snippet {
+    let sought = Sought {}
+    index.gather(query, fold(field), mut sought)
+    let tokens = index.analyzer.read(text)
+    if tokens.is_empty() { return Snippet { span: Span { start: 0, end: text.len() }, marks: [] } }
+    let found = index.places_in(tokens, sought)
+    let width = std.num.max(size, 1)
+    let first: u64 = 0
+    if !found.is_empty() {
+        let (best, reach) = richest(found, width)
+        let begun = found[best].first
+        // A phrase longer than the passage is cut off; else what is left goes half before.
+        let taken = std.num.min(reach.saturating_sub(begun) + 1, width)
+        first = begun.saturating_sub((width - taken) / 2)
+    }
+    let past = std.num.min(first.saturating_add(width), tokens.len())
+    first = std.num.min(first, past.saturating_sub(width))
+    let start = if first == 0 { 0 } else { tokens[first].start }
+    let end = if past == tokens.len() { text.len() } else { tokens[past - 1].end }
+    Snippet { span: Span { start, end }, marks: marked(tokens, found, start, end) }
+}

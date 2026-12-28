@@ -1,0 +1,810 @@
+namespace concordance
+
+// Answering a query. Scores are gathered in an array by document slot. Which words answered is asked
+// only about the documents that are returned, by walking what was found once more.
+
+/// A word of the index that answered the query, and the field it stood in.
+pub struct Matched {
+    pub word: str
+    /// As the document writes it.
+    pub field: str
+}
+
+pub struct Hit<Id: std.Discard> {
+    pub id: Id
+    pub score: f64
+    pub matched: Vec<Matched>
+}
+
+/// Which of the documents that answer to return.
+pub struct Options {
+    /// Narrows the documents; it takes no part in the score.
+    pub filter: Filter = .All([])
+    /// At most this many hits.
+    pub limit: u64 = 10
+    /// How many of the best hits to pass over, for the pages after the first.
+    pub offset: u64 = 0
+    /// What the documents are put in order by; by the score alone when there is nothing here. Where
+    /// every rule is equal, the better score comes first, then the document added first.
+    pub order: Vec<Rule> = []
+}
+
+/// How the score is counted. It is read when a query is answered, and is not saved with the index:
+/// set it at any time. A number below zero counts as zero.
+@derive(Copy)
+pub struct Ranking {
+    /// How much a word repeated in a field goes on adding (BM25's `k1`).
+    pub k1: f64 = 1.2
+    /// How much a long field counts against a word in it, from 0 to 1 (BM25's `b`).
+    pub b: f64 = 0.7
+    /// What a word adds however long its field is (BM25+'s `delta`).
+    pub delta: f64 = 0.5
+    /// How much a longer word found by its beginning weighs, the word itself being 1; less the
+    /// longer it is.
+    pub prefix: f64 = 0.375
+    /// How much a misspelled word weighs; less the more edits.
+    pub typo: f64 = 0.45
+    /// How much another form of a word weighs.
+    pub form: f64 = 0.6
+    /// How much a synonym weighs; another form of a synonym weighs `form` times this.
+    pub synonym: f64 = 0.5
+}
+
+/// The largest a number of `Ranking` is taken as, so that no score is infinite.
+priv const MOST: f64 = 1000000.0
+
+/// A number of `Ranking` as it is used: not below zero, not above `most`, and zero if it is none.
+priv fn sound(x: f64, most: f64) -> f64 { if x > 0.0 { std.f64.min(x, most) } else { 0.0 } }
+
+/// Sets how the scores are counted from now on.
+pub fn Index.set_ranking<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut index: Index<Id, T>, ranking: Ranking) {
+    index.ranking = Ranking {
+        k1: sound(ranking.k1, MOST),
+        b: sound(ranking.b, 1.0),
+        delta: sound(ranking.delta, MOST),
+        prefix: sound(ranking.prefix, MOST),
+        typo: sound(ranking.typo, MOST),
+        form: sound(ranking.form, MOST),
+        synonym: sound(ranking.synonym, MOST),
+    }
+}
+
+pub struct Results<Id: std.Discard> {
+    /// Best first.
+    pub hits: Vec<Hit<Id>>
+    /// How many documents answer the query and pass the filter.
+    pub total: u64
+}
+
+/// The score of a slot no document was found in.
+priv const ABSENT: f64 = -1.0
+
+/// The documents that answer a part of a query, and what it takes to say why.
+priv struct Found {
+    /// By slot; `ABSENT` where nothing was found. Empty when the part can find nothing.
+    scores: Vec<f64> = []
+    /// The slots that were found, in no particular order.
+    docs: Vec<u64> = []
+    /// The terms of a word or a phrase.
+    terms: Vec<u64> = []
+    /// For a phrase, the documents and fields it stands in.
+    places: Vec<(u32, u32)> = []
+    /// The one field a word was looked for in.
+    only: Option<u64> = .None
+    /// What this was put together from.
+    parts: Vec<Found> = []
+    /// Whether this is one word or one phrase of the query.
+    leaf: bool = false
+    /// For a word, the term that is the word as written.
+    exact: Option<u64> = .None
+}
+
+priv fn Found.sized(slots: u64) -> Found { Found { scores: Vec.filled(slots, ABSENT) } }
+
+priv fn Found.has(found: Found, doc: u64) -> bool { doc < found.scores.len() && found.scores[doc] >= 0.0 }
+
+priv fn Found.add(mut found: Found, doc: u64, score: f64) {
+    if found.scores[doc] < 0.0 {
+        found.scores[doc] = score
+        found.docs.push(doc)
+    } else {
+        found.scores[doc] += score
+    }
+}
+
+/// How rare a term is in a field that `having` documents have it in.
+priv fn Index.rarity<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, having: u64) -> f64 {
+    let all = index.len().to_f64()
+    let n = having.to_f64()
+    std.f64.ln(1.0 + (all - n + 0.5) / (n + 0.5))
+}
+
+/// How many words a field has in an average document.
+priv fn Index.average<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, field: u64) -> f64 {
+    index.columns[field].words.to_f64() / index.len().to_f64()
+}
+
+/// The length and weight of a field that keeps no array of them: found in the document.
+@inline(never)
+priv fn Index.sparse_norm<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, doc: u64, field: u64) -> (u32, u64) {
+    if index.docs[doc] is .Some(d) {
+        if length_at(d.lengths, field) is .Some(at) { return (d.lengths[at].words, d.lengths[at].weight) }
+    }
+    (0, 0)
+}
+
+/// BM25+ of a term that stands `count` times in a field of a document, times the weight of the field.
+@inline(always)
+priv fn Index.bm25<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, doc: u64, field: u64, count: u64, rarity: f64, average: f64) -> f64 {
+    let length: u32 = 0
+    let weight: u64 = 0
+    if field < DENSE {
+        let norm = index.columns[field].norms[doc]
+        length = norm.words
+        weight = norm.weight.to_u64()
+    } else {
+        let found = index.sparse_norm(doc, field)
+        length = found.0
+        weight = found.1
+    }
+    let tf = count.to_f64()
+    let k = index.ranking.k1
+    let b = index.ranking.b
+    weight.to_f64() * rarity * (index.ranking.delta + tf * (k + 1.0) / (tf + k * (1.0 - b + b * length.to_f64() / average)))
+}
+
+/// How many documents have a term in a field.
+priv fn Index.having<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, term: u64, field: u16) -> u64 {
+    for h in index.terms[term].having {
+        if h.field == field { return h.docs.to_u64() }
+    }
+    0
+}
+
+/// A term that answers a word, and how close it is: 1 for the word itself.
+@derive(Copy)
+priv struct Close {
+    term: u64
+    closeness: f64
+    /// The word itself.
+    exact: bool = false
+    /// Another form or a synonym of a word is scored as if at least this many documents had it: as
+    /// many as have the word itself, so that being rarer does not put it above.
+    floor: u64 = 0
+}
+
+/// A query with its words looked up, so that the cheapest part of it can be answered first.
+priv enum Plan {
+    Nothing
+    Every(Option<u64>)
+    Word { terms: Vec<Close>, only: Option<u64> }
+    Phrase { terms: Vec<u64>, only: Option<u64> }
+    All { of: Vec<Plan>, without: Vec<Plan> }
+    Any(Vec<Plan>)
+}
+
+/// The documents that can still be in the answer: no others need a score.
+priv struct Among {
+    every: bool = false
+    docs: Vec<u64> = []
+    /// By slot.
+    marked: Vec<bool> = []
+}
+
+priv fn Among.has(among: Among, doc: u64) -> bool { among.every || among.marked[doc] }
+
+/// Whether it is cheaper to look each of them up in a list of `count` postings than to read it through.
+priv fn Among.few(among: Among, count: u64) -> bool { !among.every && among.docs.len() * 16 < count }
+
+priv fn among_of(found: Found, slots: u64) -> Among {
+    let marked: Vec<bool> = Vec.filled(slots, false)
+    let docs: Vec<u64> = []
+    for doc in found.docs {
+        marked[doc] = true
+        docs.push(doc)
+    }
+    Among { docs: move docs, marked: move marked }
+}
+
+/// The words that begin with `word`, which has `letters` letters, without the word itself: at most
+/// `most` of them, those that most documents have.
+priv fn Index.longer<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, word: str, letters: u64, most: u64) -> Vec<Close> {
+    let out: Vec<Close> = []
+    index.lexicon.for_each_prefix(word) { longer_word, term =>
+        if longer_word != word {
+            let longer = scalars(longer_word).len()
+            let size = longer.to_f64()
+            out.push(Close { term, closeness: index.ranking.prefix * size / (size + 0.3 * (longer - letters).to_f64()) })
+        }
+    }
+    if out.len() > most {
+        // By the word among equals, so that an index answers the same however it was built.
+        out.sort_by { a, b =>
+            let more = index.terms[b.term].docs.cmp(index.terms[a.term].docs)
+            if more != std.Ordering.Equal { more } else { index.lexicon.words[a.term].cmp(index.lexicon.words[b.term]) }
+        }
+        out.truncate(most)
+    }
+    out
+}
+
+/// The terms that are `word` in another form, and those that mean the same. A stop word is no form
+/// of another word and has none: the stem of `ии` is `и`, which is not the same word.
+priv fn Index.alike<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, word: str, floor: u64) -> Vec<Close> {
+    let out: Vec<Close> = []
+    if index.stop.contains(word) { return out }
+    let stems = index.analyzer.stems_of(word)
+    for n in 0..stems.len() {
+        for term in index.forms_under(n, stems[n]) { out.push(Close { term, closeness: index.ranking.form, floor }) }
+    }
+    for n in 0..stems.len() {
+        for other in index.meanings[n].lookup(stems[n]) ?? [] {
+            if index.lexicon.slot(other) is .Some(term) { out.push(Close { term, closeness: index.ranking.synonym, floor }) }
+            let theirs = index.analyzer.stems_of(other)
+            for k in 0..theirs.len() {
+                for term in index.forms_under(k, theirs[k]) { out.push(Close { term, closeness: index.ranking.synonym * index.ranking.form, floor }) }
+            }
+        }
+    }
+    out
+}
+
+/// The terms of the words that the stemmer at `n` gives this stem, without the stop words.
+priv fn Index.forms_under<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, n: u64, stem: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    if index.forms.is_empty() { return out }
+    let these: Vec<u64> = index.forms[n].lookup(stem) ?? []
+    // The stem itself, when it is a word that the stemmer leaves as it is: such a word is not listed.
+    if index.lexicon.slot(stem) is .Some(term) {
+        if index.analyzer.stems_of(stem)[n] == stem { these.push(term) }
+    }
+    for term in these {
+        if !index.stop.contains(index.lexicon.words[term]) { out.push(term) }
+    }
+    out
+}
+
+/// One analyzed word: itself, then longer words, then misspelled ones. A word of the index counts
+/// once, the first way it was found.
+priv fn Index.word<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, word: str, how: How, only: Option<u64>) -> Plan {
+    let terms: Vec<Close> = []
+    let seen: Set<u64> = Set.new()
+    let letters = scalars(word).len()
+    if index.lexicon.slot(word) is .Some(term) {
+        let _ = seen.insert(term)
+        terms.push(Close { term, closeness: 1.0, exact: true })
+    }
+    let floor: u64 = if terms.is_empty() { 0 } else { index.terms[terms[0].term].docs.to_u64() }
+    for close in index.alike(word, floor) {
+        if seen.insert(close.term) { terms.push(close) }
+    }
+    if how.prefix {
+        for close in index.longer(word, letters, how.expansions) {
+            if seen.insert(close.term) { terms.push(close) }
+        }
+    }
+    let limit = allowed(how.fuzzy, letters)
+    if limit > 0 {
+        for close in near(index.lexicon, word, limit) {
+            if seen.insert(close.0) {
+                let size = letters.to_f64()
+                terms.push(Close { term: close.0, closeness: index.ranking.typo * size / (size + close.1.to_f64()) })
+            }
+        }
+    }
+    .Word { terms: move terms, only }
+}
+
+/// Words in a row, when every one of them is in the index.
+priv fn Index.phrase<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, words: Vec<str>, only: Option<u64>) -> Plan {
+    let terms: Vec<u64> = []
+    for w in words {
+        let .Some(term) = index.lexicon.slot(w) else { return .Nothing }
+        terms.push(term)
+    }
+    .Phrase { terms: move terms, only }
+}
+
+/// What the text of a term asks for: its words, each alone, but the letters written without spaces
+/// between them that stand together, in a row. Stop words are left out, unless nothing else is there.
+fn Index.pieces<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, text: str) -> Vec<Vec<str>> {
+    let out: Vec<Vec<str>> = []
+    let end: u64 = 0
+    let unspaced = false
+    for token in index.analyzer.read(text) {
+        let letter = is_unspaced(first_scalar(token.word))
+        if letter && unspaced && token.start == end {
+            out[out.len() - 1].push(token.word.clone())
+        } else {
+            out.push([token.word.clone()])
+        }
+        unspaced = letter
+        end = token.end
+    }
+    let asked: Vec<Vec<str>> = []
+    for piece in out {
+        if piece.len() > 1 || !index.stop.contains(piece[0]) { asked.push(piece.clone()) }
+    }
+    if asked.is_empty() { out } else { asked }
+}
+
+/// The plan of a term: each of its pieces has to be there.
+priv fn Index.term_plan<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, text: str, how: How, only: Option<u64>) -> Plan {
+    let of: Vec<Plan> = []
+    for piece in index.pieces(text) {
+        if piece.len() == 1 {
+            of.push(index.word(piece[0], how, only))
+        } else {
+            of.push(index.phrase(piece, only))
+        }
+    }
+    if of.is_empty() { return .Nothing }
+    if of.len() == 1 { return std.mem.replace(mut of[0], .Nothing) }
+    .All { of: move of, without: [] }
+}
+
+priv fn Index.plan<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query, only: Option<u64>) -> Plan {
+    match query {
+        .Every => .Every(only),
+        .Term { text, how } => index.term_plan(text, how, only),
+        .Phrase(text) => {
+            let words: Vec<str> = []
+            for token in index.analyzer.read(text) { words.push(token.word.clone()) }
+            if words.is_empty() { return .Nothing }
+            index.phrase(words, only)
+        }
+        .In { field, query: inner } => {
+            let .Some(column) = index.fields.lookup(fold(field)) else { return .Nothing }
+            // A field asked for inside another field finds nothing.
+            if only is .Some(outer) {
+                if outer != column { return .Nothing }
+            }
+            index.plan(inner.view(), .Some(column))
+        }
+        .All { of, without } => {
+            if of.is_empty() { return .Nothing }
+            let needed: Vec<Plan> = []
+            for q in of { needed.push(index.plan(q, only)) }
+            let unwanted: Vec<Plan> = []
+            for q in without { unwanted.push(index.plan(q, only)) }
+            .All { of: move needed, without: move unwanted }
+        }
+        .Any(of) => {
+            let any: Vec<Plan> = []
+            for q in of { any.push(index.plan(q, only)) }
+            .Any(move any)
+        }
+    }
+}
+
+/// About how many documents a part of a query finds, at most.
+priv fn Index.size<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, plan: Plan) -> u64 {
+    match plan {
+        .Nothing => 0,
+        .Every(_) => index.len(),
+        .Word { terms, only: _ } => {
+            let sum: u64 = 0
+            for close in terms { sum += index.terms[close.term].postings.len() }
+            sum
+        }
+        .Phrase { terms, only: _ } => {
+            let least = std.u64.MAX
+            for term in terms { least = std.num.min(least, index.terms[term].postings.len()) }
+            least
+        }
+        .All { of, without: _ } => {
+            let least = std.u64.MAX
+            for part in of { least = std.num.min(least, index.size(part)) }
+            least
+        }
+        .Any(of) => {
+            let sum: u64 = 0
+            for part in of { sum += index.size(part) }
+            sum
+        }
+    }
+}
+
+/// Scores one posting of a term; `fields` holds, for each field the term is in, the rarity of the
+/// term there and the average length.
+priv fn Index.score_posting<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, p: Posting, fields: Vec<(u16, f64, f64)>, closeness: f64, mut found: Found) {
+    let field = p.field.to_u64()
+    if found.only is .Some(wanted) {
+        if field != wanted { return }
+    }
+    let doc = p.doc.to_u64()
+    for i in 0..fields.len() {
+        if fields[i].0 == p.field {
+            found.add(doc, closeness * index.bm25(doc, field, p.count.to_u64(), fields[i].1, fields[i].2))
+            return
+        }
+    }
+}
+
+/// Scores the documents of a term that are among those asked about.
+priv fn Index.score_term<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, close: Close, among: Among, mut found: Found) {
+    let term = close.term
+    // What is the same for every document of a field: its number, the rarity and the average length.
+    let fields: Vec<(u16, f64, f64)> = []
+    for h in index.terms[term].having {
+        fields.push((h.field, index.rarity(std.num.max(h.docs.to_u64(), close.floor)), index.average(h.field.to_u64())))
+    }
+    let count = index.terms[term].postings.len()
+    if among.few(count) {
+        for doc in among.docs {
+            let at = first_of(index.terms[term].postings, doc.to_u32())
+            while at < count && index.terms[term].postings[at].doc.to_u64() == doc {
+                index.score_posting(index.terms[term].postings[at], fields, close.closeness, mut found)
+                at += 1
+            }
+        }
+    } else {
+        for p in index.terms[term].postings {
+            if among.has(p.doc.to_u64()) { index.score_posting(p, fields, close.closeness, mut found) }
+        }
+    }
+    found.terms.push(term)
+}
+
+priv fn Index.score_phrase<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, terms: Vec<u64>, only: Option<u64>, among: Among) -> Found {
+    // Only the documents of the rarest word can hold them all.
+    let rarest = terms[0]
+    for term in terms {
+        if index.terms[term].postings.len() < index.terms[rarest].postings.len() { rarest = term }
+    }
+    let found = Found.sized(index.docs.len())
+    for p in index.terms[rarest].postings {
+        let field = p.field.to_u64()
+        if only is .Some(wanted) {
+            if field != wanted { continue }
+        }
+        let doc = p.doc.to_u64()
+        if !among.has(doc) { continue }
+        let times = index.times(terms, doc, field)
+        if times == 0 { continue }
+        let rarity = index.rarity(index.having(terms[0], p.field))
+        found.add(doc, index.bm25(doc, field, times, rarity, index.average(field)))
+        found.places.push((p.doc, field.to_u32()))
+    }
+    found.terms = terms.clone()
+    found.leaf = true
+    found
+}
+
+/// Every document among those asked about, or every one that has the field, with a score of nothing.
+priv fn Index.every<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, only: Option<u64>, among: Among) -> Found {
+    let found = Found.sized(index.docs.len())
+    for slot in 0..index.docs.len() {
+        let .Some(doc) = index.docs[slot] else { continue }
+        if !among.has(slot) { continue }
+        if only is .Some(field) {
+            if length_at(doc.lengths, field).is_none() { continue }
+        }
+        found.add(slot, 0.0)
+    }
+    found
+}
+
+/// How many times the words stand one by one in a field of a document.
+priv fn Index.times<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, terms: Vec<u64>, doc: u64, field: u64) -> u64 {
+    let .Some(d) = index.docs[doc] else { return 0 }
+    let .Some(at) = length_at(d.lengths, field) else { return 0 }
+    let first = terms[0].to_u32()
+    let times: u64 = 0
+    let tokens = d.lengths[at].tokens.view_of()
+    let len = tokens.len()
+    for_each_place(tokens, first) { start =>
+        if start + terms.len() <= len && in_row(tokens, start, terms) { times += 1 }
+    }
+    times
+}
+
+/// Takes out of `found` the documents `unwanted` has.
+priv fn drop_found(mut found: Found, unwanted: Found) {
+    for doc in unwanted.docs {
+        if found.has(doc) { found.scores[doc] = ABSENT }
+    }
+    let kept: Vec<u64> = []
+    for doc in found.docs {
+        if found.has(doc) { kept.push(doc) }
+    }
+    found.docs = move kept
+}
+
+/// What a planned query finds among some documents.
+priv fn Index.run<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, plan: Plan, among: Among) -> Found {
+    match plan {
+        .Nothing => Found {},
+        .Every(only) => index.every(only, among),
+        .Word { terms, only } => {
+            let found = Found.sized(index.docs.len())
+            found.only = only
+            found.leaf = true
+            // The word itself, when the index has it, is the first and the closest.
+            if !terms.is_empty() && terms[0].exact { found.exact = .Some(terms[0].term) }
+            for close in terms { index.score_term(close, among, mut found) }
+            found
+        }
+        .Phrase { terms, only } => index.score_phrase(terms, only, among),
+        .All { of, without } => {
+            let found = index.run_all(of, among)
+            for part in without {
+                let these = index.run(part, among_of(found, index.docs.len()))
+                drop_found(mut found, these)
+            }
+            found
+        }
+        .Any(of) => {
+            let found = Found.sized(index.docs.len())
+            let answered: Vec<u32> = Vec.filled(index.docs.len(), 0)
+            for part in of {
+                let these = index.run(part, among)
+                for doc in these.docs {
+                    found.add(doc, these.scores[doc])
+                    answered[doc] += 1
+                }
+                found.parts.push(move these)
+            }
+            for doc in found.docs { found.scores[doc] *= answered[doc].to_f64() }
+            found
+        }
+    }
+}
+
+/// The documents every part finds. The smallest part is answered first and each next one only for
+/// what is left; the scores are added up in the order the query has them.
+priv fn Index.run_all<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, of: Vec<Plan>, among: Among) -> Found {
+    if of.len() == 1 { return index.run(of[0], among) }
+    let order: Vec<(u64, u64)> = []
+    let parts: Vec<Found> = []
+    for i in 0..of.len() {
+        order.push((index.size(of[i]), i))
+        parts.push(Found {})
+    }
+    order.sort_by { a, b => a.0.cmp(b.0) }
+    // What is left after the parts answered so far.
+    let left = Among {}
+    let slots = index.docs.len()
+    for k in 0..order.len() {
+        let i = order[k].1
+        let these = if k == 0 { index.run(of[i], among) } else { index.run(of[i], left) }
+        left = among_of(these, slots)
+        parts[i] = move these
+        if left.docs.is_empty() { return Found {} }
+    }
+    let found = Found.sized(slots)
+    for doc in left.docs {
+        for i in 0..parts.len() { found.add(doc, parts[i].scores[doc]) }
+    }
+    found.parts = move parts
+    found
+}
+
+/// What the whole query finds.
+priv fn Index.answer<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query) -> Found {
+    index.run(index.plan(query, .None), Among { every: true })
+}
+
+/// The hits that are being told why they are hits.
+priv struct Telling {
+    slots: Vec<u64>
+    /// The place in `slots` of each document slot; past the end for the others.
+    places: Vec<u64>
+    /// The term and field slots that answered, for each of `slots`.
+    said: Vec<Vec<(u64, u64)>>
+}
+
+/// Whether the document slot is one of the hits that `here` marks.
+priv fn Telling.among(telling: Telling, doc: u64, here: Vec<bool>) -> bool {
+    let at = telling.places[doc]
+    at < here.len() && here[at]
+}
+
+priv fn Telling.note(mut telling: Telling, doc: u64, term: u64, field: u64) {
+    let at = telling.places[doc]
+    if !telling.said[at].any({ m => m.0 == term && m.1 == field }) { telling.said[at].push((term, field)) }
+}
+
+/// Gathers what answered in the documents of `telling`, from each part of the query that found them.
+/// `among` says which of them every part above `found` has: a part counts for no other.
+priv fn Index.tell<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, among: Vec<bool>, mut telling: Telling) {
+    let here = among.clone()
+    let docs: Vec<u64> = []
+    for i in 0..here.len() {
+        here[i] = here[i] && found.has(telling.slots[i])
+        if here[i] { docs.push(telling.slots[i]) }
+    }
+    if docs.is_empty() { return }
+    if !found.places.is_empty() {
+        for place in found.places {
+            let doc = place.0.to_u64()
+            if !telling.among(doc, here) { continue }
+            for term in found.terms { telling.note(doc, term, place.1.to_u64()) }
+        }
+    } else {
+        for term in found.terms { index.tell_term(term, found.only, docs, here, mut telling) }
+    }
+    for part in found.parts { index.tell(part, here, mut telling) }
+}
+
+/// What one term says of `docs`, which are those of `here`.
+priv fn Index.tell_term<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, term: u64, only: Option<u64>, docs: Vec<u64>, here: Vec<bool>, mut telling: Telling) {
+    let count = index.terms[term].postings.len()
+    // Few documents are looked up in a long list; otherwise the list is read through.
+    if docs.len() * 16 < count {
+        for doc in docs {
+            let at = first_of(index.terms[term].postings, doc.to_u32())
+            while at < count && index.terms[term].postings[at].doc.to_u64() == doc {
+                let field = index.terms[term].postings[at].field.to_u64()
+                if only is .None || only == .Some(field) { telling.note(doc, term, field) }
+                at += 1
+            }
+        }
+    } else {
+        for p in index.terms[term].postings {
+            let doc = p.doc.to_u64()
+            let field = p.field.to_u64()
+            if !telling.among(doc, here) { continue }
+            if only is .None || only == .Some(field) { telling.note(doc, term, field) }
+        }
+    }
+}
+
+/// How many words and phrases of the query each of `docs` answers, counted only as written when
+/// `exactly`.
+priv fn Index.count_words<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, docs: Vec<u64>, exactly: bool, mut counts: Vec<u64>) {
+    // A part of the query counts only for the documents that everything above it found.
+    let here: Vec<u64> = []
+    for doc in docs {
+        if found.has(doc) { here.push(doc) }
+    }
+    if here.is_empty() { return }
+    if found.leaf {
+        // A phrase is looked for only as written.
+        if !exactly || !found.places.is_empty() {
+            for doc in here { counts[doc] += 1 }
+        } else if found.exact is .Some(term) {
+            for doc in here {
+                if index.stands(term, doc, found.only) { counts[doc] += 1 }
+            }
+        }
+    }
+    for part in found.parts { index.count_words(part, here, exactly, mut counts) }
+}
+
+/// Whether a term is in a document, in the field `only` if there is one.
+priv fn Index.stands<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, term: u64, doc: u64, only: Option<u64>) -> bool {
+    let at = first_of(index.terms[term].postings, doc.to_u32())
+    while at < index.terms[term].postings.len() && index.terms[term].postings[at].doc.to_u64() == doc {
+        if only is .None || only == .Some(index.terms[term].postings[at].field.to_u64()) { return true }
+        at += 1
+    }
+    false
+}
+
+/// For each document of `found`, the value of `field` it is put in order by.
+priv fn Index.chosen<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, field: str, descending: bool) -> Vec<u32> {
+    let wanted = index.pool.id(fold(field))
+    let out: Vec<u32> = Vec.filled(index.docs.len(), UNHELD)
+    for slot in found.docs {
+        let .Some(doc) = index.docs[slot] else { continue }
+        for h in doc.values {
+            // The first of them as the order goes; `chosen_order` puts none last.
+            if h.field == wanted && chosen_order(index.pool, h.value, out[slot], descending) == std.Ordering.Less {
+                out[slot] = h.value
+            }
+        }
+    }
+    out
+}
+
+priv fn Index.keys<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, order: Vec<Rule>) -> Vec<Key> {
+    let keys: Vec<Key> = []
+    for rule in order {
+        match rule {
+            .Score => keys.push(.Score),
+            .Words => keys.push(.Count(index.counted(found, false))),
+            .Exactness => keys.push(.Count(index.counted(found, true))),
+            .Ascending(field) => keys.push(.Value { chosen: index.chosen(found, field, false), descending: false }),
+            .Descending(field) => keys.push(.Value { chosen: index.chosen(found, field, true), descending: true }),
+        }
+    }
+    keys
+}
+
+priv fn Index.counted<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, exactly: bool) -> Vec<u64> {
+    let counts: Vec<u64> = Vec.filled(index.docs.len(), 0)
+    index.count_words(found, found.docs, exactly, mut counts)
+    counts
+}
+
+/// The `keep` first of the documents of `found` that pass, in order, and how many pass in all.
+priv fn Index.best<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, filter: Filter, rules: Vec<Rule>, keep: u64) -> (Vec<Ranked>, u64) {
+    let wanted = prepared(index.pool, filter)
+    let keys = index.keys(found, rules)
+    let order: Vec<Ranked> = []
+    // The last of the `keep` first so far: what does not come before it is not gathered.
+    let worst: Option<Ranked> = .None
+    let total: u64 = 0
+    // With no filter, nothing has to be read of a document.
+    let open = lets_all(wanted)
+    for slot in found.docs {
+        if !open {
+            let .Some(doc) = index.docs[slot] else { continue }
+            if !passes(index.pool, doc.values, wanted) { continue }
+        }
+        total += 1
+        if keep == 0 { continue }
+        let entry = Ranked { slot, score: found.scores[slot] }
+        if worst is .Some(last) {
+            if better(index.pool, keys, entry, last) != std.Ordering.Less { continue }
+        }
+        order.push(entry)
+        // Cut back when twice as many have gathered, so that each is sorted a few times at most.
+        if order.len() / 2 >= keep {
+            order.sort_by { a, b => better(index.pool, keys, a, b) }
+            order.truncate(keep)
+            worst = .Some(order[keep - 1])
+        }
+    }
+    order.sort_by { a, b => better(index.pool, keys, a, b) }
+    if order.len() > keep { order.truncate(keep) }
+    (move order, total)
+}
+
+/// The hits for the entries of `order` from `from` on.
+priv fn Index.hits<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, found: Found, order: Vec<Ranked>, from: u64) -> Vec<Hit<Id>> {
+    let slots: Vec<u64> = []
+    for i in from..order.len() { slots.push(order[i].slot) }
+    if slots.is_empty() { return [] }
+    let places: Vec<u64> = Vec.filled(index.docs.len(), slots.len())
+    let said: Vec<Vec<(u64, u64)>> = []
+    for i in 0..slots.len() {
+        places[slots[i]] = i
+        said.push([])
+    }
+    let telling = Telling { slots: move slots, places: move places, said: move said }
+    index.tell(found, Vec.filled(telling.slots.len(), true), mut telling)
+    let out: Vec<Hit<Id>> = []
+    for i in 0..telling.slots.len() {
+        let .Some(doc) = index.docs[telling.slots[i]] else { continue }
+        let matched: Vec<Matched> = []
+        for m in telling.said[i] {
+            if length_at(doc.lengths, m.1) is .Some(at) {
+                let field = index.pool.texts[doc.lengths[at].name.to_u64()].clone()
+                matched.push(Matched { word: index.lexicon.words[m.0].clone(), field: move field })
+            }
+        }
+        out.push(Hit { id: doc.id.clone(), score: order[from + i].score, matched: move matched })
+    }
+    out
+}
+
+/// The documents that pass `filter`, in the order ties are broken in.
+pub fn Index.matching<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, filter: Filter) -> Vec<Id> {
+    let wanted = prepared(index.pool, filter)
+    let out: Vec<Id> = []
+    for i in 0..index.docs.len() {
+        let .Some(doc) = index.docs[i] else { continue }
+        if passes(index.pool, doc.values, wanted) { out.push(doc.id.clone()) }
+    }
+    out
+}
+
+/// The documents that answer `query` and pass `filter`, best first; documents that score the same
+/// keep the order they were first added in, until one is removed. The filter takes no part in the
+/// score, and `.All([])` filters nothing out. It returns every one of them: `search` returns a page.
+pub fn Index.find<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query, filter: Filter) -> Vec<Hit<Id>> {
+    let found = index.answer(query)
+    let ranked = index.best(found, filter, [], std.u64.MAX)
+    index.hits(found, ranked.0, 0)
+}
+
+/// A page of what `find` answers, in the order `options` asks for, and how many documents there are
+/// in all. What is not returned is
+/// neither sorted nor explained.
+pub fn Index.search<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: Index<Id, T>, query: Query, options: Options) -> Results<Id> {
+    let found = index.answer(query)
+    let ranked = index.best(found, options.filter, options.order, options.offset.saturating_add(options.limit))
+    Results { hits: index.hits(found, ranked.0, options.offset), total: ranked.1 }
+}

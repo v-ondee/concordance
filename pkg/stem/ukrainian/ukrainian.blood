@@ -1,0 +1,5462 @@
+namespace concordance.stem.ukrainian
+
+// Made by `tools/snowball` from `ukrainian.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Ukrainian, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "ukrainian", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_pV: i64 = 0
+    i_p2: i64 = 0
+    b_found_diminutive: bool = false
+    b_found_professional: bool = false
+    b_found_ia: bool = false
+    b_found_verb: bool = false
+    b_found_la_noun: bool = false
+    b_found_ty_noun: bool = false
+}
+
+priv fn g_v(c: u32) -> bool {
+    c == 1072
+        || c == 1077
+        || c == 1080
+        || c == 1086
+        || c == 1091
+        || (c >= 1102 && c <= 1103)
+        || c == 1108
+        || (c >= 1110 && c <= 1111)
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 140 {
+            if w.eq_b("ившись") {
+                return 2
+            }
+            if w.eq_b("вшись") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("ивши") {
+                return 2
+            }
+            if w.eq_b("аючи") {
+                return 3
+            }
+            if w.eq_b("яючи") {
+                return 3
+            }
+            if w.eq_b("іючи") {
+                return 3
+            }
+            if w.eq_b("уючи") {
+                return 4
+            }
+            if w.eq_b("юючи") {
+                return 5
+            }
+            if w.eq_b("вши") {
+                return 1
+            }
+            if w.eq_b("учи") {
+                return 3
+            }
+            if w.eq_b("ячи") {
+                return 3
+            }
+            if w.eq_b("ачи") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 143 {
+            if w.eq_b("ається") {
+                return 1
+            }
+            if w.eq_b("аються") {
+                return 1
+            }
+            if w.eq_b("яється") {
+                return 1
+            }
+            if w.eq_b("яються") {
+                return 1
+            }
+            if w.eq_b("ується") {
+                return 2
+            }
+            if w.eq_b("уються") {
+                return 2
+            }
+            if w.eq_b("юється") {
+                return 3
+            }
+            if w.eq_b("юються") {
+                return 3
+            }
+            if w.eq_b("ється") {
+                return 1
+            }
+            if w.eq_b("еться") {
+                return 1
+            }
+            if w.eq_b("иться") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 140 {
+            if w.eq_b("тись") {
+                return 1
+            }
+            if w.eq_b("лась") {
+                return 1
+            }
+            if w.eq_b("всь") {
+                return 1
+            }
+            if w.eq_b("сь") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("тися") {
+                return 1
+            }
+            if w.eq_b("вся") {
+                return 1
+            }
+            if w.eq_b("ся") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("аційному") {
+                return 1
+            }
+            if w.eq_b("уальному") {
+                return 1
+            }
+            if w.eq_b("аційну") {
+                return 1
+            }
+            if w.eq_b("ічному") {
+                return 1
+            }
+            if w.eq_b("ичному") {
+                return 1
+            }
+            if w.eq_b("ійному") {
+                return 1
+            }
+            if w.eq_b("уальну") {
+                return 1
+            }
+            if w.eq_b("ічну") {
+                return 1
+            }
+            if w.eq_b("ичну") {
+                return 1
+            }
+            if w.eq_b("ійну") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("аційних") {
+                return 1
+            }
+            if w.eq_b("уальних") {
+                return 1
+            }
+            if w.eq_b("ічних") {
+                return 1
+            }
+            if w.eq_b("ичних") {
+                return 1
+            }
+            if w.eq_b("ійних") {
+                return 1
+            }
+            if w.eq_b("аціях") {
+                return 2
+            }
+            if w.eq_b("іях") {
+                return 2
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("аційність") {
+                return 1
+            }
+            if w.eq_b("уальність") {
+                return 1
+            }
+            if w.eq_b("ічність") {
+                return 1
+            }
+            if w.eq_b("ичність") {
+                return 1
+            }
+            if w.eq_b("ійність") {
+                return 1
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("аційністю") {
+                return 1
+            }
+            if w.eq_b("уальністю") {
+                return 1
+            }
+            if w.eq_b("аційною") {
+                return 1
+            }
+            if w.eq_b("ічністю") {
+                return 1
+            }
+            if w.eq_b("ичністю") {
+                return 1
+            }
+            if w.eq_b("ійністю") {
+                return 1
+            }
+            if w.eq_b("уальною") {
+                return 1
+            }
+            if w.eq_b("ічною") {
+                return 1
+            }
+            if w.eq_b("ичною") {
+                return 1
+            }
+            if w.eq_b("ійною") {
+                return 1
+            }
+            if w.eq_b("ацією") {
+                return 2
+            }
+            if w.eq_b("ацію") {
+                return 2
+            }
+            if w.eq_b("ією") {
+                return 2
+            }
+            if w.eq_b("ію") {
+                return 2
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("ація") {
+                return 2
+            }
+            if w.eq_b("ія") {
+                return 2
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("аційності") {
+                return 1
+            }
+            if w.eq_b("уальності") {
+                return 1
+            }
+            if w.eq_b("ічності") {
+                return 1
+            }
+            if w.eq_b("ичності") {
+                return 1
+            }
+            if w.eq_b("ійності") {
+                return 1
+            }
+            if w.eq_b("аційні") {
+                return 1
+            }
+            if w.eq_b("уальні") {
+                return 1
+            }
+            if w.eq_b("ічні") {
+                return 1
+            }
+            if w.eq_b("ичні") {
+                return 1
+            }
+            if w.eq_b("ійні") {
+                return 1
+            }
+        }
+        else if byte == 151 {
+            if w.eq_b("аційної") {
+                return 1
+            }
+            if w.eq_b("уальної") {
+                return 1
+            }
+            if w.eq_b("ічної") {
+                return 1
+            }
+            if w.eq_b("ичної") {
+                return 1
+            }
+            if w.eq_b("ійної") {
+                return 1
+            }
+            if w.eq_b("ації") {
+                return 2
+            }
+            if w.eq_b("ії") {
+                return 2
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("аційна") {
+                return 1
+            }
+            if w.eq_b("уальна") {
+                return 1
+            }
+            if w.eq_b("ічна") {
+                return 1
+            }
+            if w.eq_b("ична") {
+                return 1
+            }
+            if w.eq_b("ійна") {
+                return 1
+            }
+            if w.eq_b("іа") {
+                return 2
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("аційне") {
+                return 1
+            }
+            if w.eq_b("уальне") {
+                return 1
+            }
+            if w.eq_b("ічне") {
+                return 1
+            }
+            if w.eq_b("ичне") {
+                return 1
+            }
+            if w.eq_b("ійне") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("аційними") {
+                return 1
+            }
+            if w.eq_b("уальними") {
+                return 1
+            }
+            if w.eq_b("ічними") {
+                return 1
+            }
+            if w.eq_b("ичними") {
+                return 1
+            }
+            if w.eq_b("ійними") {
+                return 1
+            }
+            if w.eq_b("аціями") {
+                return 2
+            }
+            if w.eq_b("іями") {
+                return 2
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("уальностей") {
+                return 1
+            }
+            if w.eq_b("ичностей") {
+                return 1
+            }
+            if w.eq_b("аційний") {
+                return 1
+            }
+            if w.eq_b("аційній") {
+                return 1
+            }
+            if w.eq_b("уальний") {
+                return 1
+            }
+            if w.eq_b("уальній") {
+                return 1
+            }
+            if w.eq_b("ічний") {
+                return 1
+            }
+            if w.eq_b("ічній") {
+                return 1
+            }
+            if w.eq_b("ичний") {
+                return 1
+            }
+            if w.eq_b("ичній") {
+                return 1
+            }
+            if w.eq_b("ійний") {
+                return 1
+            }
+            if w.eq_b("ійній") {
+                return 1
+            }
+            if w.eq_b("ацій") {
+                return 2
+            }
+            if w.eq_b("ій") {
+                return 2
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("аційним") {
+                return 1
+            }
+            if w.eq_b("уальним") {
+                return 1
+            }
+            if w.eq_b("ічним") {
+                return 1
+            }
+            if w.eq_b("ичним") {
+                return 1
+            }
+            if w.eq_b("ійним") {
+                return 1
+            }
+            if w.eq_b("аціям") {
+                return 2
+            }
+            if w.eq_b("іям") {
+                return 2
+            }
+            if w.eq_b("ієм") {
+                return 2
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("аційного") {
+                return 1
+            }
+            if w.eq_b("уального") {
+                return 1
+            }
+            if w.eq_b("аційно") {
+                return 1
+            }
+            if w.eq_b("ічного") {
+                return 1
+            }
+            if w.eq_b("ичного") {
+                return 1
+            }
+            if w.eq_b("ійного") {
+                return 1
+            }
+            if w.eq_b("уально") {
+                return 1
+            }
+            if w.eq_b("ічно") {
+                return 1
+            }
+            if w.eq_b("ично") {
+                return 1
+            }
+            if w.eq_b("ійно") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ьому") {
+                return 1
+            }
+            if w.eq_b("ішу") {
+                return 1
+            }
+            if w.eq_b("ому") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("їх") {
+                return 1
+            }
+            if w.eq_b("іх") {
+                return 1
+            }
+            if w.eq_b("их") {
+                return 1
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("ьою") {
+                return 1
+            }
+            if w.eq_b("ою") {
+                return 1
+            }
+            if w.eq_b("єю") {
+                return 1
+            }
+            if w.eq_b("ею") {
+                return 2
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("овані") {
+                return 1
+            }
+            if w.eq_b("увані") {
+                return 1
+            }
+            if w.eq_b("учі") {
+                return 1
+            }
+            if w.eq_b("ючі") {
+                return 1
+            }
+        }
+        else if byte == 151 {
+            if w.eq_b("ьої") {
+                return 1
+            }
+            if w.eq_b("ої") {
+                return 1
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("ована") {
+                return 1
+            }
+            if w.eq_b("увана") {
+                return 1
+            }
+            if w.eq_b("уча") {
+                return 1
+            }
+            if w.eq_b("юча") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("оване") {
+                return 1
+            }
+            if w.eq_b("уване") {
+                return 1
+            }
+            if w.eq_b("уче") {
+                return 1
+            }
+            if w.eq_b("юче") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("їми") {
+                return 1
+            }
+            if w.eq_b("іми") {
+                return 1
+            }
+            if w.eq_b("ими") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ований") {
+                return 1
+            }
+            if w.eq_b("уваний") {
+                return 1
+            }
+            if w.eq_b("учий") {
+                return 1
+            }
+            if w.eq_b("ючий") {
+                return 1
+            }
+            if w.eq_b("ій") {
+                return 1
+            }
+            if w.eq_b("ий") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("їм") {
+                return 1
+            }
+            if w.eq_b("ім") {
+                return 1
+            }
+            if w.eq_b("им") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("овано") {
+                return 1
+            }
+            if w.eq_b("увано") {
+                return 1
+            }
+            if w.eq_b("ього") {
+                return 1
+            }
+            if w.eq_b("ого") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_5(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("атиму") {
+                return 1
+            }
+            if w.eq_b("итиму") {
+                return 1
+            }
+            if w.eq_b("у") {
+                return 9
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("яєш") {
+                return 1
+            }
+            if w.eq_b("аєш") {
+                return 1
+            }
+            if w.eq_b("уєш") {
+                return 6
+            }
+            if w.eq_b("юєш") {
+                return 7
+            }
+            if w.eq_b("єш") {
+                return 1
+            }
+            if w.eq_b("еш") {
+                return 1
+            }
+            if w.eq_b("иш") {
+                return 1
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("атимуть") {
+                return 1
+            }
+            if w.eq_b("итимуть") {
+                return 1
+            }
+            if w.eq_b("ятимуть") {
+                return 1
+            }
+            if w.eq_b("яють") {
+                return 1
+            }
+            if w.eq_b("ають") {
+                return 1
+            }
+            if w.eq_b("ують") {
+                return 6
+            }
+            if w.eq_b("юють") {
+                return 7
+            }
+            if w.eq_b("ють") {
+                return 1
+            }
+            if w.eq_b("уть") {
+                return 1
+            }
+            if w.eq_b("ить") {
+                return 1
+            }
+            if w.eq_b("їть") {
+                return 1
+            }
+            if w.eq_b("ять") {
+                return 5
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("аю") {
+                return 1
+            }
+            if w.eq_b("ю") {
+                return 11
+            }
+        }
+        else if byte == 148 {
+            if w.eq_b("яє") {
+                return 1
+            }
+            if w.eq_b("ає") {
+                return 1
+            }
+            if w.eq_b("ує") {
+                return 6
+            }
+            if w.eq_b("ює") {
+                return 7
+            }
+            if w.eq_b("є") {
+                return 1
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("яла") {
+                return 1
+            }
+            if w.eq_b("ила") {
+                return 1
+            }
+            if w.eq_b("іла") {
+                return 1
+            }
+            if w.eq_b("ала") {
+                return 4
+            }
+            if w.eq_b("ла") {
+                return 10
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("яв") {
+                return 1
+            }
+            if w.eq_b("ав") {
+                return 3
+            }
+            if w.eq_b("ів") {
+                return 3
+            }
+            if w.eq_b("ив") {
+                return 3
+            }
+            if w.eq_b("в") {
+                return 8
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("атиме") {
+                return 1
+            }
+            if w.eq_b("итиме") {
+                return 1
+            }
+            if w.eq_b("ітиме") {
+                return 1
+            }
+            if w.eq_b("ятиме") {
+                return 1
+            }
+            if w.eq_b("яєте") {
+                return 1
+            }
+            if w.eq_b("аєте") {
+                return 1
+            }
+            if w.eq_b("уєте") {
+                return 6
+            }
+            if w.eq_b("юєте") {
+                return 7
+            }
+            if w.eq_b("єте") {
+                return 1
+            }
+            if w.eq_b("іте") {
+                return 1
+            }
+            if w.eq_b("ете") {
+                return 1
+            }
+            if w.eq_b("ите") {
+                return 1
+            }
+            if w.eq_b("йте") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("ати") {
+                return 1
+            }
+            if w.eq_b("іти") {
+                return 1
+            }
+            if w.eq_b("ити") {
+                return 1
+            }
+            if w.eq_b("яли") {
+                return 1
+            }
+            if w.eq_b("или") {
+                return 1
+            }
+            if w.eq_b("іли") {
+                return 1
+            }
+            if w.eq_b("али") {
+                return 4
+            }
+            if w.eq_b("яти") {
+                return 5
+            }
+            if w.eq_b("ли") {
+                return 10
+            }
+            if w.eq_b("ти") {
+                return 12
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ей") {
+                return 2
+            }
+            if w.eq_b("й") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("єм") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("атимемо") {
+                return 1
+            }
+            if w.eq_b("яємо") {
+                return 1
+            }
+            if w.eq_b("аємо") {
+                return 1
+            }
+            if w.eq_b("уємо") {
+                return 6
+            }
+            if w.eq_b("юємо") {
+                return 7
+            }
+            if w.eq_b("яло") {
+                return 1
+            }
+            if w.eq_b("ємо") {
+                return 1
+            }
+            if w.eq_b("імо") {
+                return 1
+            }
+            if w.eq_b("емо") {
+                return 1
+            }
+            if w.eq_b("имо") {
+                return 1
+            }
+            if w.eq_b("ило") {
+                return 1
+            }
+            if w.eq_b("іло") {
+                return 1
+            }
+            if w.eq_b("ало") {
+                return 4
+            }
+            if w.eq_b("ло") {
+                return 10
+            }
+        }
+    }
+    0
+}
+
+priv fn among_6(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 140 {
+            if w.eq_b("ість") {
+                return 1
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("істю") {
+                return 1
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("ості") {
+                return 1
+            }
+            if w.eq_b("істі") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_7(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ству") {
+                return 3
+            }
+            if w.eq_b("цтву") {
+                return 6
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ствах") {
+                return 3
+            }
+            if w.eq_b("цтвах") {
+                return 11
+            }
+            if w.eq_b("ях") {
+                return 12
+            }
+            if w.eq_b("ах") {
+                return 12
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("ець") {
+                return 2
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("істю") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("я") {
+                return 12
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("стві") {
+                return 3
+            }
+            if w.eq_b("цтві") {
+                return 7
+            }
+            if w.eq_b("ові") {
+                return 12
+            }
+            if w.eq_b("еві") {
+                return 12
+            }
+            if w.eq_b("і") {
+                return 12
+            }
+        }
+        else if byte == 151 {
+            if w.eq_b("ї") {
+                return 12
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("ства") {
+                return 3
+            }
+            if w.eq_b("цтва") {
+                return 5
+            }
+            if w.eq_b("а") {
+                return 12
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("ств") {
+                return 3
+            }
+            if w.eq_b("цтв") {
+                return 4
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("е") {
+                return 12
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("ствами") {
+                return 3
+            }
+            if w.eq_b("цтвами") {
+                return 10
+            }
+            if w.eq_b("ями") {
+                return 12
+            }
+            if w.eq_b("ами") {
+                return 12
+            }
+            if w.eq_b("и") {
+                return 12
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("ством") {
+                return 3
+            }
+            if w.eq_b("ствам") {
+                return 3
+            }
+            if w.eq_b("цтвом") {
+                return 8
+            }
+            if w.eq_b("цтвам") {
+                return 9
+            }
+            if w.eq_b("ям") {
+                return 12
+            }
+            if w.eq_b("ам") {
+                return 12
+            }
+            if w.eq_b("ем") {
+                return 12
+            }
+            if w.eq_b("ом") {
+                return 12
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ство") {
+                return 3
+            }
+            if w.eq_b("тво") {
+                return 3
+            }
+            if w.eq_b("о") {
+                return 12
+            }
+        }
+    }
+    0
+}
+
+priv fn among_8(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("яр") {
+                return 1
+            }
+            if w.eq_b("ар") {
+                return 2
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ач") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("альник") {
+                return 1
+            }
+            if w.eq_b("ельник") {
+                return 1
+            }
+            if w.eq_b("івник") {
+                return 1
+            }
+            if w.eq_b("ник") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_9(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("еньку") {
+                return 1
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("унь") {
+                return 1
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("есенькі") {
+                return 1
+            }
+            if w.eq_b("ісінькі") {
+                return 1
+            }
+            if w.eq_b("юсінькі") {
+                return 1
+            }
+            if w.eq_b("очечкі") {
+                return 1
+            }
+            if w.eq_b("онькі") {
+                return 1
+            }
+            if w.eq_b("енькі") {
+                return 1
+            }
+            if w.eq_b("інькі") {
+                return 1
+            }
+            if w.eq_b("очкі") {
+                return 1
+            }
+            if w.eq_b("ечкі") {
+                return 1
+            }
+            if w.eq_b("ічкі") {
+                return 1
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("есенька") {
+                return 1
+            }
+            if w.eq_b("ісінька") {
+                return 1
+            }
+            if w.eq_b("юсінька") {
+                return 1
+            }
+            if w.eq_b("очечка") {
+                return 1
+            }
+            if w.eq_b("онька") {
+                return 1
+            }
+            if w.eq_b("енька") {
+                return 1
+            }
+            if w.eq_b("інька") {
+                return 1
+            }
+            if w.eq_b("очка") {
+                return 1
+            }
+            if w.eq_b("ечка") {
+                return 1
+            }
+            if w.eq_b("ічка") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("есеньки") {
+                return 1
+            }
+            if w.eq_b("ісіньки") {
+                return 1
+            }
+            if w.eq_b("юсіньки") {
+                return 1
+            }
+            if w.eq_b("очечки") {
+                return 1
+            }
+            if w.eq_b("оньки") {
+                return 1
+            }
+            if w.eq_b("еньки") {
+                return 1
+            }
+            if w.eq_b("іньки") {
+                return 1
+            }
+            if w.eq_b("очки") {
+                return 1
+            }
+            if w.eq_b("ечки") {
+                return 1
+            }
+            if w.eq_b("ічки") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("очечок") {
+                return 1
+            }
+            if w.eq_b("очок") {
+                return 1
+            }
+            if w.eq_b("ечок") {
+                return 1
+            }
+            if w.eq_b("ічок") {
+                return 1
+            }
+            if w.eq_b("ок") {
+                return 2
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("есенько") {
+                return 1
+            }
+            if w.eq_b("ісінько") {
+                return 1
+            }
+            if w.eq_b("юсінько") {
+                return 1
+            }
+            if w.eq_b("очечко") {
+                return 1
+            }
+            if w.eq_b("онько") {
+                return 1
+            }
+            if w.eq_b("енько") {
+                return 1
+            }
+            if w.eq_b("інько") {
+                return 1
+            }
+            if w.eq_b("ітко") {
+                return 1
+            }
+            if w.eq_b("ятко") {
+                return 1
+            }
+            if w.eq_b("атко") {
+                return 1
+            }
+            if w.eq_b("очко") {
+                return 1
+            }
+            if w.eq_b("ечко") {
+                return 1
+            }
+            if w.eq_b("ічко") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_10(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 186 {
+            if w.eq_b("есеньк") {
+                return 1
+            }
+            if w.eq_b("ісіньк") {
+                return 1
+            }
+            if w.eq_b("юсіньк") {
+                return 1
+            }
+            if w.eq_b("еньк") {
+                return 1
+            }
+            if w.eq_b("оньк") {
+                return 1
+            }
+            if w.eq_b("іньк") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_11(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("іннях") {
+                return 1
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("інь") {
+                return 1
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("інню") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("іння") {
+                return 1
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("інні") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("іннями") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("інням") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_12(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("аннях") {
+                return 1
+            }
+            if w.eq_b("яннях") {
+                return 1
+            }
+            if w.eq_b("еннях") {
+                return 1
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("ань") {
+                return 1
+            }
+            if w.eq_b("ень") {
+                return 1
+            }
+            if w.eq_b("янь") {
+                return 1
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("анню") {
+                return 1
+            }
+            if w.eq_b("янню") {
+                return 1
+            }
+            if w.eq_b("енню") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("ання") {
+                return 1
+            }
+            if w.eq_b("яння") {
+                return 1
+            }
+            if w.eq_b("ення") {
+                return 1
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("анні") {
+                return 1
+            }
+            if w.eq_b("янні") {
+                return 1
+            }
+            if w.eq_b("енні") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("аннями") {
+                return 1
+            }
+            if w.eq_b("яннями") {
+                return 1
+            }
+            if w.eq_b("еннями") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("анням") {
+                return 1
+            }
+            if w.eq_b("янням") {
+                return 1
+            }
+            if w.eq_b("енням") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_13(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 130 {
+            if w.eq_b("уват") {
+                return 1
+            }
+            if w.eq_b("іст") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("ищ") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("овув") {
+                return 1
+            }
+            if w.eq_b("ув") {
+                return 1
+            }
+            if w.eq_b("юв") {
+                return 1
+            }
+            if w.eq_b("ов") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("ськ") {
+                return 1
+            }
+            if w.eq_b("зьк") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("ізм") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ован") {
+                return 1
+            }
+            if w.eq_b("уван") {
+                return 1
+            }
+            if w.eq_b("юван") {
+                return 1
+            }
+            if w.eq_b("ельн") {
+                return 2
+            }
+            if w.eq_b("альн") {
+                return 3
+            }
+            if w.eq_b("івн") {
+                return 1
+            }
+            if w.eq_b("ьн") {
+                return 1
+            }
+            if w.eq_b("ян") {
+                return 1
+            }
+            if w.eq_b("ан") {
+                return 4
+            }
+        }
+    }
+    0
+}
+
+priv fn among_14(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 136 {
+            if w.eq_b("іш") {
+                return 1
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("ь") {
+                return 4
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("л") {
+                return 2
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("н") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_15(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 208 {
+            if w.eq("мініальбому") {
+                return 79
+            }
+            if w.eq("дорогоцінні") {
+                return 254
+            }
+            if w.eq("нескінченні") {
+                return 255
+            }
+            if w.eq("мініальбом") {
+                return 78
+            }
+            if w.eq("координати") {
+                return 120
+            }
+            if w.eq("притаманні") {
+                return 252
+            }
+            if w.eq("нечисленні") {
+                return 253
+            }
+            if w.eq("повноцінні") {
+                return 258
+            }
+            if w.eq("бібліотеці") {
+                return 268
+            }
+            if w.eq("підготовці") {
+                return 284
+            }
+            if w.eq("обкладинці") {
+                return 300
+            }
+            if w.eq("вартостей") {
+                return 2
+            }
+            if w.eq("досконало") {
+                return 32
+            }
+            if w.eq("кардинала") {
+                return 37
+            }
+            if w.eq("півфінали") {
+                return 39
+            }
+            if w.eq("мельником") {
+                return 56
+            }
+            if w.eq("мельників") {
+                return 58
+            }
+            if w.eq("аеродрому") {
+                return 90
+            }
+            if w.eq("амстердам") {
+                return 106
+            }
+            if w.eq("кандидати") {
+                return 122
+            }
+            if w.eq("препарати") {
+                return 126
+            }
+            if w.eq("експонати") {
+                return 133
+            }
+            if w.eq("маргарити") {
+                return 136
+            }
+            if w.eq("демократи") {
+                return 140
+            }
+            if w.eq("бориспіль") {
+                return 222
+            }
+            if w.eq("астрахань") {
+                return 224
+            }
+            if w.eq("відстанню") {
+                return 235
+            }
+            if w.eq("барабанні") {
+                return 256
+            }
+            if w.eq("підтримці") {
+                return 289
+            }
+            if w.eq("економіці") {
+                return 293
+            }
+            if w.eq("вартості") {
+                return 1
+            }
+            if w.eq("вартість") {
+                return 3
+            }
+            if w.eq("вартістю") {
+                return 4
+            }
+            if w.eq("генерала") {
+                return 33
+            }
+            if w.eq("генерали") {
+                return 34
+            }
+            if w.eq("адмірала") {
+                return 35
+            }
+            if w.eq("мінерали") {
+                return 43
+            }
+            if w.eq("кристали") {
+                return 44
+            }
+            if w.eq("квартали") {
+                return 46
+            }
+            if w.eq("верствою") {
+                return 51
+            }
+            if w.eq("мельника") {
+                return 54
+            }
+            if w.eq("мельнику") {
+                return 55
+            }
+            if w.eq("мельники") {
+                return 57
+            }
+            if w.eq("кристала") {
+                return 59
+            }
+            if w.eq("матерією") {
+                return 63
+            }
+            if w.eq("вдерлися") {
+                return 73
+            }
+            if w.eq("аеродром") {
+                return 89
+            }
+            if w.eq("астроном") {
+                return 92
+            }
+            if w.eq("депутати") {
+                return 112
+            }
+            if w.eq("просвіти") {
+                return 118
+            }
+            if w.eq("лауреати") {
+                return 121
+            }
+            if w.eq("агрегати") {
+                return 142
+            }
+            if w.eq("прометей") {
+                return 153
+            }
+            if w.eq("птолемей") {
+                return 155
+            }
+            if w.eq("привілей") {
+                return 162
+            }
+            if w.eq("мавзолей") {
+                return 164
+            }
+            if w.eq("березень") {
+                return 170
+            }
+            if w.eq("вересень") {
+                return 176
+            }
+            if w.eq("пророком") {
+                return 190
+            }
+            if w.eq("пророків") {
+                return 192
+            }
+            if w.eq("будівель") {
+                return 213
+            }
+            if w.eq("миколаїв") {
+                return 220
+            }
+            if w.eq("березань") {
+                return 223
+            }
+            if w.eq("ботошань") {
+                return 225
+            }
+            if w.eq("південні") {
+                return 229
+            }
+            if w.eq("джованні") {
+                return 232
+            }
+            if w.eq("відстань") {
+                return 234
+            }
+            if w.eq("пристань") {
+                return 240
+            }
+            if w.eq("практиці") {
+                return 272
+            }
+            if w.eq("виставці") {
+                return 275
+            }
+            if w.eq("політиці") {
+                return 281
+            }
+            if w.eq("могилою") {
+                return 17
+            }
+            if w.eq("кирилом") {
+                return 21
+            }
+            if w.eq("данилом") {
+                return 25
+            }
+            if w.eq("невдало") {
+                return 31
+            }
+            if w.eq("маршала") {
+                return 36
+            }
+            if w.eq("журнали") {
+                return 41
+            }
+            if w.eq("верства") {
+                return 47
+            }
+            if w.eq("верстви") {
+                return 48
+            }
+            if w.eq("верству") {
+                return 49
+            }
+            if w.eq("верстві") {
+                return 50
+            }
+            if w.eq("мельник") {
+                return 53
+            }
+            if w.eq("матерія") {
+                return 60
+            }
+            if w.eq("матерії") {
+                return 61
+            }
+            if w.eq("матерію") {
+                return 62
+            }
+            if w.eq("померти") {
+                return 67
+            }
+            if w.eq("померла") {
+                return 68
+            }
+            if w.eq("померли") {
+                return 69
+            }
+            if w.eq("померло") {
+                return 70
+            }
+            if w.eq("вимерла") {
+                return 71
+            }
+            if w.eq("вимерли") {
+                return 72
+            }
+            if w.eq("альбому") {
+                return 77
+            }
+            if w.eq("прийому") {
+                return 84
+            }
+            if w.eq("підйому") {
+                return 86
+            }
+            if w.eq("агроном") {
+                return 93
+            }
+            if w.eq("напрями") {
+                return 97
+            }
+            if w.eq("гармати") {
+                return 111
+            }
+            if w.eq("витрати") {
+                return 113
+            }
+            if w.eq("кімнати") {
+                return 117
+            }
+            if w.eq("апарати") {
+                return 125
+            }
+            if w.eq("виплати") {
+                return 132
+            }
+            if w.eq("гранати") {
+                return 137
+            }
+            if w.eq("дисплей") {
+                return 165
+            }
+            if w.eq("галілей") {
+                return 166
+            }
+            if w.eq("квітень") {
+                return 171
+            }
+            if w.eq("жовтень") {
+                return 177
+            }
+            if w.eq("грудень") {
+                return 178
+            }
+            if w.eq("промінь") {
+                return 182
+            }
+            if w.eq("пророка") {
+                return 188
+            }
+            if w.eq("пророку") {
+                return 189
+            }
+            if w.eq("пророки") {
+                return 191
+            }
+            if w.eq("людиною") {
+                return 197
+            }
+            if w.eq("дитиною") {
+                return 202
+            }
+            if w.eq("остання") {
+                return 226
+            }
+            if w.eq("останню") {
+                return 227
+            }
+            if w.eq("останні") {
+                return 228
+            }
+            if w.eq("лозанні") {
+                return 233
+            }
+            if w.eq("бретань") {
+                return 238
+            }
+            if w.eq("познань") {
+                return 241
+            }
+            if w.eq("горбань") {
+                return 245
+            }
+            if w.eq("довгань") {
+                return 246
+            }
+            if w.eq("мішенню") {
+                return 248
+            }
+            if w.eq("доменні") {
+                return 249
+            }
+            if w.eq("відання") {
+                return 250
+            }
+            if w.eq("віданні") {
+                return 251
+            }
+            if w.eq("америці") {
+                return 262
+            }
+            if w.eq("присязі") {
+                return 269
+            }
+            if w.eq("ділянці") {
+                return 271
+            }
+            if w.eq("мексиці") {
+                return 276
+            }
+            if w.eq("критиці") {
+                return 298
+            }
+            if w.eq("замість") {
+                return 302
+            }
+            if w.eq("відтоді") {
+                return 302
+            }
+            if w.eq("дотепер") {
+                return 302
+            }
+            if w.eq("в'єтнам") {
+                return 105
+            }
+            if w.eq("дев'яти") {
+                return 186
+            }
+            if w.eq("могила") {
+                return 13
+            }
+            if w.eq("могили") {
+                return 14
+            }
+            if w.eq("могилу") {
+                return 15
+            }
+            if w.eq("могилі") {
+                return 16
+            }
+            if w.eq("кирило") {
+                return 18
+            }
+            if w.eq("кирила") {
+                return 19
+            }
+            if w.eq("кирилу") {
+                return 20
+            }
+            if w.eq("данило") {
+                return 22
+            }
+            if w.eq("данила") {
+                return 23
+            }
+            if w.eq("данилу") {
+                return 24
+            }
+            if w.eq("данилі") {
+                return 26
+            }
+            if w.eq("замало") {
+                return 29
+            }
+            if w.eq("немало") {
+                return 30
+            }
+            if w.eq("канали") {
+                return 40
+            }
+            if w.eq("метали") {
+                return 45
+            }
+            if w.eq("верств") {
+                return 52
+            }
+            if w.eq("досить") {
+                return 64
+            }
+            if w.eq("втекти") {
+                return 65
+            }
+            if w.eq("новела") {
+                return 74
+            }
+            if w.eq("новели") {
+                return 75
+            }
+            if w.eq("альбом") {
+                return 76
+            }
+            if w.eq("геному") {
+                return 81
+            }
+            if w.eq("диплом") {
+                return 82
+            }
+            if w.eq("прийом") {
+                return 83
+            }
+            if w.eq("підйом") {
+                return 85
+            }
+            if w.eq("напрям") {
+                return 96
+            }
+            if w.eq("вільям") {
+                return 100
+            }
+            if w.eq("максим") {
+                return 101
+            }
+            if w.eq("освіти") {
+                return 107
+            }
+            if w.eq("втрати") {
+                return 109
+            }
+            if w.eq("палати") {
+                return 110
+            }
+            if w.eq("орбіти") {
+                return 116
+            }
+            if w.eq("оплати") {
+                return 129
+            }
+            if w.eq("повіти") {
+                return 138
+            }
+            if w.eq("запити") {
+                return 139
+            }
+            if w.eq("дісней") {
+                return 157
+            }
+            if w.eq("бруней") {
+                return 158
+            }
+            if w.eq("десяти") {
+                return 167
+            }
+            if w.eq("десять") {
+                return 168
+            }
+            if w.eq("липень") {
+                return 174
+            }
+            if w.eq("камінь") {
+                return 183
+            }
+            if w.eq("корінь") {
+                return 184
+            }
+            if w.eq("пророк") {
+                return 187
+            }
+            if w.eq("людина") {
+                return 193
+            }
+            if w.eq("людини") {
+                return 194
+            }
+            if w.eq("людині") {
+                return 195
+            }
+            if w.eq("людину") {
+                return 196
+            }
+            if w.eq("дитина") {
+                return 198
+            }
+            if w.eq("дитини") {
+                return 199
+            }
+            if w.eq("дитині") {
+                return 200
+            }
+            if w.eq("дитину") {
+                return 201
+            }
+            if w.eq("земель") {
+                return 212
+            }
+            if w.eq("гавань") {
+                return 237
+            }
+            if w.eq("кубань") {
+                return 239
+            }
+            if w.eq("мішень") {
+                return 247
+            }
+            if w.eq("окрузі") {
+                return 260
+            }
+            if w.eq("африці") {
+                return 265
+            }
+            if w.eq("дорозі") {
+                return 270
+            }
+            if w.eq("затоці") {
+                return 279
+            }
+            if w.eq("музиці") {
+                return 282
+            }
+            if w.eq("кладці") {
+                return 292
+            }
+            if w.eq("збірці") {
+                return 296
+            }
+            if w.eq("нічого") {
+                return 302
+            }
+            if w.eq("звідки") {
+                return 302
+            }
+            if w.eq("звідси") {
+                return 302
+            }
+            if w.eq("звідти") {
+                return 302
+            }
+            if w.eq("завжди") {
+                return 302
+            }
+            if w.eq("згодом") {
+                return 302
+            }
+            if w.eq("колись") {
+                return 302
+            }
+            if w.eq("держав") {
+                return 302
+            }
+            if w.eq("людей") {
+                return 12
+            }
+            if w.eq("геном") {
+                return 80
+            }
+            if w.eq("мадам") {
+                return 99
+            }
+            if w.eq("вадим") {
+                return 102
+            }
+            if w.eq("артем") {
+                return 103
+            }
+            if w.eq("плити") {
+                return 124
+            }
+            if w.eq("еліти") {
+                return 127
+            }
+            if w.eq("звіти") {
+                return 128
+            }
+            if w.eq("музей") {
+                return 145
+            }
+            if w.eq("ліцей") {
+                return 146
+            }
+            if w.eq("орфей") {
+                return 150
+            }
+            if w.eq("мацей") {
+                return 152
+            }
+            if w.eq("матей") {
+                return 154
+            }
+            if w.eq("днями") {
+                return 210
+            }
+            if w.eq("голів") {
+                return 214
+            }
+            if w.eq("осінь") {
+                return 216
+            }
+            if w.eq("львів") {
+                return 217
+            }
+            if w.eq("книзі") {
+                return 264
+            }
+            if w.eq("празі") {
+                return 277
+            }
+            if w.eq("гонці") {
+                return 285
+            }
+            if w.eq("науці") {
+                return 288
+            }
+            if w.eq("низці") {
+                return 291
+            }
+            if w.eq("проти") {
+                return 302
+            }
+            if w.eq("потім") {
+                return 302
+            }
+            if w.eq("майже") {
+                return 302
+            }
+            if w.eq("знову") {
+                return 302
+            }
+            if w.eq("окрім") {
+                return 302
+            }
+            if w.eq("вплив") {
+                return 302
+            }
+            if w.eq("посів") {
+                return 302
+            }
+            if w.eq("архів") {
+                return 302
+            }
+            if w.eq("масив") {
+                return 302
+            }
+            if w.eq("п'яти") {
+                return 185
+            }
+            if w.eq("київ") {
+                return 10
+            }
+            if w.eq("осіб") {
+                return 11
+            }
+            if w.eq("еней") {
+                return 159
+            }
+            if w.eq("клей") {
+                return 163
+            }
+            if w.eq("день") {
+                return 203
+            }
+            if w.eq("днем") {
+                return 206
+            }
+            if w.eq("днів") {
+                return 208
+            }
+            if w.eq("дням") {
+                return 209
+            }
+            if w.eq("днях") {
+                return 211
+            }
+            if w.eq("віці") {
+                return 259
+            }
+            if w.eq("лізі") {
+                return 261
+            }
+            if w.eq("вазі") {
+                return 274
+            }
+            if w.eq("біля") {
+                return 302
+            }
+            if w.eq("коли") {
+                return 302
+            }
+            if w.eq("далі") {
+                return 302
+            }
+            if w.eq("мало") {
+                return 302
+            }
+            if w.eq("лише") {
+                return 302
+            }
+            if w.eq("дуже") {
+                return 302
+            }
+            if w.eq("поки") {
+                return 302
+            }
+            if w.eq("куди") {
+                return 302
+            }
+            if w.eq("весь") {
+                return 302
+            }
+            if w.eq("кого") {
+                return 302
+            }
+            if w.eq("кому") {
+                return 302
+            }
+            if w.eq("десь") {
+                return 302
+            }
+            if w.eq("ледь") {
+                return 302
+            }
+            if w.eq("досі") {
+                return 302
+            }
+            if w.eq("дня") {
+                return 204
+            }
+            if w.eq("дню") {
+                return 205
+            }
+            if w.eq("дні") {
+                return 207
+            }
+        }
+        else if byte == 209 {
+            if w.eq("фортепіанні") {
+                return 257
+            }
+            if w.eq("результати") {
+                return 108
+            }
+            if w.eq("чемпіонати") {
+                return 123
+            }
+            if w.eq("республіці") {
+                return 266
+            }
+            if w.eq("євангеліє") {
+                return 215
+            }
+            if w.eq("тернопіль") {
+                return 221
+            }
+            if w.eq("синдрому") {
+                return 88
+            }
+            if w.eq("єрусалим") {
+                return 104
+            }
+            if w.eq("чернігів") {
+                return 219
+            }
+            if w.eq("священні") {
+                return 231
+            }
+            if w.eq("футболці") {
+                return 273
+            }
+            if w.eq("розробці") {
+                return 278
+            }
+            if w.eq("сторінці") {
+                return 287
+            }
+            if w.eq("сьогодні") {
+                return 302
+            }
+            if w.eq("совість") {
+                return 5
+            }
+            if w.eq("совісті") {
+                return 6
+            }
+            if w.eq("совістю") {
+                return 7
+            }
+            if w.eq("толстой") {
+                return 27
+            }
+            if w.eq("сигнали") {
+                return 42
+            }
+            if w.eq("синдром") {
+                return 87
+            }
+            if w.eq("солдати") {
+                return 114
+            }
+            if w.eq("формати") {
+                return 141
+            }
+            if w.eq("травень") {
+                return 172
+            }
+            if w.eq("червень") {
+                return 173
+            }
+            if w.eq("серпень") {
+                return 175
+            }
+            if w.eq("ступінь") {
+                return 181
+            }
+            if w.eq("щоденні") {
+                return 230
+            }
+            if w.eq("тайвань") {
+                return 236
+            }
+            if w.eq("юньнань") {
+                return 243
+            }
+            if w.eq("хайнань") {
+                return 244
+            }
+            if w.eq("техніці") {
+                return 290
+            }
+            if w.eq("стрічці") {
+                return 294
+            }
+            if w.eq("фабриці") {
+                return 299
+            }
+            if w.eq("справді") {
+                return 302
+            }
+            if w.eq("чимало") {
+                return 28
+            }
+            if w.eq("фінали") {
+                return 38
+            }
+            if w.eq("утекти") {
+                return 66
+            }
+            if w.eq("режими") {
+                return 95
+            }
+            if w.eq("страти") {
+                return 119
+            }
+            if w.eq("сплати") {
+                return 131
+            }
+            if w.eq("іспити") {
+                return 134
+            }
+            if w.eq("цитати") {
+                return 135
+            }
+            if w.eq("статей") {
+                return 143
+            }
+            if w.eq("сідней") {
+                return 156
+            }
+            if w.eq("іриней") {
+                return 160
+            }
+            if w.eq("ювілей") {
+                return 161
+            }
+            if w.eq("січень") {
+                return 169
+            }
+            if w.eq("рівень") {
+                return 179
+            }
+            if w.eq("харків") {
+                return 218
+            }
+            if w.eq("рязань") {
+                return 242
+            }
+            if w.eq("трійці") {
+                return 286
+            }
+            if w.eq("інакше") {
+                return 302
+            }
+            if w.eq("інколи") {
+                return 302
+            }
+            if w.eq("шолом") {
+                return 91
+            }
+            if w.eq("режим") {
+                return 94
+            }
+            if w.eq("іслам") {
+                return 98
+            }
+            if w.eq("штати") {
+                return 115
+            }
+            if w.eq("світи") {
+                return 130
+            }
+            if w.eq("сімей") {
+                return 144
+            }
+            if w.eq("хокей") {
+                return 147
+            }
+            if w.eq("єврей") {
+                return 148
+            }
+            if w.eq("ієрей") {
+                return 149
+            }
+            if w.eq("тадей") {
+                return 151
+            }
+            if w.eq("учень") {
+                return 180
+            }
+            if w.eq("річці") {
+                return 263
+            }
+            if w.eq("смузі") {
+                return 267
+            }
+            if w.eq("точці") {
+                return 280
+            }
+            if w.eq("увазі") {
+                return 283
+            }
+            if w.eq("черзі") {
+                return 297
+            }
+            if w.eq("разом") {
+                return 302
+            }
+            if w.eq("увесь") {
+                return 302
+            }
+            if w.eq("треба") {
+                return 302
+            }
+            if w.eq("щойно") {
+                return 302
+            }
+            if w.eq("іноді") {
+                return 302
+            }
+            if w.eq("справ") {
+                return 302
+            }
+            if w.eq("сибір") {
+                return 302
+            }
+            if w.eq("році") {
+                return 9
+            }
+            if w.eq("руці") {
+                return 295
+            }
+            if w.eq("ризі") {
+                return 301
+            }
+            if w.eq("саме") {
+                return 302
+            }
+            if w.eq("тому") {
+                return 302
+            }
+            if w.eq("тоді") {
+                return 302
+            }
+            if w.eq("себе") {
+                return 302
+            }
+            if w.eq("тебе") {
+                return 302
+            }
+            if w.eq("туди") {
+                return 302
+            }
+            if w.eq("чому") {
+                return 302
+            }
+            if w.eq("рік") {
+                return 8
+            }
+        }
+    }
+    0
+}
+
+priv fn among_16(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("бір") {
+                return 2
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ріст") {
+                return 3
+            }
+            if w.eq_b("кіт") {
+                return 14
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ніч") {
+                return 4
+            }
+            if w.eq_b("піч") {
+                return 7
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("гість") {
+                return 10
+            }
+            if w.eq_b("сіль") {
+                return 8
+            }
+            if w.eq_b("кінь") {
+                return 9
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("ріг") {
+                return 15
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("плід") {
+                return 11
+            }
+            if w.eq_b("хід") {
+                return 1
+            }
+            if w.eq_b("рід") {
+                return 12
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("бік") {
+                return 13
+            }
+            if w.eq_b("сік") {
+                return 16
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("стіл") {
+                return 6
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("дім") {
+                return 5
+            }
+        }
+    }
+    0
+}
+
+priv fn among_17(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 140 {
+            if w.eq_b("тись") {
+                return 1
+            }
+            if w.eq_b("лась") {
+                return 1
+            }
+            if w.eq_b("всь") {
+                return 1
+            }
+            if w.eq_b("сь") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("тися") {
+                return 1
+            }
+            if w.eq_b("вся") {
+                return 1
+            }
+            if w.eq_b("ся") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_mark_regions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        v.i_pV = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p2 = w.l.to_i64()
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = (loop {
+            let m2 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m2
+            if !w.next() { break false }
+        }
+            && {
+            v.i_pV = w.c.to_i64()
+            true
+        }
+            && loop {
+            let m3 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m3
+            if !w.next() { break false }
+        }
+            && loop {
+            let m4 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m4
+            if !w.next() { break false }
+        }
+            && loop {
+            let m5 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m5
+            if !w.next() { break false }
+        }
+            && {
+            v.i_p2 = w.c.to_i64()
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        let m6 = w.c
+        let m7 = (w.hop(3)
+            && {
+            let m8 = w.c
+            let _ = ((v.i_pV < w.c.to_i64())
+                && {
+                v.i_pV = w.c.to_i64()
+                true
+            })
+            w.c = m8
+            true
+        })
+        if m7 { w.c = m6 }
+        m7
+    })
+}
+
+priv fn r_R2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p2 <= w.c.to_i64())
+}
+
+priv fn r_perfective_gerund(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a0 = among_0(mut w, mut v)
+        a0 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a0 {
+        1 => ({
+            let m1 = w.l - w.c
+            w.eq_b("а")
+                || {
+                w.c = w.l - m1
+                w.eq_b("я")
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => {
+            w.replace_slice("")
+            true
+        },
+        3 => ({
+            v.b_found_verb = true
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        4 => ({
+            v.b_found_verb = true
+            true
+        }
+            && {
+            w.replace_slice("ув")
+            true
+        }),
+        5 => ({
+            v.b_found_verb = true
+            true
+        }
+            && {
+            w.replace_slice("юв")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_reflexive_full(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a1 = among_1(mut w, mut v)
+        a1 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a1 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        2 => {
+            w.replace_slice("ув")
+            true
+        },
+        3 => {
+            w.replace_slice("юв")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_reflexive(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a2 = among_2(mut w, mut v)
+        a2 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a2 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_adjective(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a3: u64 = 0
+    let a4: u64 = 0
+    {
+        let m1 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a3 = among_3(mut w, mut v)
+            a3 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a3 {
+            1 => (r_R2(mut w, mut v)
+                && {
+                v.b_found_ia = true
+                true
+            }
+                && {
+                w.replace_slice("")
+                true
+            }),
+            2 => (r_R2(mut w, mut v)
+                && {
+                v.b_found_ia = true
+                true
+            }
+                && {
+                w.replace_slice("")
+                true
+            }),
+            _ => false,
+        })
+            || {
+            w.c = w.l - m1
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a4 = among_4(mut w, mut v)
+                a4 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a4 {
+                1 => {
+                    w.replace_slice("")
+                    true
+                },
+                2 => ({
+                    let m2 = w.l - w.c
+                    w.eq_b("ж")
+                        || {
+                        w.c = w.l - m2
+                        w.eq_b("ч")
+                    }
+                        || {
+                        w.c = w.l - m2
+                        w.eq_b("ш")
+                    }
+                        || {
+                        w.c = w.l - m2
+                        w.eq_b("щ")
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                _ => false,
+            })
+        }
+    }
+}
+
+priv fn r_verb(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a5: u64 = 0
+    {
+        let m1 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("остей")
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            let m2 = w.l - w.c
+            if (w.c <= w.lb) {
+                false
+            } else {
+                w.c = w.l - m2
+                true
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        })
+            || {
+            w.c = w.l - m1
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a5 = among_5(mut w, mut v)
+                a5 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a5 {
+                1 => ({
+                    v.b_found_ia = true
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                2 => ({
+                    v.b_found_ia = true
+                    true
+                }
+                    && {
+                    let m3 = w.l - w.c
+                    ({
+                        let m4 = w.l - w.c
+                        (w.c <= w.lb)
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("т")
+                        }
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("ч")
+                        }
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("ш")
+                        }
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("щ")
+                        }
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("м")
+                        }
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("н")
+                        }
+                            || {
+                            w.c = w.l - m4
+                            w.eq_b("л")
+                        }
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    })
+                        || {
+                        w.c = w.l - m3
+                        {
+                            w.replace_slice("е")
+                            true
+                        }
+                    }
+                }),
+                3 => {
+                    w.replace_slice("")
+                    true
+                },
+                4 => ({
+                    let m5 = w.l - w.c
+                    if w.in_group_b(g_v) {
+                        false
+                    } else {
+                        w.c = w.l - m5
+                        true
+                    }
+                }
+                    && {
+                    v.b_found_ia = true
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                5 => ({
+                    let m6 = w.l - w.c
+                    if {
+                        let m7 = w.l - w.c
+                        w.eq_b("с")
+                            || {
+                            w.c = w.l - m7
+                            w.eq_b("ц")
+                        }
+                            || {
+                            w.c = w.l - m7
+                            w.eq_b("'")
+                        }
+                    } {
+                        false
+                    } else {
+                        w.c = w.l - m6
+                        true
+                    }
+                }
+                    && {
+                    v.b_found_ia = true
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                6 => {
+                    w.replace_slice("ув")
+                    true
+                },
+                7 => {
+                    w.replace_slice("юв")
+                    true
+                },
+                8 => ({
+                    let m8 = w.l - w.c
+                    if w.eq_b("о") {
+                        false
+                    } else {
+                        w.c = w.l - m8
+                        true
+                    }
+                }
+                    && {
+                    let m9 = w.l - w.c
+                    (w.c <= w.lb)
+                        || {
+                        w.c = w.l - m9
+                        w.in_group_b(g_v)
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                9 => ({
+                    let m10 = w.l - w.c
+                    if {
+                        let m11 = w.l - w.c
+                        w.eq_b("ств")
+                            || {
+                            w.c = w.l - m11
+                            w.eq_b("цтв")
+                        }
+                    } {
+                        false
+                    } else {
+                        w.c = w.l - m10
+                        true
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                10 => ({
+                    let m12 = w.l - w.c
+                    if v.b_found_la_noun {
+                        false
+                    } else {
+                        w.c = w.l - m12
+                        true
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                11 => ({
+                    let m13 = w.l - w.c
+                    if w.eq_b("іст") {
+                        false
+                    } else {
+                        w.c = w.l - m13
+                        true
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                12 => ({
+                    let m14 = w.l - w.c
+                    if v.b_found_ty_noun {
+                        false
+                    } else {
+                        w.c = w.l - m14
+                        true
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                _ => false,
+            })
+        }
+    }
+}
+
+priv fn r_noun(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a6: u64 = 0
+    let a7: u64 = 0
+    {
+        let m1 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a6 = among_6(mut w, mut v)
+            a6 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a6 {
+            1 => ({
+                let m2 = w.l - w.c
+                if (w.c <= w.lb) {
+                    false
+                } else {
+                    w.c = w.l - m2
+                    true
+                }
+            }
+                && {
+                w.replace_slice("")
+                true
+            }),
+            _ => false,
+        })
+            || {
+            w.c = w.l - m1
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a7 = among_7(mut w, mut v)
+                a7 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a7 {
+                1 => {
+                    w.replace_slice("ість")
+                    true
+                },
+                2 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                3 => {
+                    w.replace_slice("")
+                    true
+                },
+                4 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                5 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                6 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                7 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                8 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                9 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                10 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                11 => {
+                    w.replace_slice("ц")
+                    true
+                },
+                12 => {
+                    w.replace_slice("")
+                    true
+                },
+                _ => false,
+            })
+        }
+    }
+}
+
+priv fn r_professional(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a8: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a8 = among_8(mut w, mut v)
+        a8 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a8 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        2 => (w.eq_b("к")
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_diminutive(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a9: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a9 = among_9(mut w, mut v)
+        a9 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a9 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        2 => {
+            w.replace_slice("к")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_diminutive_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a10: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a10 = among_10(mut w, mut v)
+        a10 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a10 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_verbal_noun(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a11: u64 = 0
+    let a12: u64 = 0
+    {
+        let m1 = w.l - w.c
+        ({
+            let m2 = w.l - w.c
+            if !(w.to_mark_b(v.i_p2)) {
+                false
+            } else {
+                let m4 = w.lb
+                w.lb = w.c
+                w.c = w.l - m2
+                let m3 = ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    a11 = among_11(mut w, mut v)
+                    a11 != 0
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                })
+                w.lb = m4
+                m3
+            }
+        }
+            && match a11 {
+            1 => ({
+                v.b_found_ia = true
+                true
+            }
+                && {
+                v.b_found_verb = true
+                true
+            }
+                && {
+                w.replace_slice("")
+                true
+            }),
+            _ => false,
+        })
+            || {
+            w.c = w.l - m1
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a12 = among_12(mut w, mut v)
+                a12 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a12 {
+                1 => ({
+                    v.b_found_ia = true
+                    true
+                }
+                    && {
+                    v.b_found_verb = true
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                _ => false,
+            })
+        }
+    }
+}
+
+priv fn r_derivational(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a13: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        if !(w.to_mark_b(v.i_p2)) {
+            false
+        } else {
+            let m3 = w.lb
+            w.lb = w.c
+            w.c = w.l - m1
+            let m2 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a13 = among_13(mut w, mut v)
+                a13 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            })
+            w.lb = m3
+            m2
+        }
+    }
+        && match a13 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        2 => {
+            let m4 = w.l - w.c
+            (w.eq_b("в")
+                && {
+                w.replace_slice("")
+                true
+            })
+                || {
+                w.c = w.l - m4
+                {
+                    w.replace_slice("ел")
+                    true
+                }
+            }
+        },
+        3 => {
+            let m5 = w.l - w.c
+            ({
+                let m6 = w.l - w.c
+                w.eq_b("ув")
+                    || {
+                    w.c = w.l - m6
+                    w.eq_b("юв")
+                }
+            }
+                && {
+                w.replace_slice("")
+                true
+            })
+                || {
+                w.c = w.l - m5
+                {
+                    w.replace_slice("ал")
+                    true
+                }
+            }
+        },
+        4 => ({
+            let m7 = w.l - w.c
+            w.eq_b("ув")
+                || {
+                w.c = w.l - m7
+                w.eq_b("юв")
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_comparative(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        w.ket = w.c
+        true
+    }
+        && w.eq_b("іш")
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    })
+}
+
+priv fn r_tidy_up(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a14: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a14 = among_14(mut w, mut v)
+        a14 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a14 {
+        1 => ({
+            let m1 = w.l - w.c
+            if v.b_found_verb {
+                false
+            } else {
+                w.c = w.l - m1
+                true
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("н")
+            && {
+            w.bra = w.c
+            true
+        }
+            && w.eq_b("н")
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => ({
+            let m2 = w.l - w.c
+            w.eq_b("б")
+                || {
+                w.c = w.l - m2
+                w.eq_b("п")
+            }
+                || {
+                w.c = w.l - m2
+                w.eq_b("в")
+            }
+                || {
+                w.c = w.l - m2
+                w.eq_b("м")
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => (w.eq_b("н")
+            && {
+            w.replace_slice("")
+            true
+        }),
+        4 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a15: u64 = 0
+    let a16: u64 = 0
+    let a17: u64 = 0
+    ({
+        let m1 = w.c
+        let _ = ({
+            w.bra = w.c
+            true
+        }
+            && w.eq("най")
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            let m2 = w.c
+            if (w.c >= w.l) {
+                false
+            } else {
+                w.c = m2
+                true
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        let m3 = w.c
+        ({
+            let m4 = w.c
+            let m5 = (w.eq("окремо")
+                && (w.c >= w.l))
+            if m5 { w.c = m4 }
+            m5
+        }
+            && {
+            let m6 = w.lb
+            w.lb = w.c
+            w.c = w.l
+            let m7 = ({
+                w.ket = w.c
+                true
+            }
+                && w.eq_b("о")
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                w.replace_slice("")
+                true
+            })
+            w.c = w.lb
+            w.lb = m6
+            m7
+        })
+            || {
+            w.c = m3
+            ({
+                w.bra = w.c
+                true
+            }
+                && {
+                a15 = among_15(mut w, mut v)
+                a15 != 0
+            }
+                && {
+                w.ket = w.c
+                true
+            }
+                && (w.c >= w.l)
+                && match a15 {
+                1 => {
+                    w.replace_slice("вартост")
+                    true
+                },
+                2 => {
+                    w.replace_slice("вартост")
+                    true
+                },
+                3 => {
+                    w.replace_slice("вартост")
+                    true
+                },
+                4 => {
+                    w.replace_slice("вартост")
+                    true
+                },
+                5 => {
+                    w.replace_slice("совіст")
+                    true
+                },
+                6 => {
+                    w.replace_slice("совіст")
+                    true
+                },
+                7 => {
+                    w.replace_slice("совіст")
+                    true
+                },
+                8 => {
+                    w.replace_slice("рок")
+                    true
+                },
+                9 => {
+                    w.replace_slice("рок")
+                    true
+                },
+                10 => {
+                    w.replace_slice("києв")
+                    true
+                },
+                11 => {
+                    w.replace_slice("особ")
+                    true
+                },
+                12 => {
+                    w.replace_slice("люд")
+                    true
+                },
+                13 => {
+                    w.replace_slice("могил")
+                    true
+                },
+                14 => {
+                    w.replace_slice("могил")
+                    true
+                },
+                15 => {
+                    w.replace_slice("могил")
+                    true
+                },
+                16 => {
+                    w.replace_slice("могил")
+                    true
+                },
+                17 => {
+                    w.replace_slice("могил")
+                    true
+                },
+                18 => {
+                    w.replace_slice("кирил")
+                    true
+                },
+                19 => {
+                    w.replace_slice("кирил")
+                    true
+                },
+                20 => {
+                    w.replace_slice("кирил")
+                    true
+                },
+                21 => {
+                    w.replace_slice("кирил")
+                    true
+                },
+                22 => {
+                    w.replace_slice("данил")
+                    true
+                },
+                23 => {
+                    w.replace_slice("данил")
+                    true
+                },
+                24 => {
+                    w.replace_slice("данил")
+                    true
+                },
+                25 => {
+                    w.replace_slice("данил")
+                    true
+                },
+                26 => {
+                    w.replace_slice("данил")
+                    true
+                },
+                27 => {
+                    w.replace_slice("толст")
+                    true
+                },
+                28 => {
+                    w.replace_slice("чимало")
+                    true
+                },
+                29 => {
+                    w.replace_slice("замал")
+                    true
+                },
+                30 => {
+                    w.replace_slice("немал")
+                    true
+                },
+                31 => {
+                    w.replace_slice("невдал")
+                    true
+                },
+                32 => {
+                    w.replace_slice("досконал")
+                    true
+                },
+                33 => {
+                    w.replace_slice("генерал")
+                    true
+                },
+                34 => {
+                    w.replace_slice("генерал")
+                    true
+                },
+                35 => {
+                    w.replace_slice("адмірал")
+                    true
+                },
+                36 => {
+                    w.replace_slice("маршал")
+                    true
+                },
+                37 => {
+                    w.replace_slice("кардинал")
+                    true
+                },
+                38 => {
+                    w.replace_slice("фінал")
+                    true
+                },
+                39 => {
+                    w.replace_slice("півфінал")
+                    true
+                },
+                40 => {
+                    w.replace_slice("канал")
+                    true
+                },
+                41 => {
+                    w.replace_slice("журнал")
+                    true
+                },
+                42 => {
+                    w.replace_slice("сигнал")
+                    true
+                },
+                43 => {
+                    w.replace_slice("мінерал")
+                    true
+                },
+                44 => {
+                    w.replace_slice("кристал")
+                    true
+                },
+                45 => {
+                    w.replace_slice("метал")
+                    true
+                },
+                46 => {
+                    w.replace_slice("квартал")
+                    true
+                },
+                47 => {
+                    w.replace_slice("верств")
+                    true
+                },
+                48 => {
+                    w.replace_slice("верств")
+                    true
+                },
+                49 => {
+                    w.replace_slice("верств")
+                    true
+                },
+                50 => {
+                    w.replace_slice("верств")
+                    true
+                },
+                51 => {
+                    w.replace_slice("верств")
+                    true
+                },
+                52 => {
+                    w.replace_slice("верств")
+                    true
+                },
+                53 => {
+                    w.replace_slice("мельник")
+                    true
+                },
+                54 => {
+                    w.replace_slice("мельник")
+                    true
+                },
+                55 => {
+                    w.replace_slice("мельник")
+                    true
+                },
+                56 => {
+                    w.replace_slice("мельник")
+                    true
+                },
+                57 => {
+                    w.replace_slice("мельник")
+                    true
+                },
+                58 => {
+                    w.replace_slice("мельник")
+                    true
+                },
+                59 => {
+                    w.replace_slice("кристал")
+                    true
+                },
+                60 => {
+                    w.replace_slice("матері")
+                    true
+                },
+                61 => {
+                    w.replace_slice("матері")
+                    true
+                },
+                62 => {
+                    w.replace_slice("матері")
+                    true
+                },
+                63 => {
+                    w.replace_slice("матері")
+                    true
+                },
+                64 => {
+                    w.replace_slice("досить")
+                    true
+                },
+                65 => {
+                    w.replace_slice("втек")
+                    true
+                },
+                66 => {
+                    w.replace_slice("утек")
+                    true
+                },
+                67 => {
+                    w.replace_slice("помер")
+                    true
+                },
+                68 => {
+                    w.replace_slice("помер")
+                    true
+                },
+                69 => {
+                    w.replace_slice("помер")
+                    true
+                },
+                70 => {
+                    w.replace_slice("помер")
+                    true
+                },
+                71 => {
+                    w.replace_slice("вимер")
+                    true
+                },
+                72 => {
+                    w.replace_slice("вимер")
+                    true
+                },
+                73 => {
+                    w.replace_slice("вдер")
+                    true
+                },
+                74 => {
+                    w.replace_slice("новел")
+                    true
+                },
+                75 => {
+                    w.replace_slice("новел")
+                    true
+                },
+                76 => {
+                    w.replace_slice("альбом")
+                    true
+                },
+                77 => {
+                    w.replace_slice("альбом")
+                    true
+                },
+                78 => {
+                    w.replace_slice("мініальбом")
+                    true
+                },
+                79 => {
+                    w.replace_slice("мініальбом")
+                    true
+                },
+                80 => {
+                    w.replace_slice("геном")
+                    true
+                },
+                81 => {
+                    w.replace_slice("геном")
+                    true
+                },
+                82 => {
+                    w.replace_slice("диплом")
+                    true
+                },
+                83 => {
+                    w.replace_slice("прийом")
+                    true
+                },
+                84 => {
+                    w.replace_slice("прийом")
+                    true
+                },
+                85 => {
+                    w.replace_slice("підйом")
+                    true
+                },
+                86 => {
+                    w.replace_slice("підйом")
+                    true
+                },
+                87 => {
+                    w.replace_slice("синдром")
+                    true
+                },
+                88 => {
+                    w.replace_slice("синдром")
+                    true
+                },
+                89 => {
+                    w.replace_slice("аеродром")
+                    true
+                },
+                90 => {
+                    w.replace_slice("аеродром")
+                    true
+                },
+                91 => {
+                    w.replace_slice("шолом")
+                    true
+                },
+                92 => {
+                    w.replace_slice("астроном")
+                    true
+                },
+                93 => {
+                    w.replace_slice("агроном")
+                    true
+                },
+                94 => {
+                    w.replace_slice("режим")
+                    true
+                },
+                95 => {
+                    w.replace_slice("режим")
+                    true
+                },
+                96 => {
+                    w.replace_slice("напрям")
+                    true
+                },
+                97 => {
+                    w.replace_slice("напрям")
+                    true
+                },
+                98 => {
+                    w.replace_slice("іслам")
+                    true
+                },
+                99 => {
+                    w.replace_slice("мадам")
+                    true
+                },
+                100 => {
+                    w.replace_slice("вільям")
+                    true
+                },
+                101 => {
+                    w.replace_slice("максим")
+                    true
+                },
+                102 => {
+                    w.replace_slice("вадим")
+                    true
+                },
+                103 => {
+                    w.replace_slice("артем")
+                    true
+                },
+                104 => {
+                    w.replace_slice("єрусалим")
+                    true
+                },
+                105 => {
+                    w.replace_slice("в'єтнам")
+                    true
+                },
+                106 => {
+                    w.replace_slice("амстердам")
+                    true
+                },
+                107 => {
+                    w.replace_slice("освіт")
+                    true
+                },
+                108 => {
+                    w.replace_slice("результат")
+                    true
+                },
+                109 => {
+                    w.replace_slice("втрат")
+                    true
+                },
+                110 => {
+                    w.replace_slice("палат")
+                    true
+                },
+                111 => {
+                    w.replace_slice("гармат")
+                    true
+                },
+                112 => {
+                    w.replace_slice("депутат")
+                    true
+                },
+                113 => {
+                    w.replace_slice("витрат")
+                    true
+                },
+                114 => {
+                    w.replace_slice("солдат")
+                    true
+                },
+                115 => {
+                    w.replace_slice("штат")
+                    true
+                },
+                116 => {
+                    w.replace_slice("орбіт")
+                    true
+                },
+                117 => {
+                    w.replace_slice("кімнат")
+                    true
+                },
+                118 => {
+                    w.replace_slice("просвіт")
+                    true
+                },
+                119 => {
+                    w.replace_slice("страт")
+                    true
+                },
+                120 => {
+                    w.replace_slice("координат")
+                    true
+                },
+                121 => {
+                    w.replace_slice("лауреат")
+                    true
+                },
+                122 => {
+                    w.replace_slice("кандидат")
+                    true
+                },
+                123 => {
+                    w.replace_slice("чемпіонат")
+                    true
+                },
+                124 => {
+                    w.replace_slice("плит")
+                    true
+                },
+                125 => {
+                    w.replace_slice("апарат")
+                    true
+                },
+                126 => {
+                    w.replace_slice("препарат")
+                    true
+                },
+                127 => {
+                    w.replace_slice("еліт")
+                    true
+                },
+                128 => {
+                    w.replace_slice("звіт")
+                    true
+                },
+                129 => {
+                    w.replace_slice("оплат")
+                    true
+                },
+                130 => {
+                    w.replace_slice("світ")
+                    true
+                },
+                131 => {
+                    w.replace_slice("сплат")
+                    true
+                },
+                132 => {
+                    w.replace_slice("виплат")
+                    true
+                },
+                133 => {
+                    w.replace_slice("експонат")
+                    true
+                },
+                134 => {
+                    w.replace_slice("іспит")
+                    true
+                },
+                135 => {
+                    w.replace_slice("цитат")
+                    true
+                },
+                136 => {
+                    w.replace_slice("маргарит")
+                    true
+                },
+                137 => {
+                    w.replace_slice("гранат")
+                    true
+                },
+                138 => {
+                    w.replace_slice("повіт")
+                    true
+                },
+                139 => {
+                    w.replace_slice("запит")
+                    true
+                },
+                140 => {
+                    w.replace_slice("демократ")
+                    true
+                },
+                141 => {
+                    w.replace_slice("формат")
+                    true
+                },
+                142 => {
+                    w.replace_slice("агрегат")
+                    true
+                },
+                143 => {
+                    w.replace_slice("статт")
+                    true
+                },
+                144 => {
+                    w.replace_slice("сім'")
+                    true
+                },
+                145 => {
+                    w.replace_slice("музе")
+                    true
+                },
+                146 => {
+                    w.replace_slice("ліце")
+                    true
+                },
+                147 => {
+                    w.replace_slice("хоке")
+                    true
+                },
+                148 => {
+                    w.replace_slice("євре")
+                    true
+                },
+                149 => {
+                    w.replace_slice("ієре")
+                    true
+                },
+                150 => {
+                    w.replace_slice("орфе")
+                    true
+                },
+                151 => {
+                    w.replace_slice("таде")
+                    true
+                },
+                152 => {
+                    w.replace_slice("маце")
+                    true
+                },
+                153 => {
+                    w.replace_slice("промете")
+                    true
+                },
+                154 => {
+                    w.replace_slice("мате")
+                    true
+                },
+                155 => {
+                    w.replace_slice("птолеме")
+                    true
+                },
+                156 => {
+                    w.replace_slice("сідне")
+                    true
+                },
+                157 => {
+                    w.replace_slice("дісне")
+                    true
+                },
+                158 => {
+                    w.replace_slice("бруне")
+                    true
+                },
+                159 => {
+                    w.replace_slice("ене")
+                    true
+                },
+                160 => {
+                    w.replace_slice("ірине")
+                    true
+                },
+                161 => {
+                    w.replace_slice("ювіле")
+                    true
+                },
+                162 => {
+                    w.replace_slice("привіле")
+                    true
+                },
+                163 => {
+                    w.replace_slice("кле")
+                    true
+                },
+                164 => {
+                    w.replace_slice("мавзоле")
+                    true
+                },
+                165 => {
+                    w.replace_slice("диспле")
+                    true
+                },
+                166 => {
+                    w.replace_slice("галіле")
+                    true
+                },
+                167 => {
+                    w.replace_slice("десят")
+                    true
+                },
+                168 => {
+                    w.replace_slice("десят")
+                    true
+                },
+                169 => {
+                    w.replace_slice("січн")
+                    true
+                },
+                170 => {
+                    w.replace_slice("березн")
+                    true
+                },
+                171 => {
+                    w.replace_slice("квітн")
+                    true
+                },
+                172 => {
+                    w.replace_slice("травн")
+                    true
+                },
+                173 => {
+                    w.replace_slice("червн")
+                    true
+                },
+                174 => {
+                    w.replace_slice("липн")
+                    true
+                },
+                175 => {
+                    w.replace_slice("серпн")
+                    true
+                },
+                176 => {
+                    w.replace_slice("вересн")
+                    true
+                },
+                177 => {
+                    w.replace_slice("жовтн")
+                    true
+                },
+                178 => {
+                    w.replace_slice("грудн")
+                    true
+                },
+                179 => {
+                    w.replace_slice("рівн")
+                    true
+                },
+                180 => {
+                    w.replace_slice("учн")
+                    true
+                },
+                181 => {
+                    w.replace_slice("ступен")
+                    true
+                },
+                182 => {
+                    w.replace_slice("промен")
+                    true
+                },
+                183 => {
+                    w.replace_slice("камен")
+                    true
+                },
+                184 => {
+                    w.replace_slice("корен")
+                    true
+                },
+                185 => {
+                    w.replace_slice("п'ят")
+                    true
+                },
+                186 => {
+                    w.replace_slice("дев'ят")
+                    true
+                },
+                187 => {
+                    w.replace_slice("пророк")
+                    true
+                },
+                188 => {
+                    w.replace_slice("пророк")
+                    true
+                },
+                189 => {
+                    w.replace_slice("пророк")
+                    true
+                },
+                190 => {
+                    w.replace_slice("пророк")
+                    true
+                },
+                191 => {
+                    w.replace_slice("пророк")
+                    true
+                },
+                192 => {
+                    w.replace_slice("пророк")
+                    true
+                },
+                193 => {
+                    w.replace_slice("люд")
+                    true
+                },
+                194 => {
+                    w.replace_slice("люд")
+                    true
+                },
+                195 => {
+                    w.replace_slice("люд")
+                    true
+                },
+                196 => {
+                    w.replace_slice("люд")
+                    true
+                },
+                197 => {
+                    w.replace_slice("люд")
+                    true
+                },
+                198 => {
+                    w.replace_slice("діт")
+                    true
+                },
+                199 => {
+                    w.replace_slice("діт")
+                    true
+                },
+                200 => {
+                    w.replace_slice("діт")
+                    true
+                },
+                201 => {
+                    w.replace_slice("діт")
+                    true
+                },
+                202 => {
+                    w.replace_slice("діт")
+                    true
+                },
+                203 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                204 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                205 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                206 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                207 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                208 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                209 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                210 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                211 => {
+                    w.replace_slice("дн")
+                    true
+                },
+                212 => {
+                    w.replace_slice("земл")
+                    true
+                },
+                213 => {
+                    w.replace_slice("будів")
+                    true
+                },
+                214 => {
+                    w.replace_slice("голов")
+                    true
+                },
+                215 => {
+                    w.replace_slice("євангел")
+                    true
+                },
+                216 => {
+                    w.replace_slice("осен")
+                    true
+                },
+                217 => {
+                    w.replace_slice("львов")
+                    true
+                },
+                218 => {
+                    w.replace_slice("харков")
+                    true
+                },
+                219 => {
+                    w.replace_slice("черніг")
+                    true
+                },
+                220 => {
+                    w.replace_slice("миколаєв")
+                    true
+                },
+                221 => {
+                    w.replace_slice("тернопол")
+                    true
+                },
+                222 => {
+                    w.replace_slice("бориспол")
+                    true
+                },
+                223 => {
+                    w.replace_slice("березан")
+                    true
+                },
+                224 => {
+                    w.replace_slice("астрахан")
+                    true
+                },
+                225 => {
+                    w.replace_slice("ботошан")
+                    true
+                },
+                226 => {
+                    w.replace_slice("остан")
+                    true
+                },
+                227 => {
+                    w.replace_slice("остан")
+                    true
+                },
+                228 => {
+                    w.replace_slice("остан")
+                    true
+                },
+                229 => {
+                    w.replace_slice("півден")
+                    true
+                },
+                230 => {
+                    w.replace_slice("щоден")
+                    true
+                },
+                231 => {
+                    w.replace_slice("священ")
+                    true
+                },
+                232 => {
+                    w.replace_slice("джован")
+                    true
+                },
+                233 => {
+                    w.replace_slice("лозан")
+                    true
+                },
+                234 => {
+                    w.replace_slice("відстан")
+                    true
+                },
+                235 => {
+                    w.replace_slice("відстан")
+                    true
+                },
+                236 => {
+                    w.replace_slice("тайван")
+                    true
+                },
+                237 => {
+                    w.replace_slice("гаван")
+                    true
+                },
+                238 => {
+                    w.replace_slice("бретан")
+                    true
+                },
+                239 => {
+                    w.replace_slice("кубан")
+                    true
+                },
+                240 => {
+                    w.replace_slice("пристан")
+                    true
+                },
+                241 => {
+                    w.replace_slice("познан")
+                    true
+                },
+                242 => {
+                    w.replace_slice("рязан")
+                    true
+                },
+                243 => {
+                    w.replace_slice("юньнан")
+                    true
+                },
+                244 => {
+                    w.replace_slice("хайнан")
+                    true
+                },
+                245 => {
+                    w.replace_slice("горбан")
+                    true
+                },
+                246 => {
+                    w.replace_slice("довган")
+                    true
+                },
+                247 => {
+                    w.replace_slice("мішен")
+                    true
+                },
+                248 => {
+                    w.replace_slice("мішен")
+                    true
+                },
+                249 => {
+                    w.replace_slice("домен")
+                    true
+                },
+                250 => {
+                    w.replace_slice("відан")
+                    true
+                },
+                251 => {
+                    w.replace_slice("відан")
+                    true
+                },
+                252 => {
+                    w.replace_slice("притаман")
+                    true
+                },
+                253 => {
+                    w.replace_slice("нечислен")
+                    true
+                },
+                254 => {
+                    w.replace_slice("дорогоцін")
+                    true
+                },
+                255 => {
+                    w.replace_slice("нескінчен")
+                    true
+                },
+                256 => {
+                    w.replace_slice("барабан")
+                    true
+                },
+                257 => {
+                    w.replace_slice("фортепіан")
+                    true
+                },
+                258 => {
+                    w.replace_slice("повноцін")
+                    true
+                },
+                259 => {
+                    w.replace_slice("вік")
+                    true
+                },
+                260 => {
+                    w.replace_slice("округ")
+                    true
+                },
+                261 => {
+                    w.replace_slice("ліг")
+                    true
+                },
+                262 => {
+                    w.replace_slice("америк")
+                    true
+                },
+                263 => {
+                    w.replace_slice("річк")
+                    true
+                },
+                264 => {
+                    w.replace_slice("книг")
+                    true
+                },
+                265 => {
+                    w.replace_slice("африк")
+                    true
+                },
+                266 => {
+                    w.replace_slice("республік")
+                    true
+                },
+                267 => {
+                    w.replace_slice("смуг")
+                    true
+                },
+                268 => {
+                    w.replace_slice("бібліотек")
+                    true
+                },
+                269 => {
+                    w.replace_slice("присяг")
+                    true
+                },
+                270 => {
+                    w.replace_slice("дорог")
+                    true
+                },
+                271 => {
+                    w.replace_slice("ділянк")
+                    true
+                },
+                272 => {
+                    w.replace_slice("практик")
+                    true
+                },
+                273 => {
+                    w.replace_slice("футболк")
+                    true
+                },
+                274 => {
+                    w.replace_slice("ваг")
+                    true
+                },
+                275 => {
+                    w.replace_slice("виставк")
+                    true
+                },
+                276 => {
+                    w.replace_slice("мексик")
+                    true
+                },
+                277 => {
+                    w.replace_slice("праг")
+                    true
+                },
+                278 => {
+                    w.replace_slice("розробк")
+                    true
+                },
+                279 => {
+                    w.replace_slice("заток")
+                    true
+                },
+                280 => {
+                    w.replace_slice("точк")
+                    true
+                },
+                281 => {
+                    w.replace_slice("політик")
+                    true
+                },
+                282 => {
+                    w.replace_slice("музик")
+                    true
+                },
+                283 => {
+                    w.replace_slice("уваг")
+                    true
+                },
+                284 => {
+                    w.replace_slice("підготовк")
+                    true
+                },
+                285 => {
+                    w.replace_slice("гонк")
+                    true
+                },
+                286 => {
+                    w.replace_slice("трійк")
+                    true
+                },
+                287 => {
+                    w.replace_slice("сторінк")
+                    true
+                },
+                288 => {
+                    w.replace_slice("наук")
+                    true
+                },
+                289 => {
+                    w.replace_slice("підтримк")
+                    true
+                },
+                290 => {
+                    w.replace_slice("технік")
+                    true
+                },
+                291 => {
+                    w.replace_slice("низк")
+                    true
+                },
+                292 => {
+                    w.replace_slice("кладк")
+                    true
+                },
+                293 => {
+                    w.replace_slice("економік")
+                    true
+                },
+                294 => {
+                    w.replace_slice("стрічк")
+                    true
+                },
+                295 => {
+                    w.replace_slice("рук")
+                    true
+                },
+                296 => {
+                    w.replace_slice("збірк")
+                    true
+                },
+                297 => {
+                    w.replace_slice("черг")
+                    true
+                },
+                298 => {
+                    w.replace_slice("критик")
+                    true
+                },
+                299 => {
+                    w.replace_slice("фабрик")
+                    true
+                },
+                300 => {
+                    w.replace_slice("обкладинк")
+                    true
+                },
+                301 => {
+                    w.replace_slice("риг")
+                    true
+                },
+                302 => true,
+                _ => false,
+            })
+        }
+            || {
+            w.c = m3
+            ({
+                let m8 = w.c
+                let _ = {
+                    let m9 = w.lb
+                    w.lb = w.c
+                    w.c = w.l
+                    let m10 = ({
+                        w.ket = w.c
+                        true
+                    }
+                        && {
+                        a16 = among_16(mut w, mut v)
+                        a16 != 0
+                    }
+                        && {
+                        w.bra = w.c
+                        true
+                    }
+                        && match a16 {
+                        1 => {
+                            w.replace_slice("ход")
+                            true
+                        },
+                        2 => {
+                            w.replace_slice("бор")
+                            true
+                        },
+                        3 => {
+                            w.replace_slice("рост")
+                            true
+                        },
+                        4 => {
+                            w.replace_slice("ноч")
+                            true
+                        },
+                        5 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("дом")
+                            true
+                        }),
+                        6 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("стол")
+                            true
+                        }),
+                        7 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("печ")
+                            true
+                        }),
+                        8 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("сол")
+                            true
+                        }),
+                        9 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("кон")
+                            true
+                        }),
+                        10 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("гост")
+                            true
+                        }),
+                        11 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("плод")
+                            true
+                        }),
+                        12 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("род")
+                            true
+                        }),
+                        13 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("бок")
+                            true
+                        }),
+                        14 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("кот")
+                            true
+                        }),
+                        15 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("рог")
+                            true
+                        }),
+                        16 => ((w.c <= w.lb)
+                            && {
+                            w.replace_slice("сок")
+                            true
+                        }),
+                        _ => false,
+                    })
+                    w.c = w.lb
+                    w.lb = m9
+                    m10
+                }
+                w.c = m8
+                true
+            }
+                && {
+                v.b_found_la_noun = false
+                true
+            }
+                && {
+                v.b_found_ty_noun = false
+                true
+            }
+                && {
+                let m11 = w.c
+                let _ = {
+                    let m12 = w.lb
+                    w.lb = w.c
+                    w.c = w.l
+                    let m13 = ({
+                        let m14 = w.l - w.c
+                        if !(({
+                            a17 = among_17(mut w, mut v)
+                            a17 != 0
+                        }
+                            && a17 != 0)) { w.c = w.l - m14 }
+                        true
+                    }
+                        && {
+                        let m15 = w.l - w.c
+                        ({
+                            let m16 = w.l - w.c
+                            w.eq_b("ла")
+                                || {
+                                w.c = w.l - m16
+                                w.eq_b("ли")
+                            }
+                                || {
+                                w.c = w.l - m16
+                                w.eq_b("ло")
+                            }
+                        }
+                            && {
+                            let m17 = w.l - w.c
+                            (w.eq_b("о")
+                                && {
+                                let m18 = w.l - w.c
+                                if w.eq_b("р") {
+                                    false
+                                } else {
+                                    w.c = w.l - m18
+                                    true
+                                }
+                            })
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("л")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                (w.eq_b("т")
+                                    && {
+                                    let m19 = w.l - w.c
+                                    if (w.eq_b("с")
+                                        && (w.c <= w.lb)) {
+                                        false
+                                    } else {
+                                        w.c = w.l - m19
+                                        true
+                                    }
+                                })
+                            }
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("д")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("в")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("й")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("б")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("п")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                w.eq_b("р")
+                            }
+                                || {
+                                w.c = w.l - m17
+                                (w.eq_b("е")
+                                    && {
+                                    let m20 = w.l - w.c
+                                    if w.eq_b("в") {
+                                        false
+                                    } else {
+                                        w.c = w.l - m20
+                                        true
+                                    }
+                                })
+                            }
+                        }
+                            && {
+                            v.b_found_la_noun = true
+                            true
+                        })
+                            || {
+                            w.c = w.l - m15
+                            (w.eq_b("ти")
+                                && {
+                                let m21 = w.l - w.c
+                                w.eq_b("н")
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("е")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("о")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("іс")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("ис")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("к")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("р")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("ш")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("ф")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("х")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("п")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("б")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("в")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("л")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("м")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("т")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("ь")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("ю")
+                                }
+                                    || {
+                                    w.c = w.l - m21
+                                    w.eq_b("є")
+                                }
+                            }
+                                && {
+                                v.b_found_ty_noun = true
+                                true
+                            })
+                        }
+                    })
+                    w.c = w.lb
+                    w.lb = m12
+                    m13
+                }
+                w.c = m11
+                true
+            }
+                && {
+                v.b_found_diminutive = false
+                true
+            }
+                && {
+                v.b_found_professional = false
+                true
+            }
+                && {
+                v.b_found_ia = false
+                true
+            }
+                && {
+                v.b_found_verb = false
+                true
+            }
+                && r_mark_regions(mut w, mut v)
+                && {
+                let m22 = w.lb
+                w.lb = w.c
+                w.c = w.l
+                let m23 = {
+                    let m24 = w.l - w.c
+                    if !(w.to_mark_b(v.i_pV)) {
+                        false
+                    } else {
+                        let m26 = w.lb
+                        w.lb = w.c
+                        w.c = w.l - m24
+                        let m25 = ({
+                            let m27 = w.l - w.c
+                            let _ = {
+                                let m28 = w.l - w.c
+                                r_perfective_gerund(mut w, mut v)
+                                    || {
+                                    w.c = w.l - m28
+                                    (r_reflexive_full(mut w, mut v)
+                                        && {
+                                        v.b_found_verb = true
+                                        true
+                                    })
+                                }
+                                    || {
+                                    w.c = w.l - m28
+                                    ({
+                                        let m29 = w.l - w.c
+                                        if !((r_reflexive(mut w, mut v)
+                                            && {
+                                            v.b_found_verb = true
+                                            true
+                                        })) { w.c = w.l - m29 }
+                                        true
+                                    }
+                                        && {
+                                        let m30 = w.l - w.c
+                                        r_verbal_noun(mut w, mut v)
+                                            || {
+                                            w.c = w.l - m30
+                                            ({
+                                                let m31 = w.l - w.c
+                                                let _ = {
+                                                    let m32 = w.l - w.c
+                                                    (r_professional(mut w, mut v)
+                                                        && {
+                                                        v.b_found_professional = true
+                                                        true
+                                                    })
+                                                        || {
+                                                        w.c = w.l - m32
+                                                        (r_diminutive(mut w, mut v)
+                                                            && {
+                                                            v.b_found_diminutive = true
+                                                            true
+                                                        })
+                                                    }
+                                                }
+                                                w.c = w.l - m31
+                                                true
+                                            }
+                                                && {
+                                                let m33 = w.l - w.c
+                                                if v.b_found_professional {
+                                                    false
+                                                } else {
+                                                    w.c = w.l - m33
+                                                    true
+                                                }
+                                            }
+                                                && {
+                                                let m34 = w.l - w.c
+                                                r_adjective(mut w, mut v)
+                                                    || {
+                                                    w.c = w.l - m34
+                                                    (r_verb(mut w, mut v)
+                                                        && {
+                                                        v.b_found_verb = true
+                                                        true
+                                                    })
+                                                }
+                                                    || {
+                                                    w.c = w.l - m34
+                                                    r_noun(mut w, mut v)
+                                                }
+                                            })
+                                        }
+                                    })
+                                }
+                            }
+                            w.c = w.l - m27
+                            true
+                        }
+                            && {
+                            let m35 = w.l - w.c
+                            if !((r_diminutive_stem(mut w, mut v)
+                                && {
+                                v.b_found_diminutive = true
+                                true
+                            })) { w.c = w.l - m35 }
+                            true
+                        }
+                            && {
+                            let m36 = w.l - w.c
+                            let _ = ({
+                                let m37 = w.l - w.c
+                                if v.b_found_diminutive {
+                                    false
+                                } else {
+                                    w.c = w.l - m37
+                                    true
+                                }
+                            }
+                                && {
+                                let m38 = w.l - w.c
+                                if v.b_found_professional {
+                                    false
+                                } else {
+                                    w.c = w.l - m38
+                                    true
+                                }
+                            }
+                                && {
+                                let m39 = w.l - w.c
+                                if v.b_found_ia {
+                                    false
+                                } else {
+                                    w.c = w.l - m39
+                                    true
+                                }
+                            }
+                                && r_professional(mut w, mut v))
+                            w.c = w.l - m36
+                            true
+                        }
+                            && {
+                            let m40 = w.l - w.c
+                            let _ = ({
+                                let m41 = w.l - w.c
+                                if v.b_found_verb {
+                                    false
+                                } else {
+                                    w.c = w.l - m41
+                                    true
+                                }
+                            }
+                                && r_comparative(mut w, mut v))
+                            w.c = w.l - m40
+                            true
+                        }
+                            && {
+                            let m42 = w.l - w.c
+                            let _ = r_derivational(mut w, mut v)
+                            w.c = w.l - m42
+                            true
+                        }
+                            && {
+                            let m43 = w.l - w.c
+                            let _ = r_tidy_up(mut w, mut v)
+                            w.c = w.l - m43
+                            true
+                        })
+                        w.lb = m26
+                        m25
+                    }
+                }
+                w.c = w.lb
+                w.lb = m22
+                m23
+            })
+        }
+    })
+}
+

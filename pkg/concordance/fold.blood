@@ -1,0 +1,214 @@
+namespace concordance
+
+/// Text as it is compared: without regard to case, with the accents of Latin and Cyrillic
+/// letters composed (macOS may keep `й` or `é` in two scalars), so canonically equal spellings are
+/// equal here. `ё` and `е` stay different.
+pub fn fold(text: str) -> str {
+    let out: str = ""
+    for_each_folded(text) { c, _, _ => std.text.push_scalar(mut out, c) }
+    out
+}
+
+/// A word of a text, and the bytes of the text it was read from: `start` up to `end`.
+pub struct Token {
+    pub word: str
+    pub start: u64
+    pub end: u64
+}
+
+/// The words of a text, folded, each with its place. A word is a run of letters and digits, with the
+/// marks that stand on them. In Chinese, Japanese, Thai, Lao, Khmer and Burmese, written without
+/// spaces, each letter is a word of its own.
+pub fn tokens(text: str) -> Vec<Token> {
+    let out: Vec<Token> = []
+    let word: str = ""
+    let start: u64 = 0
+    let end: u64 = 0
+    // Whether the word begun is a letter of a script written without spaces.
+    let alone = false
+    for_each_folded(text) { scalar, from, to =>
+        let c = std.text.Char(scalar)
+        if std.text.is_alphanumeric(c) || (!word.is_empty() && is_mark(c)) {
+            // A letter of a script written without spaces is a word alone, with its marks.
+            if !word.is_empty() && (alone || is_unspaced(c)) && !is_mark(c) {
+                out.push(Token { word: std.mem.replace(mut word, ""), start, end })
+            }
+            if word.is_empty() {
+                start = from
+                alone = is_unspaced(c)
+            }
+            std.text.push_char(mut word, c)
+            end = to
+        } else if !word.is_empty() {
+            out.push(Token { word: std.mem.replace(mut word, ""), start, end })
+        }
+    }
+    if !word.is_empty() { out.push(Token { word: move word, start, end }) }
+    out
+}
+
+/// Whether a word is a letter of a script written without spaces between words.
+fn is_unspaced(c: u32) -> bool {
+    if c < 0x0E00 { return false }
+    (c <= 0x0EFF)
+        || (c >= 0x1000 && c <= 0x109F)
+        || (c >= 0x1780 && c <= 0x17FF)
+        || (c >= 0x3040 && c <= 0x30FF)
+        || (c >= 0x31F0 && c <= 0x31FF)
+        || (c >= 0x3400 && c <= 0x4DBF)
+        || (c >= 0x4E00 && c <= 0x9FFF)
+        || (c >= 0xF900 && c <= 0xFAFF)
+        || (c >= 0xFF66 && c <= 0xFF9F)
+        || (c >= 0x20000 && c <= 0x3FFFF)
+}
+
+/// The first character of a word, or zero.
+fn first_scalar(word: str) -> u32 {
+    for c in word.chars() { return c }
+    0
+}
+
+/// The words of a text, folded: those of `tokens`.
+pub fn words(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for token in tokens(text) { out.push(token.word.clone()) }
+    out
+}
+
+/// Folds a text a letter at a time: calls `each` with every character of the folded text, and the
+/// bytes of `text` that the letter it comes from takes with its marks.
+priv fn for_each_folded(text: str, each: |u32, u64, u64| -> ()) {
+    // The letter not yet written, and the marks that stand on it.
+    let letter: Option<u32> = .None
+    let marks: Vec<u32> = []
+    let cluster: str = ""
+    let from: u64 = 0
+    let at: u64 = 0
+    for c in text.chars() {
+        let f: u32 = std.text.fold_char(c)
+        if order_of(f) != 0 {
+            marks.push(f)
+            at += bytes_of(c)
+            continue
+        }
+        if marks.is_empty() {
+            if letter is .Some(alone) { each(alone, from, at) }
+        } else {
+            push_cluster(mut cluster, letter, marks)
+            for x in cluster.chars() { each(x, from, at) }
+            cluster.clear()
+            marks.clear()
+        }
+        from = at
+        at += bytes_of(c)
+        letter = .Some(f)
+        // `İ` has no single lowercase letter: it is `i` and a dot, as when typed in two scalars.
+        if f == 'İ' {
+            letter = .Some('i')
+            marks.push(0x307)
+        }
+    }
+    if marks.is_empty() {
+        if letter is .Some(alone) { each(alone, from, at) }
+    } else {
+        push_cluster(mut cluster, letter, marks)
+        for x in cluster.chars() { each(x, from, at) }
+    }
+}
+
+/// Writes a letter with its marks: taken apart, the marks put in canonical order, and composed again.
+priv fn push_cluster(mut out: str, letter: Option<u32>, marks: Vec<u32>) {
+    if marks.is_empty() {
+        if letter is .Some(alone) { std.text.push_scalar(mut out, alone) }
+        return
+    }
+    let base: u32 = letter ?? 0
+    let peeled: Vec<u32> = []
+    while decomposed(base) is .Some(parts) {
+        base = parts.0
+        peeled.push(parts.1)
+    }
+    let all: Vec<u32> = []
+    for i in 0..peeled.len() { all.push(peeled[peeled.len() - 1 - i]) }
+    for m in marks { all.push(m) }
+    // By class; marks of one class keep their order.
+    for i in 1..all.len() {
+        let at = i
+        while at > 0 && order_of(all[at - 1]) > order_of(all[at]) {
+            let earlier = all[at - 1]
+            all[at - 1] = all[at]
+            all[at] = earlier
+            at -= 1
+        }
+    }
+    let left: Vec<u32> = []
+    for m in all {
+        // A mark left over keeps those of its class and above from reaching the letter.
+        let blocked = !left.is_empty() && order_of(left[left.len() - 1]) >= order_of(m)
+        if !blocked && composed(base, m) is .Some(one) {
+            base = one
+        } else {
+            left.push(m)
+        }
+    }
+    if letter.is_some() { std.text.push_scalar(mut out, base) }
+    for m in left { std.text.push_scalar(mut out, m) }
+}
+
+priv fn order_of(c: u32) -> u32 {
+    if c < 0x300 || c > 0x36F { return 0 }
+    for range in ORDERS {
+        if c >= range.0 && c <= range.1 { return range.2 }
+    }
+    0
+}
+
+/// A composed letter as a letter and a mark.
+priv fn decomposed(c: u32) -> Option<(u32, u32)> {
+    if c < 0xC0 { return .None }
+    for row in COMPOSED {
+        let base: u32 = 0
+        let odd = false
+        for x in row.1.chars() {
+            let scalar: u32 = x
+            if odd && scalar == c { return .Some((base, row.0)) }
+            base = scalar
+            odd = !odd
+        }
+    }
+    .None
+}
+
+/// The single letter for `letter` followed by `mark`.
+priv fn composed(letter: u32, mark: u32) -> Option<u32> {
+    if mark < 0x300 || mark > 0x36F { return .None }
+    for row in COMPOSED {
+        if row.0 != mark { continue }
+        let found = false
+        let odd = false
+        for c in row.1.chars() {
+            let scalar: u32 = c
+            if found { return .Some(scalar) }
+            found = !odd && scalar == letter
+            odd = !odd
+        }
+    }
+    .None
+}
+
+/// Whether `c` belongs to the letter before it.
+priv fn is_mark(c: u32) -> bool {
+    let low: u64 = 0
+    let high: u64 = MARKS.len()
+    while low < high {
+        let middle = (low + high) / 2
+        if c < MARKS[middle].0 {
+            high = middle
+        } else if c > MARKS[middle].1 {
+            low = middle + 1
+        } else {
+            return true
+        }
+    }
+    false
+}

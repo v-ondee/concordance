@@ -1,0 +1,19 @@
+namespace concordance.stem.russian
+
+// The stemmer in an index.
+
+@derive(concordance.Document)
+priv struct Line {
+    @concordance.Document(filter: false) body: str
+}
+
+test "an analyzer with the stemmer finds the other forms of a word" {
+    let analyzer = concordance.Analyzer.words()
+    analyzer.stems = [stemmer()]
+    let index: concordance.Index<u64, Line> = concordance.Index.new(analyzer)
+    index.add(0, Line { body: "над картой" })
+    index.add(1, Line { body: "старая карта" })
+    let found: Vec<u64> = []
+    for hit in index.find(.Term { text: "карта", how: concordance.How {} }, .All([])) { found.push(hit.id) }
+    assert found == [1, 0]
+}

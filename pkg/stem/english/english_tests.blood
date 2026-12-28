@@ -1,0 +1,91 @@
+namespace concordance.stem.english
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+':' abomination:abomin accept:accept ached:ach adapt:adapt admonition:admonit advocate:advoc
+aforesaid:aforesaid ahmed:ahm alehouse:alehous alluvium:alluvium ambiguities:ambigu anarchy:anarchi ankle:ankl
+antigonus:antigonus apparatus:apparatus approachers:approach archly:arch arms:arm arviragus:arviragus
+assent:assent athens:athen auburn:auburn aux:aux awooing:awoo bahama:bahama banditti:banditti barker:barker
+bastardizing:bastard bearable:bearabl beefs:beef behoves:behov benedick:benedick beset:beset beweep:beweep
+birched:birch blames:blame blithe:blith blurts:blurt boldness:bold borderers:border bountifully:bounti
+brandon:brandon bretheren:bretheren bristles:bristl bruis:brui bulk:bulk burnous:burnous byelinsky:byelinski
+calcareous:calcar canaries:canari capital:capit carelessness:careless cased:case cattle:cattl
+censorship:censorship chalks:chalk charades:charad chawdron:chawdron chewed:chew chivalrous:chivalr
+churchill:churchil citation:citat cleaner:cleaner cloaks:cloak coachman:coachman cogitated:cogit
+colonies:coloni commandment:command compar:compar compositor:compositor concluded:conclud confiding:confid
+conjuration:conjur consoled:consol contemplating:contempl contriver:contriv cool:cool cornfield:cornfield
+cot:cot couriers:courier crabberies:crabberi credibility:credibl croaked:croak crupper:crupper
+cunicularius:cunicularius curvet:curvet daintily:daintili daresay:daresay deafs:deaf decides:decid
+defalcation:defalc dejeuner:dejeun demoniacs:demoniac deposing:depos deserted:desert detach:detach
+devourers:devour difference:differ diogenes:diogen disburse:disburs discredited:discredit disjunction:disjunct
+disposing:dispos distended:distend dividends:dividend dolor:dolor dotard:dotard dragging:drag drift:drift
+drunkard:drunkard duodenum:duodenum earths:earth edify:edifi eisel:eisel ellesmere:ellesmer embroidered:embroid
+encampment:encamp endures:endur enjoys:enjoy entering:enter epicures:epicur ergalled:ergal erysipelas:erysipela
+ethiop:ethiop exacted:exact excrescence:excresc expanses:expans exposure:exposur exudations:exud
+faineants:faineant fancies:fanci fathomless:fathomless fed:fed ferocity:feroc fidgett:fidgett finer:finer
+fitzgibbon:fitzgibbon flaxen:flaxen flop:flop fodere:foder footways:footway forever:forev fortun:fortun
+frampold:frampold freshly:fresh frowning:frown furlongs:furlong gallantries:gallantri gargrave:gargrav
+gazette:gazett geologically:geolog gillyflower:gillyflow gleesome:gleesom gnus:gnus goodwill:goodwil graf:graf
+gravediggers:gravedigg grievances:grievanc grouping:group guider:guider gyves:gyve hammock:hammock
+harbouring:harbour hasten:hasten headgear:headgear hecla:hecla henrietta:henrietta hey:hey hipped:hip
+holding:hold hoodman:hoodman hospitable:hospit huddleston:huddleston hunt:hunt hyperbolical:hyperbol
+ignorant:ignor immoderate:immoder implacably:implac imprudent:imprud incivil:incivil indecently:indec
+indubitably:indubit infested:infest inhearse:inhears inquiringly:inquir instinctive:instinct
+interchangeable:interchang intervals:interval inventions:invent irredeemable:irredeem iwis:iwi jeanie:jeani
+joe:joe judgments:judgment karros:karro killed:kill knight:knight lachrymose:lachrymos lanch:lanch late:late
+layin:layin ledrook:ledrook leonatus:leonatus lice:lice lillyvick:lillyvick liston:liston locking:lock
+lookers:looker lovers:lover luna:luna maccoort:maccoort magnifying:magnifi malevolent:malevol
+manifestation:manifest margery:margeri mary:mari matutina:matutina meddling:meddl memoirs:memoir meshes:mesh
+mightful:might mineral:miner miscarries:miscarri missus:missus modest:modest monodonta:monodonta
+moralizing:moral mountain:mountain mugs:mug mush:mush nae:nae naughtiness:naughti neeze:neez newcomers:newcom
+ninevite:ninevit nonsense:nonsens novel:novel obduracy:obduraci obviating:obviat official:offici
+onwholesome:onwholesom orations:orat oruro:oruro outface:outfac overawe:overaw overstep:overstep packs:pack
+palpitation:palpit parade:parad parlous:parlous passive:passiv patula:patula pecked:peck penetrate:penetr
+perfectest:perfectest persecutor:persecutor pestler:pestler phillippensis:phillippensi picnic:picnic
+pincian:pincian pitty:pitti platz:platz ploughed:plough poke:poke pon:pon portions:portion potents:potent
+praisest:praisest preeches:preech presenters:present pricked:prick probably:probabl profligates:proflig
+propagation:propag protection:protect psalms:psalm punches:punch pursuits:pursuit quality:qualiti
+quiddits:quiddit radiata:radiata ramsden:ramsden ration:ration realising:realis receiver:receiv
+recorders:record reeks:reek reginald:reginald relays:relay remorse:remors repine:repin reputed:reput
+resource:resourc retire:retir reviendra:reviendra ribbons:ribbon ripe:ripe rochford:rochford
+rosalinda:rosalinda roynish:roynish runaway:runaway safeguard:safeguard salvers:salver sassafras:sassafra
+sborne:sborn scents:scent scored:score scruples:scrupl secretaryship:secretaryship seld:seld
+septuagenarian:septuagenarian seventeen:seventeen shannon:shannon sheneral:shener shopkeeper:shopkeep
+shrubbery:shrubberi signal:signal simul:simul sixteen:sixteen sland:sland slippered:slipper smelt:smelt
+sneaking:sneak socrates:socrat solved:solv sorted:sort sparkled:sparkl sperr:sperr spoiled:spoil
+sputtering:sputter stagnation:stagnat starvin:starvin steersman:steersman stipend:stipend stoup:stoup
+stretchings:stretch studded:stud suborned:suborn sues:sue summits:summit suppliant:suppliant surreys:surrey
+swearest:swearest swounded:swound tahiti:tahiti tapalguen:tapalguen tawny:tawni temps:temp
+territorial:territori thenceforth:thenceforth this:this throne:throne tiddle:tiddl tippets:tippet tolled:toll
+toryne:toryn traducers:traduc transports:transport trepidation:trepid triumvir:triumvir truncated:truncat
+turbulent:turbul twirled:twirl unaccustom:unaccustom unbreathed:unbreath unconditional:uncondit
+understanding:understand unerring:uner ungor:ungor universal:universal unmixed:unmix unproductive:unproduct
+unscared:unscar unsuccessful:unsuccess unvarying:unvari uprooting:uproot v:v vanquish:vanquish veiled:veil
+veritably:verit victorious:victori violenta:violenta vocabulary:vocabulari voutsafe:voutsaf wait:wait
+wards:ward waterline:waterlin webbed:web wet:wet whimper:whimper whop:whop wilson:wilson witchery:witcheri
+wonld:wonld worsted:worst writers:writer yawned:yawn yushin:yushin
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

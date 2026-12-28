@@ -1,0 +1,1655 @@
+namespace concordance.stem.basque
+
+// Made by `tools/snowball` from `basque.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Basque, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "basque", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_pV: i64 = 0
+    i_p1: i64 = 0
+    i_p2: i64 = 0
+}
+
+priv fn g_v(c: u32) -> bool {
+    c == 97
+        || c == 101
+        || c == 105
+        || c == 111
+        || c == 117
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("tzailea") {
+                return 1
+            }
+            if w.eq_b("arabera") {
+                return 3
+            }
+            if w.eq_b("tailea") {
+                return 1
+            }
+            if w.eq_b("gaitza") {
+                return 1
+            }
+            if w.eq_b("kaitza") {
+                return 1
+            }
+            if w.eq_b("tezina") {
+                return 1
+            }
+            if w.eq_b("erreza") {
+                return 1
+            }
+            if w.eq_b("karria") {
+                return 1
+            }
+            if w.eq_b("kuntza") {
+                return 1
+            }
+            if w.eq_b("kundea") {
+                return 1
+            }
+            if w.eq_b("kizuna") {
+                return 1
+            }
+            if w.eq_b("taldia") {
+                return 1
+            }
+            if w.eq_b("gailua") {
+                return 1
+            }
+            if w.eq_b("garria") {
+                return 2
+            }
+            if w.eq_b("galea") {
+                return 1
+            }
+            if w.eq_b("korra") {
+                return 1
+            }
+            if w.eq_b("ezina") {
+                return 1
+            }
+            if w.eq_b("tzaga") {
+                return 1
+            }
+            if w.eq_b("tzaka") {
+                return 1
+            }
+            if w.eq_b("kunea") {
+                return 1
+            }
+            if w.eq_b("aldia") {
+                return 1
+            }
+            if w.eq_b("gunea") {
+                return 1
+            }
+            if w.eq_b("bidea") {
+                return 1
+            }
+            if w.eq_b("pidea") {
+                return 1
+            }
+            if w.eq_b("karia") {
+                return 1
+            }
+            if w.eq_b("kidea") {
+                return 1
+            }
+            if w.eq_b("pera") {
+                return 1
+            }
+            if w.eq_b("gura") {
+                return 1
+            }
+            if w.eq_b("kura") {
+                return 1
+            }
+            if w.eq_b("orra") {
+                return 1
+            }
+            if w.eq_b("tuna") {
+                return 1
+            }
+            if w.eq_b("keta") {
+                return 1
+            }
+            if w.eq_b("pena") {
+                return 1
+            }
+            if w.eq_b("kuna") {
+                return 1
+            }
+            if w.eq_b("kera") {
+                return 1
+            }
+            if w.eq_b("dura") {
+                return 1
+            }
+            if w.eq_b("tura") {
+                return 1
+            }
+            if w.eq_b("mena") {
+                return 1
+            }
+            if w.eq_b("gaia") {
+                return 1
+            }
+            if w.eq_b("kina") {
+                return 1
+            }
+            if w.eq_b("idea") {
+                return 1
+            }
+            if w.eq_b("bera") {
+                return 1
+            }
+            if w.eq_b("eza") {
+                return 1
+            }
+            if w.eq_b("eta") {
+                return 1
+            }
+            if w.eq_b("era") {
+                return 1
+            }
+            if w.eq_b("tza") {
+                return 2
+            }
+            if w.eq_b("la") {
+                return 1
+            }
+            if w.eq_b("ka") {
+                return 1
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("tzaile") {
+                return 1
+            }
+            if w.eq_b("taile") {
+                return 1
+            }
+            if w.eq_b("tzake") {
+                return 1
+            }
+            if w.eq_b("tzeke") {
+                return 1
+            }
+            if w.eq_b("kunde") {
+                return 1
+            }
+            if w.eq_b("gale") {
+                return 1
+            }
+            if w.eq_b("atze") {
+                return 1
+            }
+            if w.eq_b("kune") {
+                return 1
+            }
+            if w.eq_b("gune") {
+                return 1
+            }
+            if w.eq_b("bide") {
+                return 1
+            }
+            if w.eq_b("pide") {
+                return 1
+            }
+            if w.eq_b("kide") {
+                return 1
+            }
+            if w.eq_b("tze") {
+                return 1
+            }
+            if w.eq_b("ide") {
+                return 1
+            }
+            if w.eq_b("le") {
+                return 1
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("tarazi") {
+                return 1
+            }
+            if w.eq_b("karri") {
+                return 1
+            }
+            if w.eq_b("taldi") {
+                return 1
+            }
+            if w.eq_b("etari") {
+                return 1
+            }
+            if w.eq_b("arazi") {
+                return 1
+            }
+            if w.eq_b("garri") {
+                return 2
+            }
+            if w.eq_b("aldi") {
+                return 1
+            }
+            if w.eq_b("kari") {
+                return 1
+            }
+            if w.eq_b("tari") {
+                return 1
+            }
+            if w.eq_b("lari") {
+                return 1
+            }
+            if w.eq_b("gai") {
+                return 1
+            }
+            if w.eq_b("ari") {
+                return 1
+            }
+            if w.eq_b("ki") {
+                return 1
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("atseden") {
+                return 3
+            }
+            if w.eq_b("tezin") {
+                return 1
+            }
+            if w.eq_b("kizun") {
+                return 1
+            }
+            if w.eq_b("rekin") {
+                return 1
+            }
+            if w.eq_b("ezin") {
+                return 1
+            }
+            if w.eq_b("etan") {
+                return 1
+            }
+            if w.eq_b("rean") {
+                return 1
+            }
+            if w.eq_b("tun") {
+                return 1
+            }
+            if w.eq_b("pen") {
+                return 1
+            }
+            if w.eq_b("men") {
+                return 1
+            }
+            if w.eq_b("kin") {
+                return 1
+            }
+            if w.eq_b("kan") {
+                return 1
+            }
+            if w.eq_b("ean") {
+                return 1
+            }
+            if w.eq_b("an") {
+                return 1
+            }
+        }
+        else if byte == 111 {
+            if w.eq_b("dako") {
+                return 1
+            }
+            if w.eq_b("ago") {
+                return 1
+            }
+            if w.eq_b("tio") {
+                return 1
+            }
+            if w.eq_b("go") {
+                return 1
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("kor") {
+                return 1
+            }
+            if w.eq_b("or") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("tzat") {
+                return 1
+            }
+        }
+        else if byte == 117 {
+            if w.eq_b("aldatu") {
+                return 1
+            }
+            if w.eq_b("baditu") {
+                return 3
+            }
+            if w.eq_b("gailu") {
+                return 1
+            }
+            if w.eq_b("tatu") {
+                return 1
+            }
+            if w.eq_b("atu") {
+                return 1
+            }
+            if w.eq_b("du") {
+                return 1
+            }
+            if w.eq_b("tu") {
+                return 1
+            }
+        }
+        else if byte == 122 {
+            if w.eq_b("gaitz") {
+                return 1
+            }
+            if w.eq_b("kaitz") {
+                return 1
+            }
+            if w.eq_b("errez") {
+                return 1
+            }
+            if w.eq_b("tzez") {
+                return 1
+            }
+            if w.eq_b("ez") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("garrena") {
+                return 1
+            }
+            if w.eq_b("gerrena") {
+                return 1
+            }
+            if w.eq_b("tzaina") {
+                return 1
+            }
+            if w.eq_b("tzalea") {
+                return 1
+            }
+            if w.eq_b("kintza") {
+                return 1
+            }
+            if w.eq_b("kuntza") {
+                return 1
+            }
+            if w.eq_b("taldea") {
+                return 1
+            }
+            if w.eq_b("larria") {
+                return 1
+            }
+            if w.eq_b("tasuna") {
+                return 1
+            }
+            if w.eq_b("mendua") {
+                return 1
+            }
+            if w.eq_b("mentua") {
+                return 1
+            }
+            if w.eq_b("mendia") {
+                return 1
+            }
+            if w.eq_b("zionea") {
+                return 1
+            }
+            if w.eq_b("gintza") {
+                return 1
+            }
+            if w.eq_b("kaldea") {
+                return 1
+            }
+            if w.eq_b("gibela") {
+                return 1
+            }
+            if w.eq_b("aurrea") {
+                return 1
+            }
+            if w.eq_b("ontzia") {
+                return 1
+            }
+            if w.eq_b("taldia") {
+                return 1
+            }
+            if w.eq_b("tzarra") {
+                return 1
+            }
+            if w.eq_b("handia") {
+                return 1
+            }
+            if w.eq_b("kondoa") {
+                return 1
+            }
+            if w.eq_b("urrena") {
+                return 1
+            }
+            if w.eq_b("kirria") {
+                return 1
+            }
+            if w.eq_b("koitza") {
+                return 1
+            }
+            if w.eq_b("garria") {
+                return 2
+            }
+            if w.eq_b("bizia") {
+                return 1
+            }
+            if w.eq_b("karia") {
+                return 1
+            }
+            if w.eq_b("laria") {
+                return 1
+            }
+            if w.eq_b("taria") {
+                return 1
+            }
+            if w.eq_b("zaina") {
+                return 1
+            }
+            if w.eq_b("zalea") {
+                return 1
+            }
+            if w.eq_b("ordea") {
+                return 1
+            }
+            if w.eq_b("burua") {
+                return 1
+            }
+            if w.eq_b("keria") {
+                return 1
+            }
+            if w.eq_b("teria") {
+                return 1
+            }
+            if w.eq_b("etara") {
+                return 1
+            }
+            if w.eq_b("tegia") {
+                return 1
+            }
+            if w.eq_b("gilea") {
+                return 1
+            }
+            if w.eq_b("estua") {
+                return 1
+            }
+            if w.eq_b("nahia") {
+                return 1
+            }
+            if w.eq_b("durua") {
+                return 1
+            }
+            if w.eq_b("duria") {
+                return 1
+            }
+            if w.eq_b("tiara") {
+                return 1
+            }
+            if w.eq_b("liara") {
+                return 1
+            }
+            if w.eq_b("gabea") {
+                return 1
+            }
+            if w.eq_b("kabea") {
+                return 1
+            }
+            if w.eq_b("asuna") {
+                return 1
+            }
+            if w.eq_b("zinoa") {
+                return 1
+            }
+            if w.eq_b("degia") {
+                return 1
+            }
+            if w.eq_b("tokia") {
+                return 1
+            }
+            if w.eq_b("lekua") {
+                return 1
+            }
+            if w.eq_b("aldea") {
+                return 1
+            }
+            if w.eq_b("gunea") {
+                return 1
+            }
+            if w.eq_b("ondoa") {
+                return 1
+            }
+            if w.eq_b("artea") {
+                return 1
+            }
+            if w.eq_b("etxea") {
+                return 1
+            }
+            if w.eq_b("denda") {
+                return 1
+            }
+            if w.eq_b("aldia") {
+                return 1
+            }
+            if w.eq_b("zaroa") {
+                return 1
+            }
+            if w.eq_b("taroa") {
+                return 1
+            }
+            if w.eq_b("eroza") {
+                return 1
+            }
+            if w.eq_b("takoa") {
+                return 1
+            }
+            if w.eq_b("kotea") {
+                return 1
+            }
+            if w.eq_b("skila") {
+                return 1
+            }
+            if w.eq_b("kumea") {
+                return 1
+            }
+            if w.eq_b("korra") {
+                return 1
+            }
+            if w.eq_b("ordua") {
+                return 1
+            }
+            if w.eq_b("ostea") {
+                return 1
+            }
+            if w.eq_b("tzara") {
+                return 1
+            }
+            if w.eq_b("antza") {
+                return 1
+            }
+            if w.eq_b("kaila") {
+                return 1
+            }
+            if w.eq_b("garna") {
+                return 1
+            }
+            if w.eq_b("aurka") {
+                return 7
+            }
+            if w.eq_b("aria") {
+                return 1
+            }
+            if w.eq_b("ohia") {
+                return 1
+            }
+            if w.eq_b("tzua") {
+                return 1
+            }
+            if w.eq_b("tzoa") {
+                return 1
+            }
+            if w.eq_b("eria") {
+                return 1
+            }
+            if w.eq_b("tara") {
+                return 1
+            }
+            if w.eq_b("keta") {
+                return 1
+            }
+            if w.eq_b("zkoa") {
+                return 1
+            }
+            if w.eq_b("tsua") {
+                return 1
+            }
+            if w.eq_b("bera") {
+                return 1
+            }
+            if w.eq_b("pera") {
+                return 1
+            }
+            if w.eq_b("ztoa") {
+                return 1
+            }
+            if w.eq_b("asia") {
+                return 1
+            }
+            if w.eq_b("koia") {
+                return 1
+            }
+            if w.eq_b("mina") {
+                return 1
+            }
+            if w.eq_b("duna") {
+                return 1
+            }
+            if w.eq_b("osoa") {
+                return 1
+            }
+            if w.eq_b("dara") {
+                return 1
+            }
+            if w.eq_b("kada") {
+                return 1
+            }
+            if w.eq_b("zioa") {
+                return 1
+            }
+            if w.eq_b("ezia") {
+                return 1
+            }
+            if w.eq_b("egia") {
+                return 1
+            }
+            if w.eq_b("unea") {
+                return 1
+            }
+            if w.eq_b("gela") {
+                return 1
+            }
+            if w.eq_b("oroa") {
+                return 1
+            }
+            if w.eq_b("aroa") {
+                return 1
+            }
+            if w.eq_b("eroa") {
+                return 1
+            }
+            if w.eq_b("kana") {
+                return 1
+            }
+            if w.eq_b("ñoa") {
+                return 1
+            }
+            if w.eq_b("tila") {
+                return 1
+            }
+            if w.eq_b("ttoa") {
+                return 1
+            }
+            if w.eq_b("txoa") {
+                return 1
+            }
+            if w.eq_b("txua") {
+                return 1
+            }
+            if w.eq_b("anda") {
+                return 1
+            }
+            if w.eq_b("anga") {
+                return 1
+            }
+            if w.eq_b("gaia") {
+                return 1
+            }
+            if w.eq_b("geia") {
+                return 1
+            }
+            if w.eq_b("emea") {
+                return 1
+            }
+            if w.eq_b("enea") {
+                return 1
+            }
+            if w.eq_b("kina") {
+                return 1
+            }
+            if w.eq_b("ngoa") {
+                return 1
+            }
+            if w.eq_b("kera") {
+                return 1
+            }
+            if w.eq_b("joka") {
+                return 3
+            }
+            if w.eq_b("ada") {
+                return 1
+            }
+            if w.eq_b("tra") {
+                return 1
+            }
+            if w.eq_b("tia") {
+                return 1
+            }
+            if w.eq_b("zua") {
+                return 1
+            }
+            if w.eq_b("oia") {
+                return 1
+            }
+            if w.eq_b("osa") {
+                return 1
+            }
+            if w.eq_b("ara") {
+                return 1
+            }
+            if w.eq_b("una") {
+                return 1
+            }
+            if w.eq_b("pea") {
+                return 1
+            }
+            if w.eq_b("ola") {
+                return 1
+            }
+            if w.eq_b("tea") {
+                return 1
+            }
+            if w.eq_b("noa") {
+                return 1
+            }
+            if w.eq_b("ska") {
+                return 1
+            }
+            if w.eq_b("xka") {
+                return 1
+            }
+            if w.eq_b("zka") {
+                return 1
+            }
+            if w.eq_b("toa") {
+                return 1
+            }
+            if w.eq_b("koa") {
+                return 1
+            }
+            if w.eq_b("ena") {
+                return 1
+            }
+            if w.eq_b("nea") {
+                return 1
+            }
+            if w.eq_b("eza") {
+                return 1
+            }
+            if w.eq_b("eta") {
+                return 1
+            }
+            if w.eq_b("kia") {
+                return 1
+            }
+            if w.eq_b("tua") {
+                return 1
+            }
+            if w.eq_b("dua") {
+                return 1
+            }
+            if w.eq_b("sta") {
+                return 1
+            }
+            if w.eq_b("ora") {
+                return 2
+            }
+            if w.eq_b("tza") {
+                return 2
+            }
+            if w.eq_b("za") {
+                return 1
+            }
+            if w.eq_b("ta") {
+                return 1
+            }
+            if w.eq_b("ga") {
+                return 1
+            }
+            if w.eq_b("ka") {
+                return 1
+            }
+            if w.eq_b("sa") {
+                return 1
+            }
+            if w.eq_b("ra") {
+                return 1
+            }
+            if w.eq_b("na") {
+                return 1
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("tzale") {
+                return 1
+            }
+            if w.eq_b("talde") {
+                return 1
+            }
+            if w.eq_b("zione") {
+                return 1
+            }
+            if w.eq_b("kalde") {
+                return 1
+            }
+            if w.eq_b("aurre") {
+                return 1
+            }
+            if w.eq_b("zale") {
+                return 1
+            }
+            if w.eq_b("orde") {
+                return 1
+            }
+            if w.eq_b("gile") {
+                return 1
+            }
+            if w.eq_b("gabe") {
+                return 1
+            }
+            if w.eq_b("kabe") {
+                return 1
+            }
+            if w.eq_b("alde") {
+                return 1
+            }
+            if w.eq_b("gune") {
+                return 1
+            }
+            if w.eq_b("arte") {
+                return 1
+            }
+            if w.eq_b("etxe") {
+                return 1
+            }
+            if w.eq_b("kote") {
+                return 1
+            }
+            if w.eq_b("kume") {
+                return 1
+            }
+            if w.eq_b("oste") {
+                return 1
+            }
+            if w.eq_b("kide") {
+                return 1
+            }
+            if w.eq_b("une") {
+                return 1
+            }
+            if w.eq_b("eme") {
+                return 1
+            }
+            if w.eq_b("ge") {
+                return 1
+            }
+            if w.eq_b("pe") {
+                return 1
+            }
+            if w.eq_b("te") {
+                return 1
+            }
+            if w.eq_b("ne") {
+                return 1
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("larri") {
+                return 1
+            }
+            if w.eq_b("mendi") {
+                return 1
+            }
+            if w.eq_b("ontzi") {
+                return 1
+            }
+            if w.eq_b("taldi") {
+                return 1
+            }
+            if w.eq_b("handi") {
+                return 1
+            }
+            if w.eq_b("kirri") {
+                return 1
+            }
+            if w.eq_b("garri") {
+                return 2
+            }
+            if w.eq_b("geldi") {
+                return 7
+            }
+            if w.eq_b("kari") {
+                return 1
+            }
+            if w.eq_b("lari") {
+                return 1
+            }
+            if w.eq_b("tari") {
+                return 1
+            }
+            if w.eq_b("tegi") {
+                return 1
+            }
+            if w.eq_b("nahi") {
+                return 1
+            }
+            if w.eq_b("duri") {
+                return 1
+            }
+            if w.eq_b("degi") {
+                return 1
+            }
+            if w.eq_b("toki") {
+                return 1
+            }
+            if w.eq_b("aldi") {
+                return 1
+            }
+            if w.eq_b("ari") {
+                return 1
+            }
+            if w.eq_b("ohi") {
+                return 1
+            }
+            if w.eq_b("asi") {
+                return 1
+            }
+            if w.eq_b("koi") {
+                return 1
+            }
+            if w.eq_b("goi") {
+                return 1
+            }
+            if w.eq_b("egi") {
+                return 1
+            }
+            if w.eq_b("gai") {
+                return 1
+            }
+            if w.eq_b("gei") {
+                return 1
+            }
+            if w.eq_b("ñi") {
+                return 1
+            }
+            if w.eq_b("di") {
+                return 1
+            }
+            if w.eq_b("ti") {
+                return 1
+            }
+            if w.eq_b("oi") {
+                return 1
+            }
+            if w.eq_b("ki") {
+                return 1
+            }
+        }
+        else if byte == 107 {
+            if w.eq_b("tarik") {
+                return 1
+            }
+            if w.eq_b("ek") {
+                return 1
+            }
+            if w.eq_b("ak") {
+                return 1
+            }
+        }
+        else if byte == 108 {
+            if w.eq_b("gibel") {
+                return 1
+            }
+            if w.eq_b("kail") {
+                return 1
+            }
+            if w.eq_b("ail") {
+                return 1
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("garren") {
+                return 1
+            }
+            if w.eq_b("gerren") {
+                return 1
+            }
+            if w.eq_b("tzain") {
+                return 1
+            }
+            if w.eq_b("aizun") {
+                return 1
+            }
+            if w.eq_b("tasun") {
+                return 1
+            }
+            if w.eq_b("urren") {
+                return 1
+            }
+            if w.eq_b("zain") {
+                return 1
+            }
+            if w.eq_b("asun") {
+                return 1
+            }
+            if w.eq_b("etan") {
+                return 1
+            }
+            if w.eq_b("tzen") {
+                return 4
+            }
+            if w.eq_b("min") {
+                return 1
+            }
+            if w.eq_b("dun") {
+                return 1
+            }
+            if w.eq_b("kan") {
+                return 1
+            }
+            if w.eq_b("kin") {
+                return 1
+            }
+            if w.eq_b("tan") {
+                return 1
+            }
+            if w.eq_b("ren") {
+                return 2
+            }
+            if w.eq_b("ten") {
+                return 4
+            }
+            if w.eq_b("en") {
+                return 4
+            }
+        }
+        else if byte == 111 {
+            if w.eq_b("minutuko") {
+                return 6
+            }
+            if w.eq_b("gintzo") {
+                return 1
+            }
+            if w.eq_b("tariko") {
+                return 1
+            }
+            if w.eq_b("etako") {
+                return 1
+            }
+            if w.eq_b("kondo") {
+                return 1
+            }
+            if w.eq_b("trako") {
+                return 5
+            }
+            if w.eq_b("igaro") {
+                return 7
+            }
+            if w.eq_b("zino") {
+                return 1
+            }
+            if w.eq_b("ondo") {
+                return 1
+            }
+            if w.eq_b("zaro") {
+                return 1
+            }
+            if w.eq_b("taro") {
+                return 1
+            }
+            if w.eq_b("tako") {
+                return 1
+            }
+            if w.eq_b("giro") {
+                return 1
+            }
+            if w.eq_b("tuko") {
+                return 1
+            }
+            if w.eq_b("tzo") {
+                return 1
+            }
+            if w.eq_b("zko") {
+                return 1
+            }
+            if w.eq_b("zto") {
+                return 1
+            }
+            if w.eq_b("oso") {
+                return 1
+            }
+            if w.eq_b("zio") {
+                return 1
+            }
+            if w.eq_b("oro") {
+                return 1
+            }
+            if w.eq_b("aro") {
+                return 1
+            }
+            if w.eq_b("ero") {
+                return 1
+            }
+            if w.eq_b("ño") {
+                return 1
+            }
+            if w.eq_b("tto") {
+                return 1
+            }
+            if w.eq_b("txo") {
+                return 1
+            }
+            if w.eq_b("eko") {
+                return 1
+            }
+            if w.eq_b("ngo") {
+                return 1
+            }
+            if w.eq_b("sko") {
+                return 1
+            }
+            if w.eq_b("go") {
+                return 1
+            }
+            if w.eq_b("no") {
+                return 1
+            }
+            if w.eq_b("to") {
+                return 1
+            }
+            if w.eq_b("ko") {
+                return 1
+            }
+            if w.eq_b("ro") {
+                return 1
+            }
+        }
+        else if byte == 112 {
+            if w.eq_b("zp") {
+                return 1
+            }
+        }
+        else if byte == 114 {
+            if w.eq_b("behar") {
+                return 1
+            }
+            if w.eq_b("zehar") {
+                return 7
+            }
+            if w.eq_b("tiar") {
+                return 1
+            }
+            if w.eq_b("liar") {
+                return 1
+            }
+            if w.eq_b("tzar") {
+                return 1
+            }
+            if w.eq_b("tar") {
+                return 1
+            }
+            if w.eq_b("dar") {
+                return 1
+            }
+            if w.eq_b("kor") {
+                return 1
+            }
+            if w.eq_b("ar") {
+                return 1
+            }
+            if w.eq_b("or") {
+                return 2
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("os") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("ket") {
+                return 1
+            }
+        }
+        else if byte == 117 {
+            if w.eq_b("gintzu") {
+                return 1
+            }
+            if w.eq_b("mendu") {
+                return 1
+            }
+            if w.eq_b("mentu") {
+                return 1
+            }
+            if w.eq_b("estu") {
+                return 1
+            }
+            if w.eq_b("duru") {
+                return 1
+            }
+            if w.eq_b("leku") {
+                return 1
+            }
+            if w.eq_b("ordu") {
+                return 1
+            }
+            if w.eq_b("buru") {
+                return 2
+            }
+            if w.eq_b("tatu") {
+                return 4
+            }
+            if w.eq_b("tzu") {
+                return 1
+            }
+            if w.eq_b("tsu") {
+                return 1
+            }
+            if w.eq_b("txu") {
+                return 1
+            }
+            if w.eq_b("zu") {
+                return 1
+            }
+            if w.eq_b("tu") {
+                return 1
+            }
+            if w.eq_b("du") {
+                return 1
+            }
+        }
+        else if byte == 122 {
+            if w.eq_b("koitz") {
+                return 1
+            }
+            if w.eq_b("eroz") {
+                return 1
+            }
+            if w.eq_b("ez") {
+                return 1
+            }
+            if w.eq_b("tz") {
+                return 1
+            }
+            if w.eq_b("z") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("keria") {
+                return 1
+            }
+            if w.eq_b("zlea") {
+                return 2
+            }
+            if w.eq_b("era") {
+                return 1
+            }
+            if w.eq_b("la") {
+                return 1
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("tate") {
+                return 1
+            }
+            if w.eq_b("tade") {
+                return 1
+            }
+            if w.eq_b("date") {
+                return 1
+            }
+            if w.eq_b("dade") {
+                return 1
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("ki") {
+                return 1
+            }
+            if w.eq_b("gi") {
+                return 1
+            }
+        }
+        else if byte == 107 {
+            if w.eq_b("larik") {
+                return 1
+            }
+            if w.eq_b("lanik") {
+                return 1
+            }
+            if w.eq_b("ztik") {
+                return 1
+            }
+            if w.eq_b("rik") {
+                return 1
+            }
+            if w.eq_b("ik") {
+                return 1
+            }
+        }
+        else if byte == 111 {
+            if w.eq_b("ero") {
+                return 1
+            }
+            if w.eq_b("go") {
+                return 1
+            }
+            if w.eq_b("to") {
+                return 1
+            }
+            if w.eq_b("ro") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_mark_regions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        v.i_pV = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p1 = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p2 = w.l.to_i64()
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = ({
+            let m2 = w.c
+            (w.in_group(g_v)
+                && {
+                let m3 = w.c
+                (w.out_group(g_v)
+                    && loop {
+                    let m4 = w.c
+                    if w.in_group(g_v) {
+                        break true
+                    }
+                    w.c = m4
+                    if !w.next() { break false }
+                })
+                    || {
+                    w.c = m3
+                    (w.in_group(g_v)
+                        && loop {
+                        let m5 = w.c
+                        if w.out_group(g_v) {
+                            break true
+                        }
+                        w.c = m5
+                        if !w.next() { break false }
+                    })
+                }
+            })
+                || {
+                w.c = m2
+                (w.out_group(g_v)
+                    && {
+                    let m6 = w.c
+                    (w.out_group(g_v)
+                        && loop {
+                        let m7 = w.c
+                        if w.in_group(g_v) {
+                            break true
+                        }
+                        w.c = m7
+                        if !w.next() { break false }
+                    })
+                        || {
+                        w.c = m6
+                        (w.in_group(g_v)
+                            && w.next())
+                    }
+                })
+            }
+        }
+            && {
+            v.i_pV = w.c.to_i64()
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        let m8 = w.c
+        let _ = (loop {
+            let m9 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m9
+            if !w.next() { break false }
+        }
+            && loop {
+            let m10 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m10
+            if !w.next() { break false }
+        }
+            && {
+            v.i_p1 = w.c.to_i64()
+            true
+        }
+            && loop {
+            let m11 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m11
+            if !w.next() { break false }
+        }
+            && loop {
+            let m12 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m12
+            if !w.next() { break false }
+        }
+            && {
+            v.i_p2 = w.c.to_i64()
+            true
+        })
+        w.c = m8
+        true
+    })
+}
+
+priv fn r_RV(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_pV <= w.c.to_i64())
+}
+
+priv fn r_R2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p2 <= w.c.to_i64())
+}
+
+priv fn r_R1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p1 <= w.c.to_i64())
+}
+
+priv fn r_aditzak(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a0 = among_0(mut w, mut v)
+        a0 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a0 {
+        1 => (r_RV(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => true,
+        _ => false,
+    })
+}
+
+priv fn r_izenak(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a1 = among_1(mut w, mut v)
+        a1 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a1 {
+        1 => (r_RV(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => (r_R2(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => {
+            w.replace_slice("jok")
+            true
+        },
+        4 => (r_R1(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        5 => {
+            w.replace_slice("tra")
+            true
+        },
+        6 => {
+            w.replace_slice("minutu")
+            true
+        },
+        7 => true,
+        _ => false,
+    })
+}
+
+priv fn r_adjetiboak(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a2 = among_2(mut w, mut v)
+        a2 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a2 {
+        1 => (r_RV(mut w, mut v)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => {
+            w.replace_slice("z")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.c
+        let _ = r_mark_regions(mut w, mut v)
+        w.c = m1
+        true
+    }
+        && {
+        let m2 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m3 = ({
+            loop {
+                let m4 = w.l - w.c
+                if !(r_aditzak(mut w, mut v)) {
+                    w.c = w.l - m4
+                    break
+                }
+            }
+            true
+        }
+            && {
+            loop {
+                let m5 = w.l - w.c
+                if !(r_izenak(mut w, mut v)) {
+                    w.c = w.l - m5
+                    break
+                }
+            }
+            true
+        }
+            && {
+            let m6 = w.l - w.c
+            let _ = r_adjetiboak(mut w, mut v)
+            w.c = w.l - m6
+            true
+        })
+        w.c = w.lb
+        w.lb = m2
+        m3
+    })
+}
+

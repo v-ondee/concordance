@@ -1,0 +1,48 @@
+namespace concordance.fs
+
+@derive(concordance.Document)
+priv struct Note {
+    @concordance.Document(filter: false) title: str
+}
+
+test "an index is saved to a file and loaded from it" {
+    provide { std.sys.MemFs } {
+        let index: concordance.Index<str, Note> = concordance.Index.new(concordance.Analyzer.words())
+        index.add("a", Note { title: "An old map" })
+        save(index, "notes.index")?
+        index.add("b", Note { title: "A new map" })
+        save(index, "notes.index")?
+
+        let back = load<str, Note>("notes.index", concordance.Analyzer.words())?
+        assert back.ids() == index.ids()
+        assert back.find(.Phrase("new map"), .All([])).len() == 1
+    }
+}
+
+priv fn refusal(path: str, analyzer: concordance.Analyzer) -> str needs { std.sys.Fs } {
+    try {
+        let _ = load<str, Note>(path, analyzer)?
+        "read"
+    } catch {
+        std.sys.IoError { .. } => "no file",
+        concordance.Unreadable.OtherAnalyzer(name) => "analyzer $name",
+        concordance.Unreadable.NotAnIndex => "not an index",
+        concordance.Unreadable.OtherVersion(_) => "other version",
+        concordance.Unreadable.Damaged => "damaged",
+    }
+}
+
+test "what cannot be loaded is said" {
+    provide { std.sys.MemFs } {
+        let words = concordance.Analyzer.words()
+        let index: concordance.Index<str, Note> = concordance.Index.new(words)
+        index.add("a", Note { title: "An old map" })
+        save(index, "notes.index")?
+        assert refusal("missing.index", words) == "no file"
+        assert refusal("notes.index", concordance.Analyzer { name: "other", split: concordance.tokens }) == "analyzer words/2"
+        std.sys.write_text("notes.index", "not one")?
+        assert refusal("notes.index", words) == "not an index"
+        std.sys.write_text("notes.index", "CNCD")?
+        assert refusal("notes.index", words) == "damaged"
+    }
+}

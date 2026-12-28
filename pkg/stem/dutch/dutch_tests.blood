@@ -1,0 +1,113 @@
+namespace concordance.stem.dutch
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a aangedreven:aandreef aanhangwagens:aanhangwagen aanried:aanried aanvoernormen:aanvoernorm aardigheid:aard
+acclimatisering:acclimatiser acroniemengids:acroniemengid adressen:adres afdekken:afdek afgevallen:afval
+afremmende:afrem afval:afval afvalstoffenwet:afvalstoffenwet afwachtende:afwacht aib:aib algrauwe:algrauwe
+als:al aminoverbindingen:aminoverbind andre:andr apens:apen ardea:ardea asbesthoudende:asbesthoud atout:atout
+autoritair:autoritair bacteriologische:bacteriologisch banco:banco batenonderzoek:batenonderzoek
+bediening:bedien bedrijfsplannen:bedrijfsplan beenderenstelsel:beenderenstel beheerders:beheer beklemde:beklem
+beledigde:beleed beloon:beloon benig:been bereikbare:bereikbar beschermend:bescherm bespreken:bespreek
+bestuursrechter:bestuursrechter betwijfelde:betwijfel bewademen:bewadem bezigheid:bees bijbaan:bijbaan
+binnenafwerking:binnenafwerk biomassavergasser:biomassavergasser blagueren:blaguer
+bloembollensector:bloembollensector bodemonderzoekmethodieken:bodemonderzoekmethodiek boerinnen:boerin
+boorde:boor botlek:botlek bouwrai:bouwrai branche:branche breng:breng bromtoon:bromtoon buck:buck bulk:bulk
+cabochon:cabochon carolientje:carolien centeno:centeno chef:chef chroomemissies:chroomemissie cnc:cnc
+commission:commission computergestuurde:computerstuur conquest:conquest contaminated:contaminated
+correctie:correctie cryogenic:cryonic daartegenover:daartenover danspas:danspas deelnemer:deelnemer
+delftse:delfts dergelijk:derlijk development:development diepte:diep dimix:dimix distributienet:distributienet
+doetinchem:doetinchem doodstraf:doodstraf doorschemeren:doorschemeer down:down dreiging:dreig drogen:droog
+dry:dry dunner:dunner dwong:dwong ecowatt:ecowatt eenzelvigheid:eenzelf eib:eib ekocompact:ekocompact
+elektronenstrahl:elektronenstrahl emmer:emmer energiegebruiken:energiebruik engels:engel
+erbarmingloos:erbarmingloos essencestank:essencestank evaluatieproject:evaluatieproject
+exploitatiemogelijkheden:exploitatiemolijk facetten:facet fee:fee filippijnen:filippijn flapperen:flapper
+fluweligs:fluwel fosfaatverwijderingsinstallatie:fosfaatverwijderingsinstalleer frima:frima fysisch:fysisch
+gasfasetechnologie:gasfasetechnoloog geaccapareerd:accapareer gebouweninstallaties:bouweninstalleer
+gedateerd:dateer gedwongen:dwong gegroeid:groeid geiser:iser gèld:gèld geloof:loof gemakzucht:makzucht
+genegenheid:negen geotextiel:otextiel gerecyclede:recyclede geschikter:schikter gesproeid:sproeid getinte:tin
+gevist:vis gewichtsbesparing:wichtsbespaar gezwaaid:zwaaid glanzen:glans globe:globe golfgoot:golfgoot
+granuband:granuband grijs:grijs groeperingen:groeper grondwaterbeschermingsgebied:grondwaterbeschermingsbied
+gt:gt haatte:haat handelscontracten:handelscontract harder:har hbc:hbc heftige:hef hèmzelf:hèmzelf
+herkreeg:herkreeg heten:heet hitachi:hitachi holkenborg:holkenborg hooftstraat:hooftstraat horreurs:horreur
+how:how huiveringen:huiver hypersil:hypersil ijmondgebied:ijmondbied imperial:imperial indiest:indiest
+informatievoorziening:informatievoorzien ingezameld:inzamel inleverbakken:inleverbak inspecteurs:inspecteur
+intenser:intenser intrigante:intrigant inzamelfrequentie:inzamelfrequentie
+isolatiematerialenfabriek:isolatiematerialenfabriek jachtvereniging:jachtvereen jong:jong juridisch:juridisch
+kalkzandsteenelementen:kalkzandsteenelement kapitaal:kapitaal kayen:kayen kern:kern keuring:keur
+kindermeid:kindermeid klappen:klap kleurschietende:kleurschiet kncv:kncv koeltechniek:koeltechniek kòn:kòn
+kopers:koper kostschool:kostschool kreek:kreek kronkelde:kronkel kunststofgebruik:kunststofbruik
+kwaliteitsprijs:kwaliteitsprijs laaide:laaide lanceert:lanceert landschapselementen:landschapselement
+lazen:laas legeskorting:leskor lessen:les leyten:leyt liefst:liefst lined:lined lokaal:lokaal
+lostrekken:lostrek luchtstroming:luchtstroom luxe:luxe machtsposities:machtspositie malus:malus marja:marja
+masten:mast mededingingsaspecten:mededingingsaspect meerhoven:meerhoof meisjesleven:meisjesleef
+mengvoederbedrijf:mengvoederbedrijf mestbureau:mestbureau metaalverwerking:metaalverwerk micrometer:micrometer
+milieuadviezen:milieuadvies milieueffectrapportages:milieueffectrapportag milieuprioriteit:milieuprior
+milieuvericateur:milieuvericateur mineral:mineral mississipi:mississipi moedèrr:moedèrr mondiale:mondial
+morselt:morselt multisales:multisaal nachtelijke:nachtelijk nap:nap
+natuurontwikkelingsplannen:natuurontwikkelingsplan nedstaal:nedstaal nep:nep nido:nido nippen:nip
+noodstroomdieselinstallatie:noodstroomdieselinstalleer noteerde:noteer nww:nww offerde:offer
+olieprijs:olieprijs omhuld:omhuld on:on onden:ond onderscheiden:ondersc onderzoeksstrategie:onderzoeksstrateg
+ongerustheid:onrus onnodige:onnood ontevreden:ontevreed ontplooien:ontplooi
+ontwerptemperatuur:ontwerptemperatuur onverlichte:onverlicht oogverblindende:oogverblind opdoeken:opdoek
+opgebouwd:opbouw opgewektheid:opwek oplevende:opleef oprees:oprees optelling:optel oranje:oran oude:oude
+overgebracht:overbracht overkapt:overkap overstuur:overstuur ozonrichtlijn:ozonrichtlijn pap:pap
+participant:participant peerdsbos:peerdsbos personages:personag physics:physic plaagde:plaag
+plasticinzameling:plasticinzamel plutoniumschip:plutoniumschip polyethenen:polyetheen porta:porta
+praktijkvoorbeelden:praktijkvoorbeel priemen:priem problematischer:problematischer
+produktieprocessen:produktieproces profijtbeginsel:profijtbegin protestsongs:protestsong
+puntsgewijze:puntswijze radeloze:radeloze rapunzel:rapunzel rechtbankzitting:rechtbankzit
+recyclingbeton:recyclingbeton referentiekader:referentiekader regional:regional rekels:rekel reporting:report
+rete:rete rietlanden:rietland ring:ring riviervisserij:riviervis rommel:rommel
+roostervloersysteem:roostervloersysteem ruhrgebied:ruhrbied ruvvenaer:ruvvenaer samenklonteren:samenklonter
+satellieten:satelliet schaling:schaal schelpdierverwerkers:schelpdierverwerker
+schildersbedrijven:schildersbedrijf schoonmaakoperaties:schoonmaakopereer schubbestaart:schubbestaart
+sectorieel:sectorieel service:service significante:significant slachterij:slacht slibverwerking:slibverwerk
+smaak:smaak sneeuwgekroonlijste:sneeuwkroonlijs socioloog:socioloog sorteerbedrijven:sorteerbedrijf
+speelden:speel spoedopnamen:spoedopnaam springeffect:sprinffec stabiele:stabiel standards:standard
+stedebouwkundigen:stedebouwkund stephanopoulos:stephanopoulos stikstofemissie:stikstofemissie
+stofkringloop:stofkringloop stortafval:stortafval stralingsnormen:stralingsnorm stromen:stroom
+studentikoze:studentikoze substraatproduktie:substraatproduktie suriname:suriname tachtig:tacht tariffs:tarif
+tegengaan:tengaan telkenmale:telkenmaal territorium:territorium terugziende:terugziend thermometers:thermometer
+tingeling:tingel toegeschenen:toescheen toescheen:toescheen toot:toot traktement:traktement treinen:trein
+troepen:troep tuinders:tuinder tweejarig:tweejaar uitbreken:uitbreek uitgelokt:uitlok uitkopen:uitkoop
+uitstak:uitstak uitzag:uitzag urgentiesystematiek:urntiesystematiek vakbonden:vakbond
+varkensbedrijven:varkensbedrijf veegvuil:veegvuil veiligstellen:veiligstel verarmde:verarm verbrandt:verbrandt
+verdraai:verdraai verfomzet:verfomzet vergùn:vergùn verhuurders:verhuur verklikt:verklik verlies:verlie
+verneveling:verneveel verpakkingsmaterialen:verpakkingsmaterial verschilden:verschil versterken:versterk
+vertrekkende:vertrek vervreemdden:vervreemd verwerkingsmogelijkheden:verwerkingsmolijk
+verzelfstandigd:verzelfstandigd vi:vi vingen:ving vlaggestok:vlagstok vlinderbloemigen:vlinderbloem
+voedingsindustrie:voedingsindustrie voile:voile voor:voor voorinschrijving:voorinschrijf voorsprong:voorsprong
+voorzichtigheid:voorzicht vreemder:vreemder vroegtijdig:vroegtijd vulkachel:vulkachel waarnaar:waarnaar
+walthaus:walthaus warmtekrachtcentrale:warmtekrachtcentraal waterbeheersplan:waterbeheersplan
+waterpeilverlagingen:waterpeilverlaag watson:watson weerschijningen:weerschijn wegkwijnen:wegkwijn
+welbehagen:welbehaag wereldhandelsovereenkomst:wereldhandelsovereenkomst werksnelheid:werksnel
+wettelijk:wettelijk wijsgerig:wijsg windklimaatwijzigingen:windklimaatwijs winternacht:winternacht
+woensdag:woensdag woordelijk:woordelijk wto:wto zakenman:zakenman zeegolven:zeegolf zelfbewustheid:zelfbewust
+zeugen:zeug zijzelf:zijzelf zogenoemde:zonoem zonnespiegels:zonnespiegel zuigen:zuig zwaarste:zwaarst
+zwinpolder:zwinpolder
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

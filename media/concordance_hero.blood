@@ -1,0 +1,275 @@
+/// The film at the top of concordance's README, set as a printed concordance: three words typed,
+/// each answered with every place it stands, the found word brought into one column. The places are
+/// what `examples/search` finds in its sample notes, the lines around them trimmed.
+/// Stage coordinates: 960 x 540 points. A silent loop that begins on a finished answer; past the
+/// end of the loop stands the cover, for the still of the social preview.
+namespace bloodshot.concordance_hero
+
+priv const PAPER: ui.Color = ui.Color.srgb(242u8, 236u8, 223u8, 1.0)
+priv const INK: ui.Color = ui.Color.srgb(29u8, 26u8, 22u8, 1.0)
+priv const FADED: ui.Color = ui.Color.srgb(103u8, 94u8, 82u8, 1.0)
+priv const RED: ui.Color = ui.Color.srgb(186u8, 19u8, 43u8, 1.0)
+
+priv const MID: f32 = 480.0
+/// The width of the line the word is typed on.
+priv const FIELD: f32 = 110.0
+
+/// The book face, from the system's font files.
+priv const ROMAN: u8 = 20u8
+priv const ITALIC: u8 = 21u8
+priv const UPRIGHT: str = "/System/Library/Fonts/NewYork.ttf"
+priv const SLANTED: str = "/System/Library/Fonts/NewYorkItalic.ttf"
+
+priv const TITLE: str = "Concordance"
+priv const SUB: str = "FULL-TEXT SEARCH FOR BLOOD"
+priv const LEAD: str = "You type"
+priv const FOOT: str = "An index of your structs, held in the memory of your program."
+
+/// Times in milliseconds. One typed word takes `ACT`: it is typed, its places come one after
+/// another and gather into the column, stay, and fade as the word is taken back.
+priv const ACT: u64 = 4400
+priv const LOOP: u64 = ACT * 3
+priv const TYPE_AT: u64 = 250
+priv const TYPE_FOR: u64 = 650
+priv const COMES: u64 = 850
+priv const APART: u64 = 110
+priv const FADE: u64 = 420
+priv const WAIT: u64 = 260
+priv const SLIDE: u64 = 850
+priv const LEAVES: u64 = 3750
+priv const ERASE_AT: u64 = 3950
+priv const ERASE_FOR: u64 = 380
+/// Where in the first act the loop begins: with everything in its place.
+priv const START: u64 = 2900
+
+/// One place of a word: what stands before it, the word as written, what follows, and the note.
+struct Place {
+    before: str, word: str, after: str, note: str,
+    wb: f32 = 0.0, ww: f32 = 0.0, wa: f32 = 0.0, wn: f32 = 0.0,
+}
+
+priv fn place(before: str, word: str, after: str, note: str) -> Place {
+    Place { before: before.clone(), word: word.clone(), after: after.clone(), note: note.clone() }
+}
+
+pub struct Shot {
+    typed: str, said: str, rows: Vec<Place>,
+    /// The width of the typed word after each of its letters, none first.
+    typed_at: Vec<f32> = [],
+    said_w: f32 = 0.0,
+}
+
+priv fn shot(act: u64) -> Shot {
+    if act == 0 {
+        Shot {
+            typed: "watr", said: "four places, though a letter is missing",
+            rows: [
+                place("hot brine of vinegar,", "water", ", salt and sugar", "Pickles"),
+                place("at a slant, so the", "water", "runs off.", "Pruning roses"),
+                place("pots in May.", "Water", "in the morning", "Tomatoes"),
+                place("Mix flour,", "water", "and the starter", "Sourdough bread"),
+            ],
+        }
+    } else if act == 1 {
+        Shot {
+            typed: "chai", said: "found before the word is finished",
+            rows: [
+                place("Bicycle", "chain", "", "Bicycle chain"),
+                place("Clean the", "chain", "with degreaser", "ibid."),
+                place("A", "chain", "checker shows the wear", "ibid."),
+                place("replace the", "chain", "before it eats", "ibid."),
+            ],
+        }
+    } else {
+        Shot {
+            typed: "свекла", said: "other forms of the word, and ё read as е",
+            rows: [
+                place("", "Свёкла", "на грядке", "Свёкла на грядке"),
+                place("Посеять", "свёклу", "в мае", "ibid."),
+                place("Молодой", "свёклой", "и ботвой", "ibid."),
+                place("", "Свёклу", "потушить отдельно", "Борщ"),
+            ],
+        }
+    }
+}
+
+/// The first `count` letters of `text`.
+priv fn begun(text: str, count: u64) -> str {
+    let end: u64 = 0
+    let taken: u64 = 0
+    while end < text.len() && taken < count {
+        end += 1
+        while end < text.len() && !text.is_char_boundary(end) { end += 1 }
+        taken += 1
+    }
+    text[0..end].clone()
+}
+
+priv fn width(text: str, size: f32, face: u8) -> f32 needs { bloodshot.TextHost } { bloodshot.exact_advance(text, size, face) }
+
+/// The shot of an act with its text measured by the faces that will draw it.
+priv fn set(act: u64) -> Shot needs { bloodshot.TextHost } {
+    let out = shot(act)
+    let letters: u64 = 0
+    for _ in out.typed.chars() { letters += 1 }
+    for count in 0..=letters { out.typed_at.push(width(begun(out.typed, count), 30.0, ROMAN)) }
+    out.said_w = width(out.said, 16.0, ITALIC)
+    for i in 0..out.rows.len() {
+        out.rows[i].wb = width(out.rows[i].before, 22.0, ROMAN)
+        out.rows[i].ww = width(out.rows[i].word, 23.0, ROMAN)
+        out.rows[i].wa = width(out.rows[i].after, 22.0, ROMAN)
+        out.rows[i].wn = width(out.rows[i].note, 14.0, ITALIC)
+    }
+    out
+}
+
+pub struct Book { shots: Vec<Shot>, title_w: f32, sub_w: f32, lead_w: f32, foot_w: f32 }
+
+priv fn rule(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel_spec(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { fill: ink })
+}
+
+/// Slow at both ends.
+priv fn eased(u: f32) -> f32 {
+    if u < 0.5 { 4.0 * u * u * u } else {
+        let left = 2.0 - 2.0 * u
+        1.0 - left * left * left * 0.5
+    }
+}
+
+/// `ink` at `shown` of its strength.
+priv fn faded(ink: ui.Color, shown: f32) -> ui.Color { ui.Color { a: ink.a * shown, ..ink } }
+
+/// One line of the concordance. At `settled` 0 it is set as an ordinary centred line, at 1 its
+/// found word stands in the middle column; `ruled` is how much of the line under it is drawn.
+priv fn line(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, row: Place, y: f32, settled: f32, ruled: f32, shown: f32) {
+    let text = bloodshot.TypeStyle.new(22.0, ROMAN, faded(INK, shown))
+    let word = bloodshot.TypeStyle.new(23.0, ROMAN, faded(RED, shown))
+    let note = bloodshot.TypeStyle.new(14.0, ITALIC, faded(FADED, shown))
+    let before_gap: f32 = if row.before.is_empty() { 0.0 } else { 7.0 }
+    let after_gap: f32 = if row.after.is_empty() || row.after.starts_with(",") { 1.0 } else { 7.0 }
+    let centred = MID - (row.wb + before_gap + row.ww + after_gap + row.wa) * 0.5 + row.wb + before_gap
+    let columned = MID - row.ww * 0.5
+    let left = centred + (columned - centred) * settled
+    if !row.before.is_empty() { stage.type_line(mut v, "$key-before", row.before, left - before_gap - row.wb, y + 1.0, text) }
+    stage.type_line(mut v, "$key-word", row.word, left, y, word)
+    rule(mut v, "$key-mark", left + row.ww * 0.5 * (1.0 - ruled), y + 29.0, row.ww * ruled, 2.0, faded(RED, shown * ruled))
+    if !row.after.is_empty() { stage.type_line(mut v, "$key-after", row.after, left + row.ww + after_gap, y + 1.0, text) }
+    stage.type_line(mut v, "$key-note", row.note, 888.0 - row.wn, y + 9.0, note)
+}
+
+priv fn frame(mut v: ui.View<bloodshot.PreviewMsg>) {
+    rule(mut v, "top1", 72.0, 44.0, 816.0, 2.5, INK)
+    rule(mut v, "top2", 72.0, 50.0, 816.0, 0.75, INK)
+    rule(mut v, "bottom1", 72.0, 490.0, 816.0, 0.75, INK)
+    rule(mut v, "bottom2", 72.0, 494.0, 816.0, 2.5, INK)
+}
+
+priv fn cover(b: Book, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    stage.type_line(mut v, "cover-title", TITLE, MID - b.title_w * 0.5, 78.0, bloodshot.TypeStyle.new(92.0, ROMAN, INK))
+    let sub = bloodshot.TypeStyle.new(13.0, ROMAN, RED).tracking(0.28)
+    stage.type_line(mut v, "cover-sub", SUB, MID - b.sub_w * 0.5, 192.0, sub)
+    let rows = b.shots[0].rows.clone()
+    for i in 0..rows.len() { line(mut v, mut stage, "cover$i", rows[i], 246.0 + i.to_f32() * 46.0, 1.0, 1.0, 1.0) }
+    let foot = bloodshot.TypeStyle.new(16.0, ITALIC, FADED)
+    stage.type_line(mut v, "cover-foot", FOOT, MID - b.foot_w * 0.5, 456.0, foot)
+}
+
+priv fn page(b: Book, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let clock = (t + bloodshot.ms(START)) % bloodshot.ms(LOOP)
+    let act = clock / bloodshot.ms(ACT)
+    let at = clock % bloodshot.ms(ACT)
+    let now = b.shots[act].clone()
+    stage.type_line(mut v, "title", TITLE, MID - b.title_w * 54.0 / 184.0, 66.0, bloodshot.TypeStyle.new(54.0, ROMAN, INK))
+    let sub = bloodshot.TypeStyle.new(13.0, ROMAN, RED).tracking(0.28)
+    stage.type_line(mut v, "sub", SUB, MID - b.sub_w * 0.5, 136.0, sub)
+
+    // The field stands still; only the letters in it and the caret move.
+    let letters = now.typed_at.len() - 1
+    let typing = bloodshot.ramp(at, bloodshot.ms(TYPE_AT), bloodshot.ms(TYPE_FOR))
+    let erasing = bloodshot.ramp(at, bloodshot.ms(ERASE_AT), bloodshot.ms(ERASE_FOR))
+    let count = (typing * (1.0 - erasing) * letters.to_f32() + 0.01).to_u64()
+    let drawn: str = if count == 0 { " " } else { begun(now.typed, count) }
+    let x = MID - (b.lead_w + 12.0 + FIELD) * 0.5
+    stage.type_line(mut v, "lead", LEAD, x, 184.0, bloodshot.TypeStyle.new(21.0, ITALIC, FADED))
+    let start = x + b.lead_w + 12.0
+    stage.type_line(mut v, "typed", drawn, start, 175.0, bloodshot.TypeStyle.new(30.0, ROMAN, INK))
+    rule(mut v, "under", start, 212.0, FIELD, 1.0, FADED)
+    rule(mut v, "caret", start + now.typed_at[count] + 3.0, 180.0, 1.5, 28.0, RED)
+
+    let stays = 1.0 - eased(bloodshot.ramp(at, bloodshot.ms(LEAVES), bloodshot.ms(FADE)))
+    for i in 0..now.rows.len() {
+        let comes = COMES + APART * i
+        let shown = eased(bloodshot.ramp(at, bloodshot.ms(comes), bloodshot.ms(FADE))) * stays
+        if shown <= 0.001 { continue }
+        let settled = eased(bloodshot.ramp(at, bloodshot.ms(comes + WAIT), bloodshot.ms(SLIDE)))
+        let ruled = eased(bloodshot.ramp(at, bloodshot.ms(comes + WAIT + SLIDE - 150), bloodshot.ms(FADE)))
+        let rise = 6.0 * (1.0 - eased(bloodshot.ramp(at, bloodshot.ms(comes), bloodshot.ms(FADE + 200))))
+        line(mut v, mut stage, "a$act-$i", now.rows[i], 250.0 + i.to_f32() * 44.0 + rise, settled, ruled, shown)
+    }
+    let said_shown = eased(bloodshot.ramp(at, bloodshot.ms(COMES + APART * 3 + WAIT + SLIDE), bloodshot.ms(FADE))) * stays
+    if said_shown > 0.001 {
+        let said = bloodshot.TypeStyle.new(16.0, ITALIC, faded(FADED, said_shown))
+        stage.type_line(mut v, "said$act", now.said, MID - now.said_w * 0.5, 456.0, said)
+    }
+}
+
+impl bloodshot.Painter for Book {
+    fn draw(b: Book, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let root_st = v.style(ui.Style { bg: .Some(PAPER) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            frame(mut v)
+            if t >= bloodshot.ms(LOOP) { cover(b, mut stage, mut v) } else { page(b, t, mut stage, mut v) }
+        }
+    }
+}
+
+priv fn build_scene() -> bloodshot.Scene<Book> needs { bloodshot.TextHost } fails { bloodshot.Error } {
+    assert bloodshot.register_font_file(UPRIGHT, ROMAN)
+    assert bloodshot.register_font_file(SLANTED, ITALIC)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Words")
+    seq.seek(bloodshot.ms(LOOP))
+    let _ = seq.beat("Cover")
+    seq.seek(bloodshot.ms(LOOP + 500))
+    bloodshot.Scene<Book> {
+        title: "Concordance", duration_ns: bloodshot.ms(LOOP + 500), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec.hd1080p60()
+        rig: Book {
+            shots: [set(0), set(1), set(2)],
+            title_w: width(TITLE, 92.0, ROMAN),
+            sub_w: width(SUB, 13.0, ROMAN) + 25.0 * 0.28 * 13.0,
+            lead_w: width(LEAD, 21.0, ITALIC),
+            foot_w: width(FOOT, 16.0, ITALIC),
+        },
+        audio: [], auto_glide: true,
+        fonts: [
+            bloodshot.FontSpec { slot: ROMAN, spec: UPRIGHT.clone() },
+            bloodshot.FontSpec { slot: ITALIC, spec: SLANTED.clone() },
+        ]
+        cuts: [bloodshot.ms(LOOP)]
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        match params.finish()? {
+            .Some(opts) => bloodshot.run_scene_cli(build_scene()?, opts),
+            .None => 0u8
+        }
+    } catch {
+        e => { std.sys.Stdio.eprintln("concordance hero: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

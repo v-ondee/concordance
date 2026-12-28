@@ -1,0 +1,366 @@
+namespace snowball
+
+// A tree of commands for each routine, as the Snowball compiler reads them.
+
+/// A command or an arithmetic expression: what it is, the name or literal it carries, and its parts.
+pub struct Node {
+    op: str
+    text: str = ""
+    kids: Vec<Node> = []
+    /// Which among of the routine it is, for `substring` and `among`.
+    among: u64 = 0
+}
+
+/// One string of an among, the routine that has to hold for it and the number of its action.
+pub struct Case {
+    text: str
+    when: str
+    action: u64
+}
+
+pub struct Among {
+    cases: Vec<Case> = []
+    actions: Vec<Node> = []
+    /// Run after any match, before the action.
+    starter: Vec<Node> = []
+    backward: bool = false
+}
+
+pub struct Routine {
+    name: str
+    backward: bool
+    body: Node
+    /// The amongs whose number is kept in the routine.
+    amongs: Vec<u64> = []
+}
+
+pub struct Program {
+    routines: Vec<Routine> = []
+    integers: Vec<str> = []
+    booleans: Vec<str> = []
+    strings: Vec<str> = []
+    /// The characters of each grouping.
+    groupings: Map<str, Set<u32>> = Map.new()
+    amongs: Vec<Among> = []
+}
+
+struct Parser {
+    tokens: Vec<Token>
+    at: u64 = 0
+    program: Program = Program {}
+    /// The among a `substring` has begun and no `among` has taken.
+    waiting: u64 = 0
+    has_waiting: bool = false
+    backward: bool = false
+    used: Vec<u64> = []
+}
+
+priv fn Parser.peek(p: Parser) -> str {
+    if p.tokens[p.at].kind == Kind.Literal { return "'" }
+    p.tokens[p.at].text.clone()
+}
+
+priv fn Parser.kind(p: Parser) -> Kind { p.tokens[p.at].kind }
+
+priv fn Parser.take(mut p: Parser) -> str {
+    let text = p.tokens[p.at].text.clone()
+    if p.tokens[p.at].kind != Kind.End { p.at += 1 }
+    text
+}
+
+priv fn Parser.eat(mut p: Parser, what: str) -> bool {
+    if p.kind() == Kind.Literal || p.tokens[p.at].text != what { return false }
+    p.at += 1
+    true
+}
+
+priv fn Parser.expect(mut p: Parser, what: str) fails { std.Malformed } {
+    if !p.eat(what) {
+        let found = p.peek()
+        let line = p.tokens[p.at].line
+        dbg("line $line: $what expected, $found found")
+        fail std.Malformed { at: 0 }
+    }
+}
+
+priv fn number_of(text: str) -> Node { Node { op: "number", text: text.clone() } }
+
+/// `lenof` counts characters and `sizeof` bytes, as positions do. A literal is measured at once; a
+/// string when the word is stemmed.
+priv fn Parser.length_of(mut p: Parser, bytes: bool) -> Node {
+    if p.kind() != Kind.Literal { return Node { op: if bytes { "sizeof" } else { "lenof" }, text: p.take() } }
+    let text = p.take()
+    let n: u64 = 0
+    if bytes {
+        n = text.len()
+    } else {
+        for _ in text.chars() { n += 1 }
+    }
+    number_of("$n")
+}
+
+priv fn Parser.atom(mut p: Parser) -> Node fails { std.Malformed } {
+    if p.eat("(") {
+        let inner = p.arithmetic()?
+        p.expect(")")?
+        return inner
+    }
+    if p.eat("-") { return Node { op: "negate", kids: [p.atom()?] } }
+    if p.kind() == Kind.Number {
+        let digits = p.take()
+        return number_of(digits)
+    }
+    let name = p.take()
+    match name {
+        "cursor" | "limit" | "len" | "size" | "maxint" | "minint" => Node { op: name.clone() },
+        "lenof" | "sizeof" => p.length_of(name == "sizeof"),
+        _ => Node { op: "integer", text: move name },
+    }
+}
+
+priv fn Parser.product(mut p: Parser) -> Node fails { std.Malformed } {
+    let left = p.atom()?
+    while p.peek() == "*" || p.peek() == "/" {
+        let op = p.take()
+        left = Node { op: "math", text: move op, kids: [move left, p.atom()?] }
+    }
+    left
+}
+
+priv fn Parser.arithmetic(mut p: Parser) -> Node fails { std.Malformed } {
+    let left = p.product()?
+    while p.peek() == "+" || p.peek() == "-" {
+        let op = p.take()
+        left = Node { op: "math", text: move op, kids: [move left, p.product()?] }
+    }
+    left
+}
+
+/// A literal or the name of a string.
+priv fn Parser.text_argument(mut p: Parser) -> Node {
+    if p.kind() == Kind.Literal { Node { op: "literal", text: p.take() } } else { Node { op: "string", text: p.take() } }
+}
+
+/// What `$` begins: a test of integers or an assignment to one.
+priv fn Parser.dollar(mut p: Parser) -> Node fails { std.Malformed } {
+    let relations: Vec<str> = ["==", "!=", "<", "<=", ">", ">="]
+    let assignments: Vec<str> = ["=", "+=", "-=", "*=", "/="]
+    if p.eat("(") {
+        let left = p.arithmetic()?
+        let op = p.take()
+        let right = p.arithmetic()?
+        p.expect(")")?
+        return Node { op: "relation", text: move op, kids: [move left, move right] }
+    }
+    let name = p.take()
+    let op = p.take()
+    if assignments.contains(op) {
+        return Node { op: "set_integer", text: move op, kids: [Node { op: "integer", text: move name }, p.arithmetic()?] }
+    }
+    if !relations.contains(op) {
+        dbg("a command on a string variable is not supported: $name")
+        fail std.Malformed { at: 0 }
+    }
+    Node { op: "relation", text: move op, kids: [Node { op: "integer", text: move name }, p.arithmetic()?] }
+}
+
+/// The number the among being built has: the one a `substring` began, or a new one.
+priv fn Parser.open_among(mut p: Parser) -> u64 {
+    let id = p.program.amongs.len()
+    p.program.amongs.push(Among { backward: p.backward })
+    p.used.push(id)
+    id
+}
+
+priv fn Parser.among(mut p: Parser) -> Node fails { std.Malformed } {
+    p.expect("(")?
+    let had = p.has_waiting
+    let id: u64 = if had { p.waiting } else { p.open_among() }
+    p.has_waiting = false
+    let cases: Vec<Case> = []
+    let actions: Vec<Node> = []
+    let starter: Vec<Node> = []
+    // The first of the strings that wait for an action.
+    let pending: u64 = 0
+    while !p.eat(")") {
+        if p.kind() == Kind.Literal {
+            let text = p.take()
+            let when: str = if p.kind() == Kind.Name { p.take() } else { "" }
+            cases.push(Case { text: move text, when: move when, action: 0 })
+        } else {
+            let action = p.command()?
+            if cases.is_empty() {
+                starter.push(move action)
+                continue
+            }
+            actions.push(move action)
+            for i in pending..cases.len() {
+                cases[i] = Case { text: cases[i].text.clone(), when: cases[i].when.clone(), action: actions.len() }
+            }
+            pending = cases.len()
+        }
+    }
+    if pending < cases.len() {
+        actions.push(Node { op: "true" })
+        for i in pending..cases.len() {
+            cases[i] = Case { text: cases[i].text.clone(), when: cases[i].when.clone(), action: actions.len() }
+        }
+    }
+    let backward = p.program.amongs[id].backward
+    p.program.amongs[id] = Among { cases: move cases, actions: move actions, starter: move starter, backward }
+    Node { op: if had { "chosen" } else { "among" }, among: id }
+}
+
+priv fn Parser.command(mut p: Parser) -> Node fails { std.Malformed } {
+    let left = p.operand()?
+    while true {
+        let op = p.peek()
+        if op != "or" && op != "and" { break }
+        let parts: Vec<Node> = [move left]
+        while p.eat(op) { parts.push(p.operand()?) }
+        left = Node { op: move op, kids: move parts }
+    }
+    left
+}
+
+priv fn Parser.one(mut p: Parser, op: str) -> Node fails { std.Malformed } {
+    Node { op: op.clone(), kids: [p.command_operand()?] }
+}
+
+/// What a prefix command applies to: one operand, not an `or` chain.
+priv fn Parser.command_operand(mut p: Parser) -> Node fails { std.Malformed } { p.operand()? }
+
+priv fn Parser.operand(mut p: Parser) -> Node fails { std.Malformed } {
+    if p.kind() == Kind.Literal { return Node { op: "literal", text: p.take() } }
+    let word = p.take()
+    match word {
+        "(" => {
+            let parts: Vec<Node> = []
+            while !p.eat(")") { parts.push(p.command()?) }
+            Node { op: "sequence", kids: move parts }
+        }
+        "backwards" => {
+            let before = p.backward
+            p.backward = true
+            let inner = p.operand()?
+            p.backward = before
+            Node { op: "backwards", kids: [move inner] }
+        }
+        "not" | "test" | "try" | "do" | "fail" | "goto" | "gopast" | "repeat" => p.one(word)?,
+        "loop" | "atleast" => {
+            let times = p.arithmetic()?
+            Node { op: word.clone(), kids: [move times, p.operand()?] }
+        }
+        "hop" | "tomark" | "atmark" => Node { op: word.clone(), kids: [p.arithmetic()?] },
+        "setmark" => Node { op: "set_integer", text: "=", kids: [Node { op: "integer", text: p.take() }, Node { op: "cursor" }] },
+        "$" => p.dollar()?,
+        "[" => Node { op: "[" },
+        "]" => Node { op: "]" },
+        "<-" | "insert" | "<+" | "attach" | "=" => Node { op: word.clone(), kids: [p.text_argument()] },
+        "delete" => Node { op: "<-", kids: [Node { op: "literal" }] },
+        "->" | "=>" => Node { op: word.clone(), text: p.take() },
+        "set" | "unset" => Node { op: word.clone(), text: p.take() },
+        "non" => {
+            let _ = p.eat("-")
+            Node { op: "non", text: p.take() }
+        }
+        "next" | "tolimit" | "atlimit" | "true" | "false" => Node { op: word.clone() },
+        "?" => Node { op: "true" },
+        "substring" => {
+            let id = p.open_among()
+            p.waiting = id
+            p.has_waiting = true
+            Node { op: "substring", among: id }
+        }
+        "among" => p.among()?,
+        "setlimit" => {
+            let bound = p.operand()?
+            p.expect("for")?
+            Node { op: "setlimit", kids: [move bound, p.operand()?] }
+        }
+        "reverse" => {
+            dbg("reverse is not supported")
+            fail std.Malformed { at: 0 }
+        }
+        _ => Node { op: "name", text: move word },
+    }
+}
+
+priv fn Parser.names(mut p: Parser) -> Vec<str> fails { std.Malformed } {
+    p.expect("(")?
+    let out: Vec<str> = []
+    while !p.eat(")") { out.push(p.take()) }
+    out
+}
+
+/// `'abc' + v - 'x'`: the characters of the parts added and taken away in turn.
+priv fn Parser.grouping(mut p: Parser) -> Set<u32> fails { std.Malformed } {
+    let out: Set<u32> = Set.new()
+    let adding = true
+    while true {
+        if p.kind() == Kind.Literal {
+            let text = p.take()
+            for c in text.chars() {
+                let scalar: u32 = c
+                if adding { let _ = out.insert(scalar) } else { let _ = out.remove(scalar) }
+            }
+        } else {
+            let name = p.take()
+            let .Some(other) = p.program.groupings.lookup(name) else {
+                dbg("no grouping $name")
+                fail std.Malformed { at: 0 }
+            }
+            for c in other.items_view() {
+                if adding { let _ = out.insert(c) } else { let _ = out.remove(c) }
+            }
+        }
+        if p.eat("+") {
+            adding = true
+        } else if p.eat("-") {
+            adding = false
+        } else {
+            break
+        }
+    }
+    out
+}
+
+priv fn Parser.declaration(mut p: Parser) fails { std.Malformed } {
+    let word = p.take()
+    match word {
+        "integers" => p.program.integers = p.names()?,
+        "booleans" => p.program.booleans = p.names()?,
+        "strings" => p.program.strings = p.names()?,
+        "routines" | "externals" | "groupings" => { let _ = p.names()? }
+        "backwardmode" => {
+            p.expect("(")?
+            p.backward = true
+            while !p.eat(")") { p.declaration()? }
+            p.backward = false
+        }
+        "define" => {
+            let name = p.take()
+            if p.eat("as") {
+                p.used = []
+                p.has_waiting = false
+                let backward = p.backward
+                let body = p.command()?
+                p.program.routines.push(Routine { name: move name, backward, body: move body, amongs: p.used.clone() })
+            } else {
+                let characters = p.grouping()?
+                p.program.groupings.insert(move name, move characters)
+            }
+        }
+        _ => {
+            let line = p.tokens[p.at].line
+            dbg("line $line: not a declaration: $word")
+            fail std.Malformed { at: 0 }
+        }
+    }
+}
+
+pub fn parse(src: str) -> Program fails { std.Malformed } {
+    let p = Parser { tokens: tokens_of(src)? }
+    while p.kind() != Kind.End { p.declaration()? }
+    std.mem.replace(mut p.program, Program {})
+}

@@ -1,0 +1,32 @@
+namespace concordance.stem.sesotho
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+balemo:lemo ileengba:ileengb waleme:waleme moengle:engle lilema:lem engengse:engengse ileboi:ilebo
+boiengli:engl ongleile:ongle oaengisa:oaeng seleetse:le angengela:angeng anoleang:anole maengong:eng
+elaleeng:elale anaengwa:anaeng lelea:le etseengnyana:etse nyanaleana:nyanale meengano:me isaleoa:isale
+aengi:aeng
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

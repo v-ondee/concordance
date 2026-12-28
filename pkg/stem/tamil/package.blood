@@ -1,0 +1,9 @@
+/// `concordance.stem.tamil`: the Snowball stemmer of Tamil for `concordance`.
+Package {
+    name: "concordance.stem.tamil"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

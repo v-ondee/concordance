@@ -1,0 +1,92 @@
+namespace concordance.stem.danish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a abisj:abisj adja:adja afbilder:afbild afgud:afgud afkræftet:afkræft afskær:afskær afvende:afv
+ahiezers:ahiez akatitens:akatit aleksandrinernes:aleksandrin alsdyrkeme:alsdyrkem amfipolis:amfipolis
+amramiternes:amramit anger:ang ansatte:ansat anæerkongerne:anæerkong aramæerne:aramæ arkiternes:arkit
+arzas:arza aske:ask attrå:attrå azuba:azuba bagtalerens:bagtal banke:bank baruk:baruk bedestedet:bedested
+befolkning:befolkning begærede:begæred bekymringer:bekymring benhadad:benhadad berotaj:berotaj
+beskæmmer:beskæm bestænkelsen:bestænk beten:bet bevar:bevar bigvaj:bigvaj bitja:bitja bjørnes:bjørn
+blodet:blod blusset:blus boler:bol bortføre:bortfør bosat:bosat bringe:bring brus:brus brændoffet:brændof
+buerne:buern byd:byd byret:byr bærende:bær bønner:bøn cyprestræ:cyprestræ damaskenernes:damasken
+dejen:dej der:der diadem:diadem djærve:djærv drager:drag dristigt:drist drømmetyder:drømmetyd dvd'en:dvd
+dyrkede:dyrked døbte:døbt dørflader:dørflad edomit:edomit efterfulgt:efterfulg egentlig:egent elda:elda
+elisjeba:elisjeba elskov:elskov endsige:ends enos:eno erlægge:erlæg eurakvilo:eurakvilo fadet:fad
+fangers:fang fastsatte:fastsat fejle:fejl figentræer:figentræ fint:fint fjendske:fjendsk flint:flint
+flyve:flyv fodtvæt:fodtvæt forandring:forandring forblæste:forblæst fordømte:fordømt forfulgte:forfulg
+forhadte:forhad forhørte:forhørt forlangt:forlang formodet:formod forpligtet:forp forseglet:forsegl
+forstå:forstå fortjene:fortj forudviden:forudvid fosterbroder:fosterbrod frelsen:frels fremsat:fremsat
+frikendes:frik frugten:frugt ftnder:ftnder fuldmoden:fuldmod fåre:får fængselets:fængsel fødtes:født
+ført:ført galger:galg gavmildhed:gavmild gem:gem gennemdrukne:gennemdrukn gerars:gerar giftede:gifted
+gjaldt:gjald glæd:glæd gold:gold gravsteder:gravsted grundes:grund grækers:græk gtehustru:gtehustru
+gudsdyrkelse:gudsdyrk guldrør:guldrør gyptisk:gyptisk gørvitterligt:gørvitter hahakkuk:hahakkuk
+haltede:halted hananis:hananis harhaja:harhaja hassjub:hassjub hazarmavet:hazarmav hedt:hedt
+helligdommen:helligdom hemuels:hemuel hentes:hent hermonbjergets:hermonbjerg hesjbon:hesjbon hildes:hild
+hinsides:hinsid hjemvjen:hjemvj hnivene:hniv hopped:hopped hotams:hotam hozes:hoz hundredeførerne:hundredefør
+husgudens:husgud hverttredje:hverttredj hvælvingen:hvælving håber:håb hårdest:hårdest hængt:hæng
+hævnes:hævn højsædet:højsæd høstmand:høstmand ihjelslå:ihjelslå ildstøtte:ildstøt inderlig:inder
+indhentet:indhent indser:inds indvendigt:indvend iskænked:iskænked itamars:itamar jagtredskaber:jagtredskab
+jazeja:jazeja jekonja:jekonja jernåg:jernåg jiddo:jiddo jo:jo jomfrustand:jomfrustand josafats:josafat
+judæisk:judæisk kains:kain kamiternes:kamit kappeflig:kappef kazin:kazin kendeligt:kend kilikien:kiliki
+klages:klag klippespids:klippespid kløvet:kløv knæler:knæl kold:kold kongerige:konger korsdøden:korsdød
+kransene:krans krigsvante:krigsvant krydret:krydr kul:kul kusjiten:kusjit kværnen:kværn
+kæmpeslægten:kæmpeslæg køds:kød lamas:lama landshøvdinger:landshøvding laved:laved legede:leged
+lempeligt:lemp leviteme:levitem ligblegt:ligbleg linnedbælte:linnedbælt lodningen:lodning
+lovprisningsofre:lovprisningsofr lullet:lul lykkeguden:lykkegud lytter:lyt lækkerbidskener:lækkerbidsken
+læsses:læs lønlig:løn løvhyttefesten:løvhyttefest mahat:mahat manahat:manahat manglet:mangl matt:mat
+medfølgende:medfølg meld:meld menneskebud:menneskebud meraja:meraja middags:middag milkoms:milkom
+miskundheden:miskund moden:mod morbrødere:morbrød mosess:moses murere:mur målestok:målestok
+mærketegn:mærketegn nabarajim:nabarajim nakker:nak navngivne:navngivn nedbrydelse:nedbryd nedsluge:nedslug
+neko:neko nikaels:nikael nordlig:nord nådegaven:nådegav næste:næst o'brien:o'bri offrguld:offrguld
+oliebrødkage:oliebrødkag omgiver:omgiv omskiftelse:omskift ondskab:ondskab opdragere:opdrag opgår:opgår
+oplade:oplad oppe:opp opskriv:opskriv optalt:optalt ords:ord overdækkede:overdækked overhøre:overhør
+overskride:overskrid overvinde:overvind palme:palm partiske:partisk pengebøde:pengebød persiske:persisk
+piner:pin plasteret:plast portens:port priska:priska præker:præk pur:pur påkende:påk pæle:pæl ramtes:ramt
+rbarhed:rbar regeringstid:regeringstid remaljas:remalja retfærdiges:retfærd reves:rev rigtige:rigt
+rkenland:rkenland rosj:rosj ruste:rust rytterne:ryt rædselslagen:rædselslag røgelseofferet:røgelseof
+sabbalsdagen:sabbalsdag sakarias:sakaria salved:salved sammenhæng:sammenhæng samvittigheder:samvit sans:san
+seerne:seern seldøde:seldød ser:ser sigs:sig siniterne:sinit sjas:sjas sjemer:sjem sjitim:sjitim skabe:skab
+skare:skar skifeter:skifet skjolddrageren:skjolddrag skrift:skrift skrøbelig:skrøb skyder:skyd
+skyndede:skynded skændes:skænd skønhedsmidler:skønhedsmidl slangers:slang
+slotshøvedsmanden:slotshøvedsmand slægtebogen:slægtebog smertefuld:smertefuld smæded:smæded
+snævreste:snævrest soningsvæder:soningsvæd spejdede:spejded splittelser:split spurvenes:spurv
+stadfæste:stadfæst standsede:standsed stel:stel stensætningen:stensætning stinke:stink stoppede:stopped
+straks:strak stridsmændenes:stridsmænd strør:strør stået:stået størst:størst surdejgen:surdejg
+svidende:svid svovlgule:svovlgul syder:syd syndig:synd syttende:syt sæk:sæk søjlehovedeme:søjlehovedem
+sønderbryder:sønderbryd sørg:sørg tagbygningen:tagbygning talitha:talitha tarv:tarv teltets:telt
+thaddæus:thaddæus tifange:tifang tildække:tildæk tilhyllet:tilhyl tilnavn:tilnavn tilsvor:tilsvor
+tingene:ting tjenlige:tjen tomme:tom tramper:tramp trolddommen:trolddom truget:trug trældommen:trældom
+trættekær:trættekær turteldue:turteldu tværstængerne:tværstæng tyrekalven:tyrekalv tårer:tår
+tærskeslæder:tærskeslæd tørsten:tørst udbrød:udbrød udfør:udfør udkigsmarken:udkigsmark udredes:udred
+udskilt:udskilt udstedt:udsted udtørrede:udtørred uels:uel ugræsset:ugræs ulykke:ulyk
+undergangens:undergang undertryktes:undertryk undtaget:undtag urenbed:urenbed uskyldig:uskyld utugt:utug
+vadested:vadested vandet:vand vanhelds:vanheld varetage:varetag vedkende:vedk velbebag:velbebag vendtes:vend
+vidde:vid vildfarende:vildfar vindunk:vindunk vintræet:vintræ vognborgen:vognborg voldsomhed:voldsom
+vrinsker:vrinsk væderen:væd væltet:vælt vævede:væved ynkedes:ynked zamzummiter:zamzummit zenas:zena
+zilletaj:zilletaj åbenmundet:åbenmund ældgammelt:ældgammelt øgede:øged
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

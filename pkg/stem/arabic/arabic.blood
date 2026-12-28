@@ -1,0 +1,2090 @@
+namespace concordance.stem.arabic
+
+// Made by `tools/snowball` from `arabic.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Arabic, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "arabic", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    b_is_noun: bool = false
+    b_is_verb: bool = false
+    b_is_defined: bool = false
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 217 {
+            if w.eq("ً") {
+                return 1
+            }
+            if w.eq("ٌ") {
+                return 1
+            }
+            if w.eq("ٍ") {
+                return 1
+            }
+            if w.eq("َ") {
+                return 1
+            }
+            if w.eq("ُ") {
+                return 1
+            }
+            if w.eq("ِ") {
+                return 1
+            }
+            if w.eq("ْ") {
+                return 1
+            }
+            if w.eq("ّ") {
+                return 1
+            }
+            if w.eq("ـ") {
+                return 2
+            }
+            if w.eq("٠") {
+                return 3
+            }
+            if w.eq("١") {
+                return 4
+            }
+            if w.eq("٢") {
+                return 5
+            }
+            if w.eq("٣") {
+                return 6
+            }
+            if w.eq("٤") {
+                return 7
+            }
+            if w.eq("٥") {
+                return 8
+            }
+            if w.eq("٦") {
+                return 9
+            }
+            if w.eq("٧") {
+                return 10
+            }
+            if w.eq("٨") {
+                return 11
+            }
+            if w.eq("٩") {
+                return 12
+            }
+        }
+        else if byte == 239 {
+            if w.eq("ﺀ") {
+                return 13
+            }
+            if w.eq("ﺃ") {
+                return 14
+            }
+            if w.eq("ﺄ") {
+                return 14
+            }
+            if w.eq("ﺇ") {
+                return 15
+            }
+            if w.eq("ﺈ") {
+                return 15
+            }
+            if w.eq("ﺋ") {
+                return 16
+            }
+            if w.eq("ﺌ") {
+                return 16
+            }
+            if w.eq("ﺉ") {
+                return 16
+            }
+            if w.eq("ﺊ") {
+                return 16
+            }
+            if w.eq("ﺁ") {
+                return 17
+            }
+            if w.eq("ﺂ") {
+                return 17
+            }
+            if w.eq("ﺅ") {
+                return 18
+            }
+            if w.eq("ﺆ") {
+                return 18
+            }
+            if w.eq("ﺍ") {
+                return 19
+            }
+            if w.eq("ﺎ") {
+                return 19
+            }
+            if w.eq("ﺏ") {
+                return 20
+            }
+            if w.eq("ﺐ") {
+                return 20
+            }
+            if w.eq("ﺑ") {
+                return 20
+            }
+            if w.eq("ﺒ") {
+                return 20
+            }
+            if w.eq("ﺓ") {
+                return 21
+            }
+            if w.eq("ﺔ") {
+                return 21
+            }
+            if w.eq("ﺗ") {
+                return 22
+            }
+            if w.eq("ﺘ") {
+                return 22
+            }
+            if w.eq("ﺕ") {
+                return 22
+            }
+            if w.eq("ﺖ") {
+                return 22
+            }
+            if w.eq("ﺛ") {
+                return 23
+            }
+            if w.eq("ﺜ") {
+                return 23
+            }
+            if w.eq("ﺚ") {
+                return 23
+            }
+            if w.eq("ﺙ") {
+                return 23
+            }
+            if w.eq("ﺟ") {
+                return 24
+            }
+            if w.eq("ﺠ") {
+                return 24
+            }
+            if w.eq("ﺝ") {
+                return 24
+            }
+            if w.eq("ﺞ") {
+                return 24
+            }
+            if w.eq("ﺣ") {
+                return 25
+            }
+            if w.eq("ﺤ") {
+                return 25
+            }
+            if w.eq("ﺡ") {
+                return 25
+            }
+            if w.eq("ﺢ") {
+                return 25
+            }
+            if w.eq("ﺧ") {
+                return 26
+            }
+            if w.eq("ﺨ") {
+                return 26
+            }
+            if w.eq("ﺥ") {
+                return 26
+            }
+            if w.eq("ﺦ") {
+                return 26
+            }
+            if w.eq("ﺩ") {
+                return 27
+            }
+            if w.eq("ﺪ") {
+                return 27
+            }
+            if w.eq("ﺫ") {
+                return 28
+            }
+            if w.eq("ﺬ") {
+                return 28
+            }
+            if w.eq("ﺭ") {
+                return 29
+            }
+            if w.eq("ﺮ") {
+                return 29
+            }
+            if w.eq("ﺯ") {
+                return 30
+            }
+            if w.eq("ﺰ") {
+                return 30
+            }
+            if w.eq("ﺳ") {
+                return 31
+            }
+            if w.eq("ﺴ") {
+                return 31
+            }
+            if w.eq("ﺱ") {
+                return 31
+            }
+            if w.eq("ﺲ") {
+                return 31
+            }
+            if w.eq("ﺷ") {
+                return 32
+            }
+            if w.eq("ﺸ") {
+                return 32
+            }
+            if w.eq("ﺵ") {
+                return 32
+            }
+            if w.eq("ﺶ") {
+                return 32
+            }
+            if w.eq("ﺻ") {
+                return 33
+            }
+            if w.eq("ﺼ") {
+                return 33
+            }
+            if w.eq("ﺹ") {
+                return 33
+            }
+            if w.eq("ﺺ") {
+                return 33
+            }
+            if w.eq("ﺿ") {
+                return 34
+            }
+            if w.eq("ﻀ") {
+                return 34
+            }
+            if w.eq("ﺽ") {
+                return 34
+            }
+            if w.eq("ﺾ") {
+                return 34
+            }
+            if w.eq("ﻃ") {
+                return 35
+            }
+            if w.eq("ﻄ") {
+                return 35
+            }
+            if w.eq("ﻁ") {
+                return 35
+            }
+            if w.eq("ﻂ") {
+                return 35
+            }
+            if w.eq("ﻇ") {
+                return 36
+            }
+            if w.eq("ﻈ") {
+                return 36
+            }
+            if w.eq("ﻅ") {
+                return 36
+            }
+            if w.eq("ﻆ") {
+                return 36
+            }
+            if w.eq("ﻋ") {
+                return 37
+            }
+            if w.eq("ﻌ") {
+                return 37
+            }
+            if w.eq("ﻉ") {
+                return 37
+            }
+            if w.eq("ﻊ") {
+                return 37
+            }
+            if w.eq("ﻏ") {
+                return 38
+            }
+            if w.eq("ﻐ") {
+                return 38
+            }
+            if w.eq("ﻍ") {
+                return 38
+            }
+            if w.eq("ﻎ") {
+                return 38
+            }
+            if w.eq("ﻓ") {
+                return 39
+            }
+            if w.eq("ﻔ") {
+                return 39
+            }
+            if w.eq("ﻑ") {
+                return 39
+            }
+            if w.eq("ﻒ") {
+                return 39
+            }
+            if w.eq("ﻗ") {
+                return 40
+            }
+            if w.eq("ﻘ") {
+                return 40
+            }
+            if w.eq("ﻕ") {
+                return 40
+            }
+            if w.eq("ﻖ") {
+                return 40
+            }
+            if w.eq("ﻛ") {
+                return 41
+            }
+            if w.eq("ﻜ") {
+                return 41
+            }
+            if w.eq("ﻙ") {
+                return 41
+            }
+            if w.eq("ﻚ") {
+                return 41
+            }
+            if w.eq("ﻟ") {
+                return 42
+            }
+            if w.eq("ﻠ") {
+                return 42
+            }
+            if w.eq("ﻝ") {
+                return 42
+            }
+            if w.eq("ﻞ") {
+                return 42
+            }
+            if w.eq("ﻣ") {
+                return 43
+            }
+            if w.eq("ﻤ") {
+                return 43
+            }
+            if w.eq("ﻡ") {
+                return 43
+            }
+            if w.eq("ﻢ") {
+                return 43
+            }
+            if w.eq("ﻧ") {
+                return 44
+            }
+            if w.eq("ﻨ") {
+                return 44
+            }
+            if w.eq("ﻥ") {
+                return 44
+            }
+            if w.eq("ﻦ") {
+                return 44
+            }
+            if w.eq("ﻫ") {
+                return 45
+            }
+            if w.eq("ﻬ") {
+                return 45
+            }
+            if w.eq("ﻩ") {
+                return 45
+            }
+            if w.eq("ﻪ") {
+                return 45
+            }
+            if w.eq("ﻭ") {
+                return 46
+            }
+            if w.eq("ﻮ") {
+                return 46
+            }
+            if w.eq("ﻯ") {
+                return 47
+            }
+            if w.eq("ﻰ") {
+                return 47
+            }
+            if w.eq("ﻳ") {
+                return 48
+            }
+            if w.eq("ﻴ") {
+                return 48
+            }
+            if w.eq("ﻱ") {
+                return 48
+            }
+            if w.eq("ﻲ") {
+                return 48
+            }
+            if w.eq("ﻻ") {
+                return 49
+            }
+            if w.eq("ﻼ") {
+                return 49
+            }
+            if w.eq("ﻷ") {
+                return 50
+            }
+            if w.eq("ﻸ") {
+                return 50
+            }
+            if w.eq("ﻹ") {
+                return 51
+            }
+            if w.eq("ﻺ") {
+                return 51
+            }
+            if w.eq("ﻵ") {
+                return 52
+            }
+            if w.eq("ﻶ") {
+                return 52
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 162 {
+            if w.eq_b("آ") {
+                return 1
+            }
+        }
+        else if byte == 163 {
+            if w.eq_b("أ") {
+                return 1
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("ؤ") {
+                return 2
+            }
+        }
+        else if byte == 165 {
+            if w.eq_b("إ") {
+                return 1
+            }
+        }
+        else if byte == 166 {
+            if w.eq_b("ئ") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("أ") {
+                return 1
+            }
+            if w.eq("إ") {
+                return 1
+            }
+            if w.eq("آ") {
+                return 1
+            }
+            if w.eq("ؤ") {
+                return 2
+            }
+            if w.eq("ئ") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("بال") {
+                return 1
+            }
+            if w.eq("ال") {
+                return 2
+            }
+        }
+        else if byte == 217 {
+            if w.eq("كال") {
+                return 1
+            }
+            if w.eq("لل") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("أأ") {
+                return 1
+            }
+            if w.eq("أآ") {
+                return 2
+            }
+            if w.eq("أؤ") {
+                return 3
+            }
+            if w.eq("أا") {
+                return 4
+            }
+            if w.eq("أإ") {
+                return 5
+            }
+        }
+    }
+    0
+}
+
+priv fn among_5(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 217 {
+            if w.eq("ف") {
+                return 1
+            }
+            if w.eq("و") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_6(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("بال") {
+                return 1
+            }
+            if w.eq("ال") {
+                return 2
+            }
+        }
+        else if byte == 217 {
+            if w.eq("كال") {
+                return 1
+            }
+            if w.eq("لل") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_7(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("با") {
+                return 1
+            }
+            if w.eq("بب") {
+                return 3
+            }
+            if w.eq("ب") {
+                return 2
+            }
+        }
+        else if byte == 217 {
+            if w.eq("كك") {
+                return 4
+            }
+        }
+    }
+    0
+}
+
+priv fn among_8(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("سي") {
+                return 1
+            }
+            if w.eq("ست") {
+                return 2
+            }
+            if w.eq("سن") {
+                return 3
+            }
+            if w.eq("سأ") {
+                return 4
+            }
+        }
+    }
+    0
+}
+
+priv fn among_9(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 216 {
+            if w.eq("تست") {
+                return 1
+            }
+        }
+        else if byte == 217 {
+            if w.eq("يست") {
+                return 1
+            }
+            if w.eq("نست") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_10(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ك") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("كم") {
+                return 2
+            }
+            if w.eq_b("هم") {
+                return 2
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("هن") {
+                return 2
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ه") {
+                return 1
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ي") {
+                return 1
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("كما") {
+                return 3
+            }
+            if w.eq_b("هما") {
+                return 3
+            }
+            if w.eq_b("نا") {
+                return 2
+            }
+            if w.eq_b("ها") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_11(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 134 {
+            if w.eq_b("ن") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_12(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 136 {
+            if w.eq_b("و") {
+                return 1
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ي") {
+                return 1
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("ا") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_13(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 170 {
+            if w.eq_b("ات") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_14(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 170 {
+            if w.eq_b("ت") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_15(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 169 {
+            if w.eq_b("ة") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_16(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 138 {
+            if w.eq_b("ي") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_17(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ك") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("هم") {
+                return 2
+            }
+            if w.eq_b("كم") {
+                return 2
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("هن") {
+                return 2
+            }
+            if w.eq_b("كن") {
+                return 2
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ه") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("كمو") {
+                return 3
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ني") {
+                return 2
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("هما") {
+                return 3
+            }
+            if w.eq_b("كما") {
+                return 3
+            }
+            if w.eq_b("نا") {
+                return 2
+            }
+            if w.eq_b("ها") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_18(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 134 {
+            if w.eq_b("تن") {
+                return 3
+            }
+            if w.eq_b("ان") {
+                return 4
+            }
+            if w.eq_b("ون") {
+                return 4
+            }
+            if w.eq_b("ين") {
+                return 4
+            }
+            if w.eq_b("ن") {
+                return 2
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ي") {
+                return 2
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("تما") {
+                return 5
+            }
+            if w.eq_b("نا") {
+                return 3
+            }
+            if w.eq_b("تا") {
+                return 3
+            }
+            if w.eq_b("ا") {
+                return 2
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("ت") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_19(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("تم") {
+                return 1
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("وا") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_20(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 136 {
+            if w.eq_b("تمو") {
+                return 2
+            }
+            if w.eq_b("و") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_21(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 137 {
+            if w.eq_b("ى") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_Normalize_pre(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    {
+        let m1 = w.c
+        let _ = {
+            loop {
+                let m2 = w.c
+                if !({
+                    let m3 = w.c
+                    ({
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        a0 = among_0(mut w, mut v)
+                        a0 != 0
+                    }
+                        && {
+                        w.ket = w.c
+                        true
+                    }
+                        && match a0 {
+                        1 => {
+                            w.replace_slice("")
+                            true
+                        },
+                        2 => {
+                            w.replace_slice("")
+                            true
+                        },
+                        3 => {
+                            w.replace_slice("0")
+                            true
+                        },
+                        4 => {
+                            w.replace_slice("1")
+                            true
+                        },
+                        5 => {
+                            w.replace_slice("2")
+                            true
+                        },
+                        6 => {
+                            w.replace_slice("3")
+                            true
+                        },
+                        7 => {
+                            w.replace_slice("4")
+                            true
+                        },
+                        8 => {
+                            w.replace_slice("5")
+                            true
+                        },
+                        9 => {
+                            w.replace_slice("6")
+                            true
+                        },
+                        10 => {
+                            w.replace_slice("7")
+                            true
+                        },
+                        11 => {
+                            w.replace_slice("8")
+                            true
+                        },
+                        12 => {
+                            w.replace_slice("9")
+                            true
+                        },
+                        13 => {
+                            w.replace_slice("ء")
+                            true
+                        },
+                        14 => {
+                            w.replace_slice("أ")
+                            true
+                        },
+                        15 => {
+                            w.replace_slice("إ")
+                            true
+                        },
+                        16 => {
+                            w.replace_slice("ئ")
+                            true
+                        },
+                        17 => {
+                            w.replace_slice("آ")
+                            true
+                        },
+                        18 => {
+                            w.replace_slice("ؤ")
+                            true
+                        },
+                        19 => {
+                            w.replace_slice("ا")
+                            true
+                        },
+                        20 => {
+                            w.replace_slice("ب")
+                            true
+                        },
+                        21 => {
+                            w.replace_slice("ة")
+                            true
+                        },
+                        22 => {
+                            w.replace_slice("ت")
+                            true
+                        },
+                        23 => {
+                            w.replace_slice("ث")
+                            true
+                        },
+                        24 => {
+                            w.replace_slice("ج")
+                            true
+                        },
+                        25 => {
+                            w.replace_slice("ح")
+                            true
+                        },
+                        26 => {
+                            w.replace_slice("خ")
+                            true
+                        },
+                        27 => {
+                            w.replace_slice("د")
+                            true
+                        },
+                        28 => {
+                            w.replace_slice("ذ")
+                            true
+                        },
+                        29 => {
+                            w.replace_slice("ر")
+                            true
+                        },
+                        30 => {
+                            w.replace_slice("ز")
+                            true
+                        },
+                        31 => {
+                            w.replace_slice("س")
+                            true
+                        },
+                        32 => {
+                            w.replace_slice("ش")
+                            true
+                        },
+                        33 => {
+                            w.replace_slice("ص")
+                            true
+                        },
+                        34 => {
+                            w.replace_slice("ض")
+                            true
+                        },
+                        35 => {
+                            w.replace_slice("ط")
+                            true
+                        },
+                        36 => {
+                            w.replace_slice("ظ")
+                            true
+                        },
+                        37 => {
+                            w.replace_slice("ع")
+                            true
+                        },
+                        38 => {
+                            w.replace_slice("غ")
+                            true
+                        },
+                        39 => {
+                            w.replace_slice("ف")
+                            true
+                        },
+                        40 => {
+                            w.replace_slice("ق")
+                            true
+                        },
+                        41 => {
+                            w.replace_slice("ك")
+                            true
+                        },
+                        42 => {
+                            w.replace_slice("ل")
+                            true
+                        },
+                        43 => {
+                            w.replace_slice("م")
+                            true
+                        },
+                        44 => {
+                            w.replace_slice("ن")
+                            true
+                        },
+                        45 => {
+                            w.replace_slice("ه")
+                            true
+                        },
+                        46 => {
+                            w.replace_slice("و")
+                            true
+                        },
+                        47 => {
+                            w.replace_slice("ى")
+                            true
+                        },
+                        48 => {
+                            w.replace_slice("ي")
+                            true
+                        },
+                        49 => {
+                            w.replace_slice("لا")
+                            true
+                        },
+                        50 => {
+                            w.replace_slice("لأ")
+                            true
+                        },
+                        51 => {
+                            w.replace_slice("لإ")
+                            true
+                        },
+                        52 => {
+                            w.replace_slice("لآ")
+                            true
+                        },
+                        _ => false,
+                    })
+                        || {
+                        w.c = m3
+                        w.next()
+                    }
+                }) {
+                    w.c = m2
+                    break
+                }
+            }
+            true
+        }
+        w.c = m1
+        true
+    }
+}
+
+priv fn r_Normalize_post(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    let a2: u64 = 0
+    ({
+        let m1 = w.c
+        let _ = {
+            let m2 = w.lb
+            w.lb = w.c
+            w.c = w.l
+            let m3 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a1 = among_1(mut w, mut v)
+                a1 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a1 {
+                1 => {
+                    w.replace_slice("ء")
+                    true
+                },
+                2 => {
+                    w.replace_slice("ء")
+                    true
+                },
+                3 => {
+                    w.replace_slice("ء")
+                    true
+                },
+                _ => false,
+            })
+            w.c = w.lb
+            w.lb = m2
+            m3
+        }
+        w.c = m1
+        true
+    }
+        && {
+        let m4 = w.c
+        let _ = {
+            loop {
+                let m5 = w.c
+                if !({
+                    let m6 = w.c
+                    ({
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        a2 = among_2(mut w, mut v)
+                        a2 != 0
+                    }
+                        && {
+                        w.ket = w.c
+                        true
+                    }
+                        && match a2 {
+                        1 => {
+                            w.replace_slice("ا")
+                            true
+                        },
+                        2 => {
+                            w.replace_slice("و")
+                            true
+                        },
+                        3 => {
+                            w.replace_slice("ي")
+                            true
+                        },
+                        _ => false,
+                    })
+                        || {
+                        w.c = m6
+                        w.next()
+                    }
+                }) {
+                    w.c = m5
+                    break
+                }
+            }
+            true
+        }
+        w.c = m4
+        true
+    })
+}
+
+priv fn r_Checks1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a3: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a3 = among_3(mut w, mut v)
+        a3 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a3 {
+        1 => ((w.len() > 4)
+            && {
+            v.b_is_noun = true
+            true
+        }
+            && {
+            v.b_is_verb = false
+            true
+        }
+            && {
+            v.b_is_defined = true
+            true
+        }),
+        2 => ((w.len() > 3)
+            && {
+            v.b_is_noun = true
+            true
+        }
+            && {
+            v.b_is_verb = false
+            true
+        }
+            && {
+            v.b_is_defined = true
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Prefix_Step1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a4: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a4 = among_4(mut w, mut v)
+        a4 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a4 {
+        1 => ((w.len() > 3)
+            && {
+            w.replace_slice("أ")
+            true
+        }),
+        2 => ((w.len() > 3)
+            && {
+            w.replace_slice("آ")
+            true
+        }),
+        3 => ((w.len() > 3)
+            && {
+            w.replace_slice("أ")
+            true
+        }),
+        4 => ((w.len() > 3)
+            && {
+            w.replace_slice("ا")
+            true
+        }),
+        5 => ((w.len() > 3)
+            && {
+            w.replace_slice("إ")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Prefix_Step2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a5: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a5 = among_5(mut w, mut v)
+        a5 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a5 {
+        1 => ((w.len() > 3)
+            && {
+            let m1 = w.c
+            if w.eq("ا") {
+                false
+            } else {
+                w.c = m1
+                true
+            }
+        }
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Prefix_Step3a_Noun(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a6: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a6 = among_6(mut w, mut v)
+        a6 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a6 {
+        1 => ((w.len() > 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => ((w.len() > 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Prefix_Step3b_Noun(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a7: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a7 = among_7(mut w, mut v)
+        a7 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a7 {
+        1 => true,
+        2 => ((w.len() > 3)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => ((w.len() > 3)
+            && {
+            w.replace_slice("ب")
+            true
+        }),
+        4 => ((w.len() > 3)
+            && {
+            w.replace_slice("ك")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Prefix_Step3_Verb(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a8: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a8 = among_8(mut w, mut v)
+        a8 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a8 {
+        1 => ((w.len() > 4)
+            && {
+            w.replace_slice("ي")
+            true
+        }),
+        2 => ((w.len() > 4)
+            && {
+            w.replace_slice("ت")
+            true
+        }),
+        3 => ((w.len() > 4)
+            && {
+            w.replace_slice("ن")
+            true
+        }),
+        4 => ((w.len() > 4)
+            && {
+            w.replace_slice("أ")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Prefix_Step4_Verb(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a9: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a9 = among_9(mut w, mut v)
+        a9 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a9 {
+        1 => ((w.len() > 4)
+            && {
+            v.b_is_verb = true
+            true
+        }
+            && {
+            v.b_is_noun = false
+            true
+        }
+            && {
+            w.replace_slice("است")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step1a(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a10: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a10 = among_10(mut w, mut v)
+        a10 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a10 {
+        1 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => ((w.len() >= 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => ((w.len() >= 6)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step1b(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a11: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a11 = among_11(mut w, mut v)
+        a11 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a11 {
+        1 => ((w.len() > 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step2a(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a12: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a12 = among_12(mut w, mut v)
+        a12 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a12 {
+        1 => ((w.len() > 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step2b(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a13: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a13 = among_13(mut w, mut v)
+        a13 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a13 {
+        1 => ((w.len() >= 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step2c1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a14: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a14 = among_14(mut w, mut v)
+        a14 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a14 {
+        1 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step2c2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a15: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a15 = among_15(mut w, mut v)
+        a15 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a15 {
+        1 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Noun_Step3(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a16: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a16 = among_16(mut w, mut v)
+        a16 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a16 {
+        1 => ((w.len() >= 3)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Verb_Step1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a17: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a17 = among_17(mut w, mut v)
+        a17 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a17 {
+        1 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => ((w.len() >= 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => ((w.len() >= 6)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Verb_Step2a(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a18: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a18 = among_18(mut w, mut v)
+        a18 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a18 {
+        1 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        3 => ((w.len() >= 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        4 => ((w.len() > 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        5 => ((w.len() >= 6)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Verb_Step2b(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a19: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a19 = among_19(mut w, mut v)
+        a19 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a19 {
+        1 => ((w.len() >= 5)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_Verb_Step2c(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a20: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a20 = among_20(mut w, mut v)
+        a20 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a20 {
+        1 => ((w.len() >= 4)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        2 => ((w.len() >= 6)
+            && {
+            w.replace_slice("")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_Suffix_All_alef_maqsura(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a21: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a21 = among_21(mut w, mut v)
+        a21 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a21 {
+        1 => {
+            w.replace_slice("ي")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        v.b_is_noun = true
+        true
+    }
+        && {
+        v.b_is_verb = true
+        true
+    }
+        && {
+        v.b_is_defined = false
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = r_Checks1(mut w, mut v)
+        w.c = m1
+        true
+    }
+        && {
+        let m2 = w.c
+        let _ = r_Normalize_pre(mut w, mut v)
+        w.c = m2
+        true
+    }
+        && {
+        let m3 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m4 = {
+            let m5 = w.l - w.c
+            let _ = {
+                let m6 = w.l - w.c
+                (v.b_is_verb
+                    && {
+                    let m7 = w.l - w.c
+                    (({
+                        let m8 = true
+                        let m9: i64 = 1
+                        for _ in 0..m9.to_u64() {
+                            if !(r_Suffix_Verb_Step1(mut w, mut v)) {
+                                m8 = false
+                                break
+                            }
+                        }
+                        m8
+                    }
+                        && {
+                        loop {
+                            let m10 = w.l - w.c
+                            if !(r_Suffix_Verb_Step1(mut w, mut v)) {
+                                w.c = w.l - m10
+                                break
+                            }
+                        }
+                        true
+                    })
+                        && {
+                        let m11 = w.l - w.c
+                        r_Suffix_Verb_Step2a(mut w, mut v)
+                            || {
+                            w.c = w.l - m11
+                            r_Suffix_Verb_Step2c(mut w, mut v)
+                        }
+                            || {
+                            w.c = w.l - m11
+                            w.next_b()
+                        }
+                    })
+                        || {
+                        w.c = w.l - m7
+                        r_Suffix_Verb_Step2b(mut w, mut v)
+                    }
+                        || {
+                        w.c = w.l - m7
+                        r_Suffix_Verb_Step2a(mut w, mut v)
+                    }
+                })
+                    || {
+                    w.c = w.l - m6
+                    (v.b_is_noun
+                        && ({
+                        let m12 = w.l - w.c
+                        if !({
+                            let m13 = w.l - w.c
+                            r_Suffix_Noun_Step2c2(mut w, mut v)
+                                || {
+                                w.c = w.l - m13
+                                ({
+                                    let m14 = w.l - w.c
+                                    if v.b_is_defined {
+                                        false
+                                    } else {
+                                        w.c = w.l - m14
+                                        true
+                                    }
+                                }
+                                    && r_Suffix_Noun_Step1a(mut w, mut v)
+                                    && {
+                                    let m15 = w.l - w.c
+                                    r_Suffix_Noun_Step2a(mut w, mut v)
+                                        || {
+                                        w.c = w.l - m15
+                                        r_Suffix_Noun_Step2b(mut w, mut v)
+                                    }
+                                        || {
+                                        w.c = w.l - m15
+                                        r_Suffix_Noun_Step2c1(mut w, mut v)
+                                    }
+                                        || {
+                                        w.c = w.l - m15
+                                        w.next_b()
+                                    }
+                                })
+                            }
+                                || {
+                                w.c = w.l - m13
+                                (r_Suffix_Noun_Step1b(mut w, mut v)
+                                    && {
+                                    let m16 = w.l - w.c
+                                    r_Suffix_Noun_Step2a(mut w, mut v)
+                                        || {
+                                        w.c = w.l - m16
+                                        r_Suffix_Noun_Step2b(mut w, mut v)
+                                    }
+                                        || {
+                                        w.c = w.l - m16
+                                        r_Suffix_Noun_Step2c1(mut w, mut v)
+                                    }
+                                })
+                            }
+                                || {
+                                w.c = w.l - m13
+                                ({
+                                    let m17 = w.l - w.c
+                                    if v.b_is_defined {
+                                        false
+                                    } else {
+                                        w.c = w.l - m17
+                                        true
+                                    }
+                                }
+                                    && r_Suffix_Noun_Step2a(mut w, mut v))
+                            }
+                                || {
+                                w.c = w.l - m13
+                                r_Suffix_Noun_Step2b(mut w, mut v)
+                            }
+                        }) { w.c = w.l - m12 }
+                        true
+                    }
+                        && r_Suffix_Noun_Step3(mut w, mut v)))
+                }
+                    || {
+                    w.c = w.l - m6
+                    r_Suffix_All_alef_maqsura(mut w, mut v)
+                }
+            }
+            w.c = w.l - m5
+            true
+        }
+        w.c = w.lb
+        w.lb = m3
+        m4
+    }
+        && {
+        let m18 = w.c
+        let _ = ({
+            let m19 = w.c
+            if !(r_Prefix_Step1(mut w, mut v)) { w.c = m19 }
+            true
+        }
+            && {
+            let m20 = w.c
+            if !(r_Prefix_Step2(mut w, mut v)) { w.c = m20 }
+            true
+        }
+            && {
+            let m21 = w.c
+            r_Prefix_Step3a_Noun(mut w, mut v)
+                || {
+                w.c = m21
+                (v.b_is_noun
+                    && r_Prefix_Step3b_Noun(mut w, mut v))
+            }
+                || {
+                w.c = m21
+                (v.b_is_verb
+                    && {
+                    let m22 = w.c
+                    if !(r_Prefix_Step3_Verb(mut w, mut v)) { w.c = m22 }
+                    true
+                }
+                    && r_Prefix_Step4_Verb(mut w, mut v))
+            }
+        })
+        w.c = m18
+        true
+    }
+        && {
+        let m23 = w.c
+        let _ = r_Normalize_post(mut w, mut v)
+        w.c = m23
+        true
+    })
+}
+

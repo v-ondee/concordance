@@ -1,0 +1,6407 @@
+namespace concordance.stem.greek
+
+// Made by `tools/snowball` from `greek.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Greek, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "greek", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    b_test1: bool = false
+}
+
+priv fn g_v(c: u32) -> bool {
+    c == 945
+        || c == 949
+        || c == 951
+        || c == 953
+        || c == 959
+        || c == 965
+        || c == 969
+}
+
+priv fn g_v2(c: u32) -> bool {
+    c == 945
+        || c == 949
+        || c == 951
+        || c == 953
+        || c == 959
+        || c == 969
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 130 {
+            if w.eq_b("ς") {
+                return 45
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("Ά") {
+                return 38
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("Έ") {
+                return 39
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("Ή") {
+                return 40
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ϊ") {
+                return 36
+            }
+            if w.eq_b("Ί") {
+                return 41
+            }
+        }
+        else if byte == 139 {
+            if w.eq_b("ϋ") {
+                return 37
+            }
+        }
+        else if byte == 140 {
+            if w.eq_b("ό") {
+                return 31
+            }
+            if w.eq_b("Ό") {
+                return 42
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("ύ") {
+                return 32
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("ώ") {
+                return 33
+            }
+            if w.eq_b("Ύ") {
+                return 43
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("Ώ") {
+                return 44
+            }
+        }
+        else if byte == 144 {
+            if w.eq_b("ΐ") {
+                return 34
+            }
+        }
+        else if byte == 145 {
+            if w.eq_b("Α") {
+                return 1
+            }
+        }
+        else if byte == 146 {
+            if w.eq_b("Β") {
+                return 2
+            }
+        }
+        else if byte == 147 {
+            if w.eq_b("Γ") {
+                return 3
+            }
+        }
+        else if byte == 148 {
+            if w.eq_b("Δ") {
+                return 4
+            }
+        }
+        else if byte == 149 {
+            if w.eq_b("Ε") {
+                return 5
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("Ζ") {
+                return 6
+            }
+        }
+        else if byte == 151 {
+            if w.eq_b("Η") {
+                return 7
+            }
+        }
+        else if byte == 152 {
+            if w.eq_b("Θ") {
+                return 8
+            }
+        }
+        else if byte == 153 {
+            if w.eq_b("Ι") {
+                return 9
+            }
+        }
+        else if byte == 154 {
+            if w.eq_b("Κ") {
+                return 10
+            }
+        }
+        else if byte == 155 {
+            if w.eq_b("Λ") {
+                return 11
+            }
+        }
+        else if byte == 156 {
+            if w.eq_b("Μ") {
+                return 12
+            }
+        }
+        else if byte == 157 {
+            if w.eq_b("Ν") {
+                return 13
+            }
+        }
+        else if byte == 158 {
+            if w.eq_b("Ξ") {
+                return 14
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("Ο") {
+                return 15
+            }
+        }
+        else if byte == 160 {
+            if w.eq_b("Π") {
+                return 16
+            }
+        }
+        else if byte == 161 {
+            if w.eq_b("Ρ") {
+                return 17
+            }
+        }
+        else if byte == 163 {
+            if w.eq_b("Σ") {
+                return 18
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("Τ") {
+                return 19
+            }
+        }
+        else if byte == 165 {
+            if w.eq_b("Υ") {
+                return 20
+            }
+        }
+        else if byte == 166 {
+            if w.eq_b("Φ") {
+                return 21
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("Χ") {
+                return 22
+            }
+        }
+        else if byte == 168 {
+            if w.eq_b("Ψ") {
+                return 23
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("Ω") {
+                return 24
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("Ϊ") {
+                return 25
+            }
+        }
+        else if byte == 171 {
+            if w.eq_b("Ϋ") {
+                return 26
+            }
+        }
+        else if byte == 172 {
+            if w.eq_b("ά") {
+                return 27
+            }
+        }
+        else if byte == 173 {
+            if w.eq_b("έ") {
+                return 28
+            }
+        }
+        else if byte == 174 {
+            if w.eq_b("ή") {
+                return 29
+            }
+        }
+        else if byte == 175 {
+            if w.eq_b("ί") {
+                return 30
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("ΰ") {
+                return 35
+            }
+        }
+    }
+    return 46
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("καθεστωτοσ") {
+                return 10
+            }
+            if w.eq_b("γεγονοτοσ") {
+                return 11
+            }
+            if w.eq_b("καθεστωσ") {
+                return 10
+            }
+            if w.eq_b("κρεατοσ") {
+                return 6
+            }
+            if w.eq_b("περατοσ") {
+                return 7
+            }
+            if w.eq_b("τερατοσ") {
+                return 8
+            }
+            if w.eq_b("γεγονοσ") {
+                return 11
+            }
+            if w.eq_b("κρεασ") {
+                return 6
+            }
+            if w.eq_b("περασ") {
+                return 7
+            }
+            if w.eq_b("τερασ") {
+                return 8
+            }
+            if w.eq_b("φωτοσ") {
+                return 9
+            }
+            if w.eq_b("φωσ") {
+                return 9
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("τατογιου") {
+                return 5
+            }
+            if w.eq_b("σκαγιου") {
+                return 2
+            }
+            if w.eq_b("ολογιου") {
+                return 3
+            }
+            if w.eq_b("φαγιου") {
+                return 1
+            }
+            if w.eq_b("σογιου") {
+                return 4
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("καθεστωτα") {
+                return 10
+            }
+            if w.eq_b("γεγονοτα") {
+                return 11
+            }
+            if w.eq_b("τατογια") {
+                return 5
+            }
+            if w.eq_b("σκαγια") {
+                return 2
+            }
+            if w.eq_b("ολογια") {
+                return 3
+            }
+            if w.eq_b("κρεατα") {
+                return 6
+            }
+            if w.eq_b("περατα") {
+                return 7
+            }
+            if w.eq_b("τερατα") {
+                return 8
+            }
+            if w.eq_b("φαγια") {
+                return 1
+            }
+            if w.eq_b("σογια") {
+                return 4
+            }
+            if w.eq_b("φωτα") {
+                return 9
+            }
+        }
+        else if byte == 183 {
+            if w.eq_b("περατη") {
+                return 7
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("καθεστωτων") {
+                return 10
+            }
+            if w.eq_b("γεγονοτων") {
+                return 11
+            }
+            if w.eq_b("τατογιων") {
+                return 5
+            }
+            if w.eq_b("σκαγιων") {
+                return 2
+            }
+            if w.eq_b("ολογιων") {
+                return 3
+            }
+            if w.eq_b("κρεατων") {
+                return 6
+            }
+            if w.eq_b("περατων") {
+                return 7
+            }
+            if w.eq_b("τερατων") {
+                return 8
+            }
+            if w.eq_b("φαγιων") {
+                return 1
+            }
+            if w.eq_b("σογιων") {
+                return 4
+            }
+            if w.eq_b("φωτων") {
+                return 9
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ιζεισ") {
+                return 1
+            }
+            if w.eq_b("ιζεσ") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("ιζω") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ιζα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ιζουμε") {
+                return 1
+            }
+            if w.eq_b("ιζουνε") {
+                return 1
+            }
+            if w.eq_b("ιζαμε") {
+                return 1
+            }
+            if w.eq_b("ιζατε") {
+                return 1
+            }
+            if w.eq_b("ιζανε") {
+                return 1
+            }
+            if w.eq_b("ιζετε") {
+                return 1
+            }
+            if w.eq_b("ιζε") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ιζει") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ιζουν") {
+                return 1
+            }
+            if w.eq_b("ιζαν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ιμπ") {
+                return 2
+            }
+            if w.eq_b("π") {
+                return 2
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("πιπερορ") {
+                return 2
+            }
+            if w.eq_b("βολβορ") {
+                return 2
+            }
+            if w.eq_b("γλυκορ") {
+                return 2
+            }
+            if w.eq_b("γλυκυρ") {
+                return 2
+            }
+            if w.eq_b("αμπαρ") {
+                return 2
+            }
+            if w.eq_b("πολυρ") {
+                return 2
+            }
+            if w.eq_b("αρρ") {
+                return 2
+            }
+            if w.eq_b("γκρ") {
+                return 2
+            }
+            if w.eq_b("μαρ") {
+                return 2
+            }
+            if w.eq_b("μπρ") {
+                return 2
+            }
+            if w.eq_b("πρ") {
+                return 2
+            }
+            if w.eq_b("ρ") {
+                return 2
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("λου") {
+                return 2
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("αναμπα") {
+                return 1
+            }
+            if w.eq_b("ξαναπα") {
+                return 1
+            }
+            if w.eq_b("περιπα") {
+                return 1
+            }
+            if w.eq_b("εμπα") {
+                return 1
+            }
+            if w.eq_b("επα") {
+                return 1
+            }
+            if w.eq_b("πα") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("β") {
+                return 2
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("δανε") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("βαθυρι") {
+                return 2
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("μαρκ") {
+                return 2
+            }
+            if w.eq_b("βαρκ") {
+                return 2
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("λ") {
+                return 2
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("μ") {
+                return 2
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("κορν") {
+                return 2
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("συναθρο") {
+                return 1
+            }
+            if w.eq_b("αθρο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ωθηκεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ωθηκα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ωθηκαμε") {
+                return 1
+            }
+            if w.eq_b("ωθηκατε") {
+                return 1
+            }
+            if w.eq_b("ωθηκανε") {
+                return 1
+            }
+            if w.eq_b("ωθηκε") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ωθηκαν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_5(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("σ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("χ") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("υψ") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("ζω") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("βι") {
+                return 1
+            }
+            if w.eq_b("λι") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("αλ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("εν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_6(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ισεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ισα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ισαμε") {
+                return 1
+            }
+            if w.eq_b("ισατε") {
+                return 1
+            }
+            if w.eq_b("ισανε") {
+                return 1
+            }
+            if w.eq_b("ισε") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ισαν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_7(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("π") {
+                return 2
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("λαρ") {
+                return 2
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("δημοκρατ") {
+                return 2
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("γιγαντοαφ") {
+                return 2
+            }
+            if w.eq_b("αφ") {
+                return 2
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("χαρτοπα") {
+                return 1
+            }
+            if w.eq_b("αναμπα") {
+                return 1
+            }
+            if w.eq_b("ξαναπα") {
+                return 1
+            }
+            if w.eq_b("περιπα") {
+                return 1
+            }
+            if w.eq_b("εξαρχα") {
+                return 1
+            }
+            if w.eq_b("εμπα") {
+                return 1
+            }
+            if w.eq_b("επα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("εσωκλε") {
+                return 1
+            }
+            if w.eq_b("μετεπε") {
+                return 1
+            }
+            if w.eq_b("αποκλε") {
+                return 1
+            }
+            if w.eq_b("απεκλε") {
+                return 1
+            }
+            if w.eq_b("δανε") {
+                return 1
+            }
+            if w.eq_b("εκλε") {
+                return 1
+            }
+            if w.eq_b("εσε") {
+                return 1
+            }
+            if w.eq_b("επε") {
+                return 1
+            }
+            if w.eq_b("κλε") {
+                return 1
+            }
+            if w.eq_b("γκε") {
+                return 2
+            }
+            if w.eq_b("πε") {
+                return 1
+            }
+            if w.eq_b("γε") {
+                return 2
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("γκ") {
+                return 2
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("πουκαμ") {
+                return 2
+            }
+            if w.eq_b("κομ") {
+                return 2
+            }
+            if w.eq_b("μ") {
+                return 2
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αν") {
+                return 2
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("συναθρο") {
+                return 1
+            }
+            if w.eq_b("αθρο") {
+                return 1
+            }
+            if w.eq_b("ολο") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_8(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ισεισ") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("ισω") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ισουμε") {
+                return 1
+            }
+            if w.eq_b("ισουνε") {
+                return 1
+            }
+            if w.eq_b("ισετε") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ισει") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ισουν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_9(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 177 {
+            if w.eq_b("χαρτοπα") {
+                return 1
+            }
+            if w.eq_b("αναμπα") {
+                return 1
+            }
+            if w.eq_b("ξαναπα") {
+                return 1
+            }
+            if w.eq_b("περιπα") {
+                return 1
+            }
+            if w.eq_b("εξαρχα") {
+                return 1
+            }
+            if w.eq_b("εμπα") {
+                return 1
+            }
+            if w.eq_b("επα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("εσωκλε") {
+                return 1
+            }
+            if w.eq_b("μετεπε") {
+                return 1
+            }
+            if w.eq_b("αποκλε") {
+                return 1
+            }
+            if w.eq_b("απεκλε") {
+                return 1
+            }
+            if w.eq_b("δανε") {
+                return 1
+            }
+            if w.eq_b("εκλε") {
+                return 1
+            }
+            if w.eq_b("εσε") {
+                return 1
+            }
+            if w.eq_b("επε") {
+                return 1
+            }
+            if w.eq_b("κλε") {
+                return 1
+            }
+            if w.eq_b("πε") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("συναθρο") {
+                return 1
+            }
+            if w.eq_b("αθρο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_10(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ιστουσ") {
+                return 1
+            }
+            if w.eq_b("ιστοσ") {
+                return 1
+            }
+            if w.eq_b("ιστησ") {
+                return 1
+            }
+            if w.eq_b("ιστεσ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ιστου") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ιστα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ιστε") {
+                return 1
+            }
+        }
+        else if byte == 183 {
+            if w.eq_b("ιστη") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ιστοι") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ιστων") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ιστο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_11(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("εμπ") {
+                return 2
+            }
+            if w.eq_b("ευπ") {
+                return 2
+            }
+            if w.eq_b("απ") {
+                return 2
+            }
+            if w.eq_b("π") {
+                return 2
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("αορ") {
+                return 2
+            }
+            if w.eq_b("γυρ") {
+                return 2
+            }
+            if w.eq_b("χωρ") {
+                return 2
+            }
+            if w.eq_b("αρ") {
+                return 2
+            }
+            if w.eq_b("χρ") {
+                return 2
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("ακτ") {
+                return 2
+            }
+            if w.eq_b("αχτ") {
+                return 2
+            }
+            if w.eq_b("κτ") {
+                return 2
+            }
+            if w.eq_b("χτ") {
+                return 2
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ασχ") {
+                return 2
+            }
+            if w.eq_b("ταχ") {
+                return 2
+            }
+            if w.eq_b("σχ") {
+                return 2
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("υψ") {
+                return 2
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ατα") {
+                return 2
+            }
+            if w.eq_b("ηφα") {
+                return 2
+            }
+            if w.eq_b("φα") {
+                return 2
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("λυγ") {
+                return 2
+            }
+            if w.eq_b("μεγ") {
+                return 2
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("ηδ") {
+                return 2
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("εσωκλε") {
+                return 1
+            }
+            if w.eq_b("δανε") {
+                return 1
+            }
+            if w.eq_b("κλε") {
+                return 1
+            }
+            if w.eq_b("ασε") {
+                return 1
+            }
+            if w.eq_b("πλε") {
+                return 1
+            }
+            if w.eq_b("σε") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("εχθ") {
+                return 2
+            }
+            if w.eq_b("καθ") {
+                return 2
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("κακ") {
+                return 2
+            }
+            if w.eq_b("μακ") {
+                return 2
+            }
+            if w.eq_b("σκ") {
+                return 2
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("κυλ") {
+                return 2
+            }
+            if w.eq_b("φιλ") {
+                return 2
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("γεμ") {
+                return 2
+            }
+            if w.eq_b("μ") {
+                return 2
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αχν") {
+                return 2
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("συναθρο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_12(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ισμουσ") {
+                return 1
+            }
+            if w.eq_b("ισμοσ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ισμου") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ισμοι") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ισμων") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ισμο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_13(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("αντιδανε") {
+                return 2
+            }
+            if w.eq_b("μικροσε") {
+                return 1
+            }
+            if w.eq_b("μετασε") {
+                return 1
+            }
+            if w.eq_b("αποκλε") {
+                return 1
+            }
+            if w.eq_b("εγκλε") {
+                return 1
+            }
+            if w.eq_b("δανε") {
+                return 2
+            }
+            if w.eq_b("σε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_14(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 186 {
+            if w.eq_b("αγνωστικ") {
+                return 1
+            }
+            if w.eq_b("εκλεκτικ") {
+                return 5
+            }
+            if w.eq_b("γνωστικ") {
+                return 3
+            }
+            if w.eq_b("σκεπτικ") {
+                return 6
+            }
+            if w.eq_b("ατομικ") {
+                return 2
+            }
+            if w.eq_b("εθνικ") {
+                return 4
+            }
+            if w.eq_b("τοπικ") {
+                return 7
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αλεξανδριν") {
+                return 8
+            }
+            if w.eq_b("βυζαντιν") {
+                return 9
+            }
+            if w.eq_b("θεατριν") {
+                return 10
+            }
+        }
+    }
+    0
+}
+
+priv fn among_15(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 177 {
+            if w.eq_b("ουδακια") {
+                return 1
+            }
+            if w.eq_b("αρακια") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ουδακι") {
+                return 1
+            }
+            if w.eq_b("αρακι") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_16(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("σ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("χ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_17(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ιτσασ") {
+                return 1
+            }
+            if w.eq_b("ιτσεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("αρακια") {
+                return 1
+            }
+            if w.eq_b("ακια") {
+                return 1
+            }
+            if w.eq_b("ιτσα") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("αρακι") {
+                return 1
+            }
+            if w.eq_b("ακι") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ιτσων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_18(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("κατραπ") {
+                return 1
+            }
+            if w.eq_b("π") {
+                return 2
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("πατερ") {
+                return 2
+            }
+            if w.eq_b("λαβρ") {
+                return 1
+            }
+            if w.eq_b("αμβρ") {
+                return 1
+            }
+            if w.eq_b("ανθρ") {
+                return 1
+            }
+            if w.eq_b("κορ") {
+                return 1
+            }
+            if w.eq_b("μερ") {
+                return 1
+            }
+            if w.eq_b("βρ") {
+                return 1
+            }
+            if w.eq_b("ρ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("ναγκασ") {
+                return 1
+            }
+            if w.eq_b("τοσ") {
+                return 2
+            }
+            if w.eq_b("σ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("μουστ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ρυ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("αλισφ") {
+                return 1
+            }
+            if w.eq_b("νυφ") {
+                return 2
+            }
+            if w.eq_b("σφ") {
+                return 1
+            }
+            if w.eq_b("φ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("χ") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("τσεχοσλοβ") {
+                return 1
+            }
+            if w.eq_b("βαμβ") {
+                return 1
+            }
+            if w.eq_b("σλοβ") {
+                return 1
+            }
+            if w.eq_b("β") {
+                return 2
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("καρδ") {
+                return 2
+            }
+        }
+        else if byte == 182 {
+            if w.eq_b("τζ") {
+                return 1
+            }
+            if w.eq_b("ζ") {
+                return 2
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("καπακ") {
+                return 1
+            }
+            if w.eq_b("σοκ") {
+                return 1
+            }
+            if w.eq_b("σκ") {
+                return 1
+            }
+            if w.eq_b("κ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("τριπολ") {
+                return 2
+            }
+            if w.eq_b("λουλ") {
+                return 1
+            }
+            if w.eq_b("φυλ") {
+                return 1
+            }
+            if w.eq_b("μαλ") {
+                return 1
+            }
+            if w.eq_b("βαλ") {
+                return 2
+            }
+            if w.eq_b("πλ") {
+                return 1
+            }
+            if w.eq_b("γλ") {
+                return 2
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("καιμ") {
+                return 1
+            }
+            if w.eq_b("φαρμ") {
+                return 1
+            }
+            if w.eq_b("κλιμ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ηγουμεν") {
+                return 2
+            }
+            if w.eq_b("μακρυν") {
+                return 2
+            }
+            if w.eq_b("σπαν") {
+                return 1
+            }
+            if w.eq_b("γιαν") {
+                return 2
+            }
+            if w.eq_b("κον") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_19(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 177 {
+            if w.eq_b("ιδια") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ιδιων") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ιδιο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_20(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("ιρ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("ψαλ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αιφν") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ολο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_21(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ε") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("παιχν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_22(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ισκοσ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ισκου") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ισκε") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ισκο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_23(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("ρ") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("ιβ") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("δ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("φραγκ") {
+                return 1
+            }
+            if w.eq_b("λυκ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("οβελ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("μην") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_24(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("αδεσ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αδων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_25(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("μπαμπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("πατερ") {
+                return 1
+            }
+            if w.eq_b("πεθερ") {
+                return 1
+            }
+            if w.eq_b("κυρ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("νταντ") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("γιαγι") {
+                return 1
+            }
+            if w.eq_b("θει") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("οκ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("μαμ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("μαν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_26(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("εδεσ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("εδων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_27(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("κρασπ") {
+                return 1
+            }
+            if w.eq_b("εμπ") {
+                return 1
+            }
+            if w.eq_b("γηπ") {
+                return 1
+            }
+            if w.eq_b("δαπ") {
+                return 1
+            }
+            if w.eq_b("οπ") {
+                return 1
+            }
+            if w.eq_b("ιπ") {
+                return 1
+            }
+            if w.eq_b("υπ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("μιλ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_28(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ουδεσ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ουδων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_29(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("σπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("φρ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("σ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("λιχ") {
+                return 1
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("τραγ") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("φε") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("καλιακ") {
+                return 1
+            }
+            if w.eq_b("αρκ") {
+                return 1
+            }
+            if w.eq_b("σκ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("πεταλ") {
+                return 1
+            }
+            if w.eq_b("λουλ") {
+                return 1
+            }
+            if w.eq_b("βελ") {
+                return 1
+            }
+            if w.eq_b("φλ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("χν") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("πλεξ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_30(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("εωσ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("εων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_31(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("π") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("παρ") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("ιδ") {
+                return 1
+            }
+            if w.eq_b("δ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("θ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("γαλ") {
+                return 1
+            }
+            if w.eq_b("ελ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_32(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("ιου") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ια") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ιων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_33(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("ικου") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ικα") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ικων") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ικο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_34(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("καλπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("γερ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("πλιατσ") {
+                return 1
+            }
+            if w.eq_b("μποσ") {
+                return 1
+            }
+            if w.eq_b("πετσ") {
+                return 1
+            }
+            if w.eq_b("πιτσ") {
+                return 1
+            }
+            if w.eq_b("φυσ") {
+                return 1
+            }
+            if w.eq_b("χασ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("μπαγιατ") {
+                return 1
+            }
+            if w.eq_b("πικαντ") {
+                return 1
+            }
+            if w.eq_b("σερτ") {
+                return 1
+            }
+            if w.eq_b("νιτ") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("πρωτοδ") {
+                return 1
+            }
+            if w.eq_b("αντιδ") {
+                return 1
+            }
+            if w.eq_b("καταδ") {
+                return 1
+            }
+            if w.eq_b("συναδ") {
+                return 1
+            }
+            if w.eq_b("φυλοδ") {
+                return 1
+            }
+            if w.eq_b("εξωδ") {
+                return 1
+            }
+            if w.eq_b("υποδ") {
+                return 1
+            }
+            if w.eq_b("ενδ") {
+                return 1
+            }
+            if w.eq_b("αδ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("ανηθ") {
+                return 1
+            }
+            if w.eq_b("ηθ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("ξικ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("αμμοχαλ") {
+                return 1
+            }
+            if w.eq_b("συνομηλ") {
+                return 1
+            }
+            if w.eq_b("μουλ") {
+                return 1
+            }
+            if w.eq_b("μπολ") {
+                return 1
+            }
+            if w.eq_b("αλ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("βρωμ") {
+                return 1
+            }
+            if w.eq_b("τσαμ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ποστελν") {
+                return 1
+            }
+            if w.eq_b("καλλιν") {
+                return 1
+            }
+            if w.eq_b("φιλον") {
+                return 1
+            }
+            if w.eq_b("αμαν") {
+                return 1
+            }
+            if w.eq_b("μπαν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_35(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ηθηκαμε") {
+                return 1
+            }
+            if w.eq_b("ουσαμε") {
+                return 1
+            }
+            if w.eq_b("αγαμε") {
+                return 1
+            }
+            if w.eq_b("ησαμε") {
+                return 1
+            }
+            if w.eq_b("ηκαμε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_36(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("αναπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("πικρ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("αποστ") {
+                return 1
+            }
+            if w.eq_b("ποτ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("σιχ") {
+                return 1
+            }
+            if w.eq_b("χ") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("βουβ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("αποθ") {
+                return 1
+            }
+            if w.eq_b("ξεθ") {
+                return 1
+            }
+            if w.eq_b("πεθ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("αποκ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("ουλ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_37(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ιουντανε") {
+                return 1
+            }
+            if w.eq_b("ιοντανε") {
+                return 1
+            }
+            if w.eq_b("ουντανε") {
+                return 1
+            }
+            if w.eq_b("ηθηκανε") {
+                return 1
+            }
+            if w.eq_b("ουσανε") {
+                return 1
+            }
+            if w.eq_b("ιοτανε") {
+                return 1
+            }
+            if w.eq_b("οντανε") {
+                return 1
+            }
+            if w.eq_b("αγανε") {
+                return 1
+            }
+            if w.eq_b("ησανε") {
+                return 1
+            }
+            if w.eq_b("οτανε") {
+                return 1
+            }
+            if w.eq_b("ηκανε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_38(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("τρ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("τσ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_39(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("χαμηλοδαπ") {
+                return 1
+            }
+            if w.eq_b("πολυδαπ") {
+                return 1
+            }
+            if w.eq_b("υποκοπ") {
+                return 1
+            }
+            if w.eq_b("τσοπ") {
+                return 1
+            }
+            if w.eq_b("αδαπ") {
+                return 1
+            }
+            if w.eq_b("κοπ") {
+                return 1
+            }
+            if w.eq_b("σπ") {
+                return 1
+            }
+            if w.eq_b("π") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("κορμορ") {
+                return 1
+            }
+            if w.eq_b("λουθηρ") {
+                return 1
+            }
+            if w.eq_b("περιτρ") {
+                return 1
+            }
+            if w.eq_b("βετερ") {
+                return 1
+            }
+            if w.eq_b("γερ") {
+                return 1
+            }
+            if w.eq_b("ουρ") {
+                return 1
+            }
+            if w.eq_b("ερ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("σαρακατσ") {
+                return 1
+            }
+            if w.eq_b("πολισ") {
+                return 1
+            }
+            if w.eq_b("βασ") {
+                return 1
+            }
+            if w.eq_b("θυσ") {
+                return 1
+            }
+            if w.eq_b("σ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("τσαρλατ") {
+                return 1
+            }
+            if w.eq_b("πουριτ") {
+                return 1
+            }
+            if w.eq_b("σουλτ") {
+                return 1
+            }
+            if w.eq_b("μαιντ") {
+                return 1
+            }
+            if w.eq_b("ζωντ") {
+                return 1
+            }
+            if w.eq_b("καστ") {
+                return 1
+            }
+            if w.eq_b("διατ") {
+                return 1
+            }
+            if w.eq_b("πλατ") {
+                return 1
+            }
+            if w.eq_b("τετ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("φωτοστεφ") {
+                return 1
+            }
+            if w.eq_b("κοιλαρφ") {
+                return 1
+            }
+            if w.eq_b("πενταρφ") {
+                return 1
+            }
+            if w.eq_b("υπερηφ") {
+                return 1
+            }
+            if w.eq_b("περηφ") {
+                return 1
+            }
+            if w.eq_b("διαφ") {
+                return 1
+            }
+            if w.eq_b("στεφ") {
+                return 1
+            }
+            if w.eq_b("ορφ") {
+                return 1
+            }
+            if w.eq_b("φ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("καπνοβιομηχ") {
+                return 1
+            }
+            if w.eq_b("μεγλοβιομηχ") {
+                return 1
+            }
+            if w.eq_b("μικροβιομηχ") {
+                return 1
+            }
+            if w.eq_b("πολυμηχ") {
+                return 1
+            }
+            if w.eq_b("βιομηχ") {
+                return 1
+            }
+            if w.eq_b("αμηχ") {
+                return 1
+            }
+            if w.eq_b("λιχ") {
+                return 1
+            }
+            if w.eq_b("χ") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("ξηροκλιβ") {
+                return 1
+            }
+            if w.eq_b("ψηλοταβ") {
+                return 1
+            }
+            if w.eq_b("κλιβ") {
+                return 1
+            }
+            if w.eq_b("νταβ") {
+                return 1
+            }
+            if w.eq_b("λιβ") {
+                return 1
+            }
+            if w.eq_b("ταβ") {
+                return 1
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("ατσιγγ") {
+                return 1
+            }
+            if w.eq_b("τσιγγ") {
+                return 1
+            }
+            if w.eq_b("αθιγγ") {
+                return 1
+            }
+            if w.eq_b("ανοργ") {
+                return 1
+            }
+            if w.eq_b("ενοργ") {
+                return 1
+            }
+            if w.eq_b("στεγ") {
+                return 1
+            }
+            if w.eq_b("τραγ") {
+                return 1
+            }
+            if w.eq_b("τσαγ") {
+                return 1
+            }
+            if w.eq_b("απηγ") {
+                return 1
+            }
+            if w.eq_b("σιγ") {
+                return 1
+            }
+            if w.eq_b("αγ") {
+                return 1
+            }
+            if w.eq_b("γ") {
+                return 1
+            }
+        }
+        else if byte == 182 {
+            if w.eq_b("καλπουζ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("μωαμεθ") {
+                return 1
+            }
+            if w.eq_b("απιθ") {
+                return 1
+            }
+            if w.eq_b("πιθ") {
+                return 1
+            }
+            if w.eq_b("θ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("βραχυκ") {
+                return 1
+            }
+            if w.eq_b("βουλκ") {
+                return 1
+            }
+            if w.eq_b("πελεκ") {
+                return 1
+            }
+            if w.eq_b("ανικ") {
+                return 1
+            }
+            if w.eq_b("βασκ") {
+                return 1
+            }
+            if w.eq_b("δεκ") {
+                return 1
+            }
+            if w.eq_b("ικ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("βαθυγαλ") {
+                return 1
+            }
+            if w.eq_b("καταγαλ") {
+                return 1
+            }
+            if w.eq_b("καστελ") {
+                return 1
+            }
+            if w.eq_b("πορτολ") {
+                return 1
+            }
+            if w.eq_b("ψυχοπλ") {
+                return 1
+            }
+            if w.eq_b("ολογαλ") {
+                return 1
+            }
+            if w.eq_b("λαοπλ") {
+                return 1
+            }
+            if w.eq_b("διπλ") {
+                return 1
+            }
+            if w.eq_b("ουλ") {
+                return 1
+            }
+            if w.eq_b("γαλ") {
+                return 1
+            }
+            if w.eq_b("μελ") {
+                return 1
+            }
+            if w.eq_b("πλ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("μουσουλμ") {
+                return 1
+            }
+            if w.eq_b("ολιγοδαμ") {
+                return 1
+            }
+            if w.eq_b("δραδουμ") {
+                return 1
+            }
+            if w.eq_b("βραχμ") {
+                return 1
+            }
+            if w.eq_b("μ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αμερικαν") {
+                return 1
+            }
+            if w.eq_b("ν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_40(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ησετε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_41(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("αιρ") {
+                return 1
+            }
+            if w.eq_b("φορ") {
+                return 1
+            }
+            if w.eq_b("ευρ") {
+                return 1
+            }
+            if w.eq_b("πυρ") {
+                return 1
+            }
+            if w.eq_b("χωρ") {
+                return 1
+            }
+            if w.eq_b("βαρ") {
+                return 1
+            }
+            if w.eq_b("βρ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("νετ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("σχ") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("συνδ") {
+                return 1
+            }
+            if w.eq_b("ενδ") {
+                return 1
+            }
+            if w.eq_b("οδ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("υπερθ") {
+                return 1
+            }
+            if w.eq_b("διαθ") {
+                return 1
+            }
+            if w.eq_b("συνθ") {
+                return 1
+            }
+            if w.eq_b("ταθ") {
+                return 1
+            }
+            if w.eq_b("τιθ") {
+                return 1
+            }
+            if w.eq_b("ραθ") {
+                return 1
+            }
+            if w.eq_b("ενθ") {
+                return 1
+            }
+            if w.eq_b("ροθ") {
+                return 1
+            }
+            if w.eq_b("καθ") {
+                return 1
+            }
+            if w.eq_b("ευθ") {
+                return 1
+            }
+            if w.eq_b("εκθ") {
+                return 1
+            }
+            if w.eq_b("σθ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("αρκ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("ωφελ") {
+                return 1
+            }
+            if w.eq_b("βολ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αιν") {
+                return 1
+            }
+            if w.eq_b("συν") {
+                return 1
+            }
+            if w.eq_b("πον") {
+                return 1
+            }
+            if w.eq_b("ρον") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_42(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("σερπ") {
+                return 1
+            }
+            if w.eq_b("κοπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("αβαρ") {
+                return 1
+            }
+            if w.eq_b("εναρ") {
+                return 1
+            }
+            if w.eq_b("μπορ") {
+                return 1
+            }
+            if w.eq_b("θαρρ") {
+                return 1
+            }
+            if w.eq_b("αβρ") {
+                return 1
+            }
+            if w.eq_b("ντρ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("υ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("συρφ") {
+                return 1
+            }
+            if w.eq_b("νιφ") {
+                return 1
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("παγ") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("αδ") {
+                return 1
+            }
+            if w.eq_b("δ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("αθ") {
+                return 1
+            }
+            if w.eq_b("θ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("τοκ") {
+                return 1
+            }
+            if w.eq_b("σκ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("παρακαλ") {
+                return 1
+            }
+            if w.eq_b("σκελ") {
+                return 1
+            }
+            if w.eq_b("απλ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("εμ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("βαρον") {
+                return 1
+            }
+            if w.eq_b("βεν") {
+                return 1
+            }
+            if w.eq_b("αν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_43(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("οντασ") {
+                return 1
+            }
+            if w.eq_b("ωντασ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_44(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ιομαστε") {
+                return 1
+            }
+            if w.eq_b("ομαστε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_45(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ακαταπ") {
+                return 1
+            }
+            if w.eq_b("ασυμπ") {
+                return 1
+            }
+            if w.eq_b("συμπ") {
+                return 1
+            }
+            if w.eq_b("απ") {
+                return 1
+            }
+            if w.eq_b("π") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("αμεταμφ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_46(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("αρ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("νισ") {
+                return 1
+            }
+        }
+        else if byte == 182 {
+            if w.eq_b("ζ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("παρακαλ") {
+                return 1
+            }
+            if w.eq_b("εκτελ") {
+                return 1
+            }
+            if w.eq_b("αλ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("μ") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ξ") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("προ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_47(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ηθηκεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ηθηκα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ηθηκε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_48(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ηκεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ηκα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ηκε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_49(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 134 {
+            if w.eq_b("σφ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("ναρθ") {
+                return 1
+            }
+            if w.eq_b("πιθ") {
+                return 1
+            }
+            if w.eq_b("οθ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("σκουλ") {
+                return 1
+            }
+            if w.eq_b("σκωλ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_50(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 184 {
+            if w.eq_b("παρακαταθ") {
+                return 1
+            }
+            if w.eq_b("προσθ") {
+                return 1
+            }
+            if w.eq_b("διαθ") {
+                return 1
+            }
+            if w.eq_b("συνθ") {
+                return 1
+            }
+            if w.eq_b("θ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_51(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ουσεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ουσα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ουσε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_52(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("βλεπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ποδαρ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("κυματ") {
+                return 1
+            }
+            if w.eq_b("πρωτ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("πανταχ") {
+                return 1
+            }
+            if w.eq_b("λαχ") {
+                return 1
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("ληγ") {
+                return 1
+            }
+            if w.eq_b("φαγ") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("φρυδ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("μαντιλ") {
+                return 1
+            }
+            if w.eq_b("μαλλ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("ομ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_53(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("εκλιπ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ενδιαφερ") {
+                return 1
+            }
+            if w.eq_b("αναρρ") {
+                return 1
+            }
+            if w.eq_b("ρ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("πατ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("δευτερευ") {
+                return 1
+            }
+            if w.eq_b("καθαρευ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("λεχ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("τσα") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("λαμπιδ") {
+                return 1
+            }
+            if w.eq_b("χαδ") {
+                return 1
+            }
+            if w.eq_b("μεδ") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("πλε") {
+                return 1
+            }
+            if w.eq_b("δε") {
+                return 1
+            }
+        }
+        else if byte == 182 {
+            if w.eq_b("δεσποζ") {
+                return 1
+            }
+            if w.eq_b("μεσαζ") {
+                return 1
+            }
+        }
+        else if byte == 184 {
+            if w.eq_b("αιθ") {
+                return 1
+            }
+        }
+        else if byte == 186 {
+            if w.eq_b("φαρμακ") {
+                return 1
+            }
+            if w.eq_b("ανηκ") {
+                return 1
+            }
+            if w.eq_b("αγκ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("λ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("βρομ") {
+                return 1
+            }
+            if w.eq_b("αμ") {
+                return 1
+            }
+            if w.eq_b("μ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("υποτειν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_54(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("αγεσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("αγα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("αγε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_55(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ρπ") {
+                return 2
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("φρ") {
+                return 2
+            }
+            if w.eq_b("πρ") {
+                return 2
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("χορτ") {
+                return 2
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ψοφ") {
+                return 1
+            }
+            if w.eq_b("οφ") {
+                return 2
+            }
+            if w.eq_b("σφ") {
+                return 2
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ναυλοχ") {
+                return 1
+            }
+            if w.eq_b("λοχ") {
+                return 2
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("πελ") {
+                return 2
+            }
+            if w.eq_b("λλ") {
+                return 2
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("σμην") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_56(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("προσωποπ") {
+                return 1
+            }
+            if w.eq_b("κροκαλοπ") {
+                return 1
+            }
+            if w.eq_b("σιδηροπ") {
+                return 1
+            }
+            if w.eq_b("δροσοπ") {
+                return 1
+            }
+            if w.eq_b("αρτιπ") {
+                return 1
+            }
+            if w.eq_b("νεοπ") {
+                return 1
+            }
+            if w.eq_b("ολοπ") {
+                return 1
+            }
+            if w.eq_b("συμπ") {
+                return 1
+            }
+            if w.eq_b("αειπ") {
+                return 1
+            }
+            if w.eq_b("ανυπ") {
+                return 1
+            }
+            if w.eq_b("ασπ") {
+                return 1
+            }
+            if w.eq_b("π") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ασπαρ") {
+                return 1
+            }
+            if w.eq_b("απερ") {
+                return 1
+            }
+            if w.eq_b("αχαρ") {
+                return 1
+            }
+            if w.eq_b("χαρ") {
+                return 1
+            }
+            if w.eq_b("ουρ") {
+                return 1
+            }
+            if w.eq_b("τρ") {
+                return 1
+            }
+            if w.eq_b("ρ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("αιμοστ") {
+                return 1
+            }
+            if w.eq_b("αβαστ") {
+                return 1
+            }
+            if w.eq_b("ανυστ") {
+                return 1
+            }
+            if w.eq_b("νομοτ") {
+                return 1
+            }
+            if w.eq_b("προστ") {
+                return 1
+            }
+            if w.eq_b("ομοτ") {
+                return 1
+            }
+            if w.eq_b("συντ") {
+                return 1
+            }
+            if w.eq_b("υποτ") {
+                return 1
+            }
+            if w.eq_b("αποτ") {
+                return 1
+            }
+            if w.eq_b("διατ") {
+                return 1
+            }
+            if w.eq_b("επιτ") {
+                return 1
+            }
+            if w.eq_b("τ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ναυ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("πολυφ") {
+                return 1
+            }
+            if w.eq_b("αδηφ") {
+                return 1
+            }
+            if w.eq_b("παμφ") {
+                return 1
+            }
+            if w.eq_b("ξεφ") {
+                return 1
+            }
+            if w.eq_b("αφ") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("αμαλλι") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("αμαλ") {
+                return 1
+            }
+            if w.eq_b("λ") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("ουλαμ") {
+                return 1
+            }
+            if w.eq_b("μ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("δερβεν") {
+                return 1
+            }
+            if w.eq_b("εν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_57(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("ησου") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ησα") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ησε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_58(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 189 {
+            if w.eq_b("δωδεκαν") {
+                return 1
+            }
+            if w.eq_b("μεγαλον") {
+                return 1
+            }
+            if w.eq_b("χερσον") {
+                return 1
+            }
+            if w.eq_b("ερημον") {
+                return 1
+            }
+            if w.eq_b("επταν") {
+                return 1
+            }
+            if w.eq_b("ν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_59(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ηστε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_60(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("κοινοχρ") {
+                return 1
+            }
+            if w.eq_b("δυσχρ") {
+                return 1
+            }
+            if w.eq_b("ευχρ") {
+                return 1
+            }
+            if w.eq_b("αχρ") {
+                return 1
+            }
+            if w.eq_b("χρ") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("παλιμψ") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("ασβ") {
+                return 1
+            }
+            if w.eq_b("σβ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("απλ") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("αειμν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_61(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ησουνε") {
+                return 1
+            }
+            if w.eq_b("ηθουνε") {
+                return 1
+            }
+            if w.eq_b("ουνε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_62(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("ρ") {
+                return 1
+            }
+        }
+        else if byte == 131 {
+            if w.eq_b("στραβομουτσ") {
+                return 1
+            }
+            if w.eq_b("κακομουτσ") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("σπι") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("εξων") {
+                return 1
+            }
+            if w.eq_b("ν") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_63(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 181 {
+            if w.eq_b("ησουμε") {
+                return 1
+            }
+            if w.eq_b("ηθουμε") {
+                return 1
+            }
+            if w.eq_b("ουμε") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_64(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("παρασουσ") {
+                return 1
+            }
+            if w.eq_b("αλλοσουσ") {
+                return 1
+            }
+            if w.eq_b("ασουσ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("φ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("χ") {
+                return 1
+            }
+        }
+        else if byte == 182 {
+            if w.eq_b("αζ") {
+                return 1
+            }
+        }
+        else if byte == 187 {
+            if w.eq_b("ωριοπλ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_65(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ματοσ") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ματα") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ματων") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_66(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 131 {
+            if w.eq_b("ηθεισ") {
+                return 1
+            }
+            if w.eq_b("ηδεσ") {
+                return 1
+            }
+            if w.eq_b("ησεσ") {
+                return 1
+            }
+            if w.eq_b("εισ") {
+                return 1
+            }
+            if w.eq_b("ουσ") {
+                return 1
+            }
+            if w.eq_b("ασ") {
+                return 1
+            }
+            if w.eq_b("εσ") {
+                return 1
+            }
+            if w.eq_b("ησ") {
+                return 1
+            }
+            if w.eq_b("οσ") {
+                return 1
+            }
+            if w.eq_b("υσ") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ου") {
+                return 1
+            }
+            if w.eq_b("υ") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("ηθω") {
+                return 1
+            }
+            if w.eq_b("ησω") {
+                return 1
+            }
+            if w.eq_b("αω") {
+                return 1
+            }
+            if w.eq_b("ω") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ιομουνα") {
+                return 1
+            }
+            if w.eq_b("ιοσουνα") {
+                return 1
+            }
+            if w.eq_b("ομουνα") {
+                return 1
+            }
+            if w.eq_b("οσουνα") {
+                return 1
+            }
+            if w.eq_b("ιουμα") {
+                return 1
+            }
+            if w.eq_b("α") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("ιουμαστε") {
+                return 1
+            }
+            if w.eq_b("ιεμαστε") {
+                return 1
+            }
+            if w.eq_b("ιεσαστε") {
+                return 1
+            }
+            if w.eq_b("ιοσαστε") {
+                return 1
+            }
+            if w.eq_b("ηθηκατε") {
+                return 1
+            }
+            if w.eq_b("ουμαστε") {
+                return 1
+            }
+            if w.eq_b("ηθειτε") {
+                return 1
+            }
+            if w.eq_b("οσαστε") {
+                return 1
+            }
+            if w.eq_b("ουσατε") {
+                return 1
+            }
+            if w.eq_b("αγατε") {
+                return 1
+            }
+            if w.eq_b("ηκατε") {
+                return 1
+            }
+            if w.eq_b("ησατε") {
+                return 1
+            }
+            if w.eq_b("ειτε") {
+                return 1
+            }
+            if w.eq_b("ε") {
+                return 1
+            }
+        }
+        else if byte == 183 {
+            if w.eq_b("η") {
+                return 1
+            }
+        }
+        else if byte == 185 {
+            if w.eq_b("ιουνται") {
+                return 1
+            }
+            if w.eq_b("ουνται") {
+                return 1
+            }
+            if w.eq_b("ιεμαι") {
+                return 1
+            }
+            if w.eq_b("ιεται") {
+                return 1
+            }
+            if w.eq_b("ιεσαι") {
+                return 1
+            }
+            if w.eq_b("ονται") {
+                return 1
+            }
+            if w.eq_b("ουμαι") {
+                return 1
+            }
+            if w.eq_b("αμαι") {
+                return 1
+            }
+            if w.eq_b("ασαι") {
+                return 1
+            }
+            if w.eq_b("αται") {
+                return 1
+            }
+            if w.eq_b("εσαι") {
+                return 1
+            }
+            if w.eq_b("εται") {
+                return 1
+            }
+            if w.eq_b("ηθει") {
+                return 1
+            }
+            if w.eq_b("ησει") {
+                return 1
+            }
+            if w.eq_b("ομαι") {
+                return 1
+            }
+            if w.eq_b("αει") {
+                return 1
+            }
+            if w.eq_b("ει") {
+                return 1
+            }
+            if w.eq_b("οι") {
+                return 1
+            }
+            if w.eq_b("ι") {
+                return 1
+            }
+        }
+        else if byte == 189 {
+            if w.eq_b("ιοντουσαν") {
+                return 1
+            }
+            if w.eq_b("ιομασταν") {
+                return 1
+            }
+            if w.eq_b("ιοσασταν") {
+                return 1
+            }
+            if w.eq_b("οντουσαν") {
+                return 1
+            }
+            if w.eq_b("ιουνταν") {
+                return 1
+            }
+            if w.eq_b("ομασταν") {
+                return 1
+            }
+            if w.eq_b("οσασταν") {
+                return 1
+            }
+            if w.eq_b("ιομουν") {
+                return 1
+            }
+            if w.eq_b("ιονταν") {
+                return 1
+            }
+            if w.eq_b("ιοσουν") {
+                return 1
+            }
+            if w.eq_b("ηθηκαν") {
+                return 1
+            }
+            if w.eq_b("ουνταν") {
+                return 1
+            }
+            if w.eq_b("ιοταν") {
+                return 1
+            }
+            if w.eq_b("ηθουν") {
+                return 1
+            }
+            if w.eq_b("ησουν") {
+                return 1
+            }
+            if w.eq_b("ομουν") {
+                return 1
+            }
+            if w.eq_b("ονταν") {
+                return 1
+            }
+            if w.eq_b("οσουν") {
+                return 1
+            }
+            if w.eq_b("ουσαν") {
+                return 1
+            }
+            if w.eq_b("αγαν") {
+                return 1
+            }
+            if w.eq_b("ηδων") {
+                return 1
+            }
+            if w.eq_b("ηκαν") {
+                return 1
+            }
+            if w.eq_b("ησαν") {
+                return 1
+            }
+            if w.eq_b("οταν") {
+                return 1
+            }
+            if w.eq_b("ουν") {
+                return 1
+            }
+            if w.eq_b("αν") {
+                return 1
+            }
+            if w.eq_b("ων") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ο") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_67(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("εστερ") {
+                return 1
+            }
+            if w.eq_b("οτερ") {
+                return 1
+            }
+            if w.eq_b("υτερ") {
+                return 1
+            }
+            if w.eq_b("ωτερ") {
+                return 1
+            }
+        }
+        else if byte == 132 {
+            if w.eq_b("εστατ") {
+                return 1
+            }
+            if w.eq_b("οτατ") {
+                return 1
+            }
+            if w.eq_b("υτατ") {
+                return 1
+            }
+            if w.eq_b("ωτατ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_has_min_length(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.len() >= 3)
+}
+
+priv fn r_tolower(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    {
+        loop {
+            let m1 = w.l - w.c
+            if !(({
+                w.ket = w.c
+                true
+            }
+                && {
+                a0 = among_0(mut w, mut v)
+                a0 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a0 {
+                1 => {
+                    w.replace_slice("α")
+                    true
+                },
+                2 => {
+                    w.replace_slice("β")
+                    true
+                },
+                3 => {
+                    w.replace_slice("γ")
+                    true
+                },
+                4 => {
+                    w.replace_slice("δ")
+                    true
+                },
+                5 => {
+                    w.replace_slice("ε")
+                    true
+                },
+                6 => {
+                    w.replace_slice("ζ")
+                    true
+                },
+                7 => {
+                    w.replace_slice("η")
+                    true
+                },
+                8 => {
+                    w.replace_slice("θ")
+                    true
+                },
+                9 => {
+                    w.replace_slice("ι")
+                    true
+                },
+                10 => {
+                    w.replace_slice("κ")
+                    true
+                },
+                11 => {
+                    w.replace_slice("λ")
+                    true
+                },
+                12 => {
+                    w.replace_slice("μ")
+                    true
+                },
+                13 => {
+                    w.replace_slice("ν")
+                    true
+                },
+                14 => {
+                    w.replace_slice("ξ")
+                    true
+                },
+                15 => {
+                    w.replace_slice("ο")
+                    true
+                },
+                16 => {
+                    w.replace_slice("π")
+                    true
+                },
+                17 => {
+                    w.replace_slice("ρ")
+                    true
+                },
+                18 => {
+                    w.replace_slice("σ")
+                    true
+                },
+                19 => {
+                    w.replace_slice("τ")
+                    true
+                },
+                20 => {
+                    w.replace_slice("υ")
+                    true
+                },
+                21 => {
+                    w.replace_slice("φ")
+                    true
+                },
+                22 => {
+                    w.replace_slice("χ")
+                    true
+                },
+                23 => {
+                    w.replace_slice("ψ")
+                    true
+                },
+                24 => {
+                    w.replace_slice("ω")
+                    true
+                },
+                25 => {
+                    w.replace_slice("ι")
+                    true
+                },
+                26 => {
+                    w.replace_slice("υ")
+                    true
+                },
+                27 => {
+                    w.replace_slice("α")
+                    true
+                },
+                28 => {
+                    w.replace_slice("ε")
+                    true
+                },
+                29 => {
+                    w.replace_slice("η")
+                    true
+                },
+                30 => {
+                    w.replace_slice("ι")
+                    true
+                },
+                31 => {
+                    w.replace_slice("ο")
+                    true
+                },
+                32 => {
+                    w.replace_slice("υ")
+                    true
+                },
+                33 => {
+                    w.replace_slice("ω")
+                    true
+                },
+                34 => {
+                    w.replace_slice("η")
+                    true
+                },
+                35 => {
+                    w.replace_slice("υ")
+                    true
+                },
+                36 => {
+                    w.replace_slice("η")
+                    true
+                },
+                37 => {
+                    w.replace_slice("υ")
+                    true
+                },
+                38 => {
+                    w.replace_slice("α")
+                    true
+                },
+                39 => {
+                    w.replace_slice("ε")
+                    true
+                },
+                40 => {
+                    w.replace_slice("η")
+                    true
+                },
+                41 => {
+                    w.replace_slice("ι")
+                    true
+                },
+                42 => {
+                    w.replace_slice("ο")
+                    true
+                },
+                43 => {
+                    w.replace_slice("υ")
+                    true
+                },
+                44 => {
+                    w.replace_slice("ω")
+                    true
+                },
+                45 => {
+                    w.replace_slice("σ")
+                    true
+                },
+                46 => w.next_b(),
+                _ => false,
+            })) {
+                w.c = w.l - m1
+                break
+            }
+        }
+        true
+    }
+}
+
+priv fn r_step_1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a1 = among_1(mut w, mut v)
+        a1 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a1 {
+        1 => {
+            w.replace_slice("φα")
+            true
+        },
+        2 => {
+            w.replace_slice("σκα")
+            true
+        },
+        3 => {
+            w.replace_slice("ολο")
+            true
+        },
+        4 => {
+            w.replace_slice("σο")
+            true
+        },
+        5 => {
+            w.replace_slice("τατο")
+            true
+        },
+        6 => {
+            w.replace_slice("κρε")
+            true
+        },
+        7 => {
+            w.replace_slice("περ")
+            true
+        },
+        8 => {
+            w.replace_slice("τερ")
+            true
+        },
+        9 => {
+            w.replace_slice("φω")
+            true
+        },
+        10 => {
+            w.replace_slice("καθεστ")
+            true
+        },
+        11 => {
+            w.replace_slice("γεγον")
+            true
+        },
+        _ => false,
+    }
+        && {
+        v.b_test1 = false
+        true
+    })
+}
+
+priv fn r_step_s1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    let a3: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a2 = among_2(mut w, mut v)
+        a2 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a2 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a3 = among_3(mut w, mut v)
+            a3 != 0
+        }
+            && (w.c <= w.lb)
+            && match a3 {
+            1 => {
+                w.replace_slice("ι")
+                true
+            },
+            2 => {
+                w.replace_slice("ιζ")
+                true
+            },
+            _ => false,
+        })),
+        _ => false,
+    })
+}
+
+priv fn r_step_s2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a4: u64 = 0
+    let a5: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a4 = among_4(mut w, mut v)
+        a4 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a4 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a5 = among_5(mut w, mut v)
+            a5 != 0
+        }
+            && (w.c <= w.lb)
+            && match a5 {
+            1 => {
+                w.replace_slice("ων")
+                true
+            },
+            _ => false,
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_s3(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a6: u64 = 0
+    let a7: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("ισα")
+            && {
+            w.bra = w.c
+            true
+        }
+            && (w.c <= w.lb)
+            && {
+            w.replace_slice("ισ")
+            true
+        })
+            || {
+            w.c = w.l - m1
+            {
+                w.ket = w.c
+                true
+            }
+        }
+    }
+        && {
+        a6 = among_6(mut w, mut v)
+        a6 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a6 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a7 = among_7(mut w, mut v)
+            a7 != 0
+        }
+            && (w.c <= w.lb)
+            && match a7 {
+            1 => {
+                w.replace_slice("ι")
+                true
+            },
+            2 => {
+                w.replace_slice("ισ")
+                true
+            },
+            _ => false,
+        })),
+        _ => false,
+    })
+}
+
+priv fn r_step_s4(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a8: u64 = 0
+    let a9: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a8 = among_8(mut w, mut v)
+        a8 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a8 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a9 = among_9(mut w, mut v)
+            a9 != 0
+        }
+            && (w.c <= w.lb)
+            && match a9 {
+            1 => {
+                w.replace_slice("ι")
+                true
+            },
+            _ => false,
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_s5(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a10: u64 = 0
+    let a11: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a10 = among_10(mut w, mut v)
+        a10 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a10 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a11 = among_11(mut w, mut v)
+            a11 != 0
+        }
+            && (w.c <= w.lb)
+            && match a11 {
+            1 => {
+                w.replace_slice("ι")
+                true
+            },
+            2 => {
+                w.replace_slice("ιστ")
+                true
+            },
+            _ => false,
+        })),
+        _ => false,
+    })
+}
+
+priv fn r_step_s6(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a12: u64 = 0
+    let a13: u64 = 0
+    let a14: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a12 = among_12(mut w, mut v)
+        a12 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a12 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a13 = among_13(mut w, mut v)
+                a13 != 0
+            }
+                && (w.c <= w.lb)
+                && match a13 {
+                1 => {
+                    w.replace_slice("ισμ")
+                    true
+                },
+                2 => {
+                    w.replace_slice("ι")
+                    true
+                },
+                _ => false,
+            })
+                || {
+                w.c = w.l - m1
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    a14 = among_14(mut w, mut v)
+                    a14 != 0
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && match a14 {
+                    1 => {
+                        w.replace_slice("αγνωστ")
+                        true
+                    },
+                    2 => {
+                        w.replace_slice("ατομ")
+                        true
+                    },
+                    3 => {
+                        w.replace_slice("γνωστ")
+                        true
+                    },
+                    4 => {
+                        w.replace_slice("εθν")
+                        true
+                    },
+                    5 => {
+                        w.replace_slice("εκλεκτ")
+                        true
+                    },
+                    6 => {
+                        w.replace_slice("σκεπτ")
+                        true
+                    },
+                    7 => {
+                        w.replace_slice("τοπ")
+                        true
+                    },
+                    8 => {
+                        w.replace_slice("αλεξανδρ")
+                        true
+                    },
+                    9 => {
+                        w.replace_slice("βυζαντ")
+                        true
+                    },
+                    10 => {
+                        w.replace_slice("θεατρ")
+                        true
+                    },
+                    _ => false,
+                })
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_s7(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a15: u64 = 0
+    let a16: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a15 = among_15(mut w, mut v)
+        a15 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a15 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a16 = among_16(mut w, mut v)
+            a16 != 0
+        }
+            && (w.c <= w.lb)
+            && match a16 {
+            1 => {
+                w.replace_slice("αρακ")
+                true
+            },
+            _ => false,
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_s8(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a17: u64 = 0
+    let a18: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a17 = among_17(mut w, mut v)
+        a17 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a17 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a18 = among_18(mut w, mut v)
+                a18 != 0
+            }
+                && (w.c <= w.lb)
+                && match a18 {
+                1 => {
+                    w.replace_slice("ακ")
+                    true
+                },
+                2 => {
+                    w.replace_slice("ιτσ")
+                    true
+                },
+                _ => false,
+            })
+                || {
+                w.c = w.l - m1
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && w.eq_b("κορ")
+                    && {
+                    w.replace_slice("ιτσ")
+                    true
+                })
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_s9(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a19: u64 = 0
+    let a20: u64 = 0
+    let a21: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a19 = among_19(mut w, mut v)
+        a19 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a19 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a20 = among_20(mut w, mut v)
+                a20 != 0
+            }
+                && (w.c <= w.lb)
+                && match a20 {
+                1 => {
+                    w.replace_slice("ιδ")
+                    true
+                },
+                _ => false,
+            })
+                || {
+                w.c = w.l - m1
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && {
+                    a21 = among_21(mut w, mut v)
+                    a21 != 0
+                }
+                    && match a21 {
+                    1 => {
+                        w.replace_slice("ιδ")
+                        true
+                    },
+                    _ => false,
+                })
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_s10(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a22: u64 = 0
+    let a23: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a22 = among_22(mut w, mut v)
+        a22 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a22 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a23 = among_23(mut w, mut v)
+            a23 != 0
+        }
+            && (w.c <= w.lb)
+            && match a23 {
+            1 => {
+                w.replace_slice("ισκ")
+                true
+            },
+            _ => false,
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_2a(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a24: u64 = 0
+    let a25: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a24 = among_24(mut w, mut v)
+        a24 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a24 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    }
+        && {
+        let m1 = w.l - w.c
+        if ({
+            a25 = among_25(mut w, mut v)
+            a25 != 0
+        }
+            && a25 != 0) {
+            false
+        } else {
+            w.c = w.l - m1
+            true
+        }
+    }
+        && {
+        let m2 = w.c
+        w.insert("αδ")
+        w.c = m2
+        true
+    })
+}
+
+priv fn r_step_2b(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a26: u64 = 0
+    let a27: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a26 = among_26(mut w, mut v)
+        a26 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a26 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a27 = among_27(mut w, mut v)
+        a27 != 0
+    }
+        && match a27 {
+        1 => {
+            w.replace_slice("εδ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_2c(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a28: u64 = 0
+    let a29: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a28 = among_28(mut w, mut v)
+        a28 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a28 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a29 = among_29(mut w, mut v)
+        a29 != 0
+    }
+        && match a29 {
+        1 => {
+            w.replace_slice("ουδ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_2d(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a30: u64 = 0
+    let a31: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a30 = among_30(mut w, mut v)
+        a30 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a30 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a31 = among_31(mut w, mut v)
+        a31 != 0
+    }
+        && (w.c <= w.lb)
+        && match a31 {
+        1 => {
+            w.replace_slice("ε")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_3(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a32: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a32 = among_32(mut w, mut v)
+        a32 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a32 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && ({
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && w.in_group_b(g_v)
+        && {
+        w.replace_slice("ι")
+        true
+    }))
+}
+
+priv fn r_step_4(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a33: u64 = 0
+    let a34: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a33 = among_33(mut w, mut v)
+        a33 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a33 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && {
+        let m1 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && w.in_group_b(g_v)
+            && {
+            w.replace_slice("ικ")
+            true
+        })
+            || {
+            w.c = w.l - m1
+            {
+                w.ket = w.c
+                true
+            }
+        }
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a34 = among_34(mut w, mut v)
+        a34 != 0
+    }
+        && (w.c <= w.lb)
+        && match a34 {
+        1 => {
+            w.replace_slice("ικ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5a(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a35: u64 = 0
+    let a36: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("αγαμε")
+            && {
+            w.bra = w.c
+            true
+        }
+            && (w.c <= w.lb)
+            && {
+            w.replace_slice("αγαμ")
+            true
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        let m2 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a35 = among_35(mut w, mut v)
+            a35 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a35 {
+            1 => ({
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_test1 = false
+                true
+            }),
+            _ => false,
+        })
+        w.c = w.l - m2
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && w.eq_b("αμε")
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    }
+        && {
+        v.b_test1 = false
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a36 = among_36(mut w, mut v)
+        a36 != 0
+    }
+        && (w.c <= w.lb)
+        && match a36 {
+        1 => {
+            w.replace_slice("αμ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5b(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a37: u64 = 0
+    let a38: u64 = 0
+    let a39: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a37 = among_37(mut w, mut v)
+            a37 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a37 {
+            1 => ({
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_test1 = false
+                true
+            }
+                && {
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a38 = among_38(mut w, mut v)
+                a38 != 0
+            }
+                && (w.c <= w.lb)
+                && match a38 {
+                1 => {
+                    w.replace_slice("αγαν")
+                    true
+                },
+                _ => false,
+            }),
+            _ => false,
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && w.eq_b("ανε")
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    }
+        && {
+        v.b_test1 = false
+        true
+    }
+        && {
+        let m2 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && w.in_group_b(g_v2)
+            && {
+            w.replace_slice("αν")
+            true
+        })
+            || {
+            w.c = w.l - m2
+            {
+                w.ket = w.c
+                true
+            }
+        }
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a39 = among_39(mut w, mut v)
+        a39 != 0
+    }
+        && (w.c <= w.lb)
+        && match a39 {
+        1 => {
+            w.replace_slice("αν")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5c(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a40: u64 = 0
+    let a41: u64 = 0
+    let a42: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a40 = among_40(mut w, mut v)
+            a40 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a40 {
+            1 => ({
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_test1 = false
+                true
+            }),
+            _ => false,
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && w.eq_b("ετε")
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    }
+        && {
+        v.b_test1 = false
+        true
+    }
+        && {
+        let m2 = w.l - w.c
+        ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && w.in_group_b(g_v2)
+            && {
+            w.replace_slice("ετ")
+            true
+        })
+            || {
+            w.c = w.l - m2
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a41 = among_41(mut w, mut v)
+                a41 != 0
+            }
+                && match a41 {
+                1 => {
+                    w.replace_slice("ετ")
+                    true
+                },
+                _ => false,
+            })
+        }
+            || {
+            w.c = w.l - m2
+            {
+                w.ket = w.c
+                true
+            }
+        }
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a42 = among_42(mut w, mut v)
+        a42 != 0
+    }
+        && (w.c <= w.lb)
+        && match a42 {
+        1 => {
+            w.replace_slice("ετ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5d(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a43: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a43 = among_43(mut w, mut v)
+        a43 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a43 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && w.eq_b("αρχ")
+                && (w.c <= w.lb)
+                && {
+                w.replace_slice("οντ")
+                true
+            })
+                || {
+                w.c = w.l - m1
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && w.eq_b("κρε")
+                    && {
+                    w.replace_slice("ωντ")
+                    true
+                })
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_5e(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a44: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a44 = among_44(mut w, mut v)
+        a44 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a44 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && ({
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && w.eq_b("ον")
+            && (w.c <= w.lb)
+            && {
+            w.replace_slice("ομαστ")
+            true
+        })),
+        _ => false,
+    })
+}
+
+priv fn r_step_5f(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a45: u64 = 0
+    let a46: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("ιεστε")
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a45 = among_45(mut w, mut v)
+            a45 != 0
+        }
+            && (w.c <= w.lb)
+            && match a45 {
+            1 => {
+                w.replace_slice("ιεστ")
+                true
+            },
+            _ => false,
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && w.eq_b("εστε")
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    }
+        && {
+        v.b_test1 = false
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a46 = among_46(mut w, mut v)
+        a46 != 0
+    }
+        && (w.c <= w.lb)
+        && match a46 {
+        1 => {
+            w.replace_slice("ιεστ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5g(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a47: u64 = 0
+    let a48: u64 = 0
+    let a49: u64 = 0
+    let a50: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a47 = among_47(mut w, mut v)
+            a47 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a47 {
+            1 => ({
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_test1 = false
+                true
+            }),
+            _ => false,
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        a48 = among_48(mut w, mut v)
+        a48 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a48 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m2 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a49 = among_49(mut w, mut v)
+                a49 != 0
+            }
+                && match a49 {
+                1 => {
+                    w.replace_slice("ηκ")
+                    true
+                },
+                _ => false,
+            })
+                || {
+                w.c = w.l - m2
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && {
+                    a50 = among_50(mut w, mut v)
+                    a50 != 0
+                }
+                    && (w.c <= w.lb)
+                    && match a50 {
+                    1 => {
+                        w.replace_slice("ηκ")
+                        true
+                    },
+                    _ => false,
+                })
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_5h(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a51: u64 = 0
+    let a52: u64 = 0
+    let a53: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a51 = among_51(mut w, mut v)
+        a51 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a51 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                a52 = among_52(mut w, mut v)
+                a52 != 0
+            }
+                && match a52 {
+                1 => {
+                    w.replace_slice("ουσ")
+                    true
+                },
+                _ => false,
+            })
+                || {
+                w.c = w.l - m1
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && {
+                    a53 = among_53(mut w, mut v)
+                    a53 != 0
+                }
+                    && (w.c <= w.lb)
+                    && match a53 {
+                    1 => {
+                        w.replace_slice("ουσ")
+                        true
+                    },
+                    _ => false,
+                })
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_5i(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a54: u64 = 0
+    let a55: u64 = 0
+    let a56: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a54 = among_54(mut w, mut v)
+        a54 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a54 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }
+            && {
+            let m1 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && w.eq_b("κολλ")
+                && {
+                w.replace_slice("αγ")
+                true
+            })
+                || {
+                w.c = w.l - m1
+                {
+                    let m2 = w.l - w.c
+                    ({
+                        w.ket = w.c
+                        true
+                    }
+                        && {
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        a55 = among_55(mut w, mut v)
+                        a55 != 0
+                    }
+                        && match a55 {
+                        1 => true,
+                        2 => {
+                            w.replace_slice("αγ")
+                            true
+                        },
+                        _ => false,
+                    })
+                        || {
+                        w.c = w.l - m2
+                        ({
+                            w.ket = w.c
+                            true
+                        }
+                            && {
+                            w.bra = w.c
+                            true
+                        }
+                            && {
+                            a56 = among_56(mut w, mut v)
+                            a56 != 0
+                        }
+                            && (w.c <= w.lb)
+                            && match a56 {
+                            1 => {
+                                w.replace_slice("αγ")
+                                true
+                            },
+                            _ => false,
+                        })
+                    }
+                }
+            }
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_step_5j(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a57: u64 = 0
+    let a58: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a57 = among_57(mut w, mut v)
+        a57 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a57 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a58 = among_58(mut w, mut v)
+        a58 != 0
+    }
+        && (w.c <= w.lb)
+        && match a58 {
+        1 => {
+            w.replace_slice("ησ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5k(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a59: u64 = 0
+    let a60: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a59 = among_59(mut w, mut v)
+        a59 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a59 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a60 = among_60(mut w, mut v)
+        a60 != 0
+    }
+        && (w.c <= w.lb)
+        && match a60 {
+        1 => {
+            w.replace_slice("ηστ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5l(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a61: u64 = 0
+    let a62: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a61 = among_61(mut w, mut v)
+        a61 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a61 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a62 = among_62(mut w, mut v)
+        a62 != 0
+    }
+        && (w.c <= w.lb)
+        && match a62 {
+        1 => {
+            w.replace_slice("ουν")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_5m(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a63: u64 = 0
+    let a64: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a63 = among_63(mut w, mut v)
+        a63 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a63 {
+        1 => ({
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_test1 = false
+            true
+        }),
+        _ => false,
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && {
+        a64 = among_64(mut w, mut v)
+        a64 != 0
+    }
+        && (w.c <= w.lb)
+        && match a64 {
+        1 => {
+            w.replace_slice("ουμ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_6(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a65: u64 = 0
+    let a66: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a65 = among_65(mut w, mut v)
+            a65 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a65 {
+            1 => {
+                w.replace_slice("μα")
+                true
+            },
+            _ => false,
+        })
+        w.c = w.l - m1
+        true
+    }
+        && v.b_test1
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        a66 = among_66(mut w, mut v)
+        a66 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a66 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_step_7(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a67: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a67 = among_67(mut w, mut v)
+        a67 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a67 {
+        1 => {
+            w.replace_slice("")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            let m3 = w.l - w.c
+            let _ = r_tolower(mut w, mut v)
+            w.c = w.l - m3
+            true
+        }
+            && r_has_min_length(mut w, mut v)
+            && {
+            v.b_test1 = true
+            true
+        }
+            && {
+            let m4 = w.l - w.c
+            let _ = r_step_1(mut w, mut v)
+            w.c = w.l - m4
+            true
+        }
+            && {
+            let m5 = w.l - w.c
+            let _ = r_step_s1(mut w, mut v)
+            w.c = w.l - m5
+            true
+        }
+            && {
+            let m6 = w.l - w.c
+            let _ = r_step_s2(mut w, mut v)
+            w.c = w.l - m6
+            true
+        }
+            && {
+            let m7 = w.l - w.c
+            let _ = r_step_s3(mut w, mut v)
+            w.c = w.l - m7
+            true
+        }
+            && {
+            let m8 = w.l - w.c
+            let _ = r_step_s4(mut w, mut v)
+            w.c = w.l - m8
+            true
+        }
+            && {
+            let m9 = w.l - w.c
+            let _ = r_step_s5(mut w, mut v)
+            w.c = w.l - m9
+            true
+        }
+            && {
+            let m10 = w.l - w.c
+            let _ = r_step_s6(mut w, mut v)
+            w.c = w.l - m10
+            true
+        }
+            && {
+            let m11 = w.l - w.c
+            let _ = r_step_s7(mut w, mut v)
+            w.c = w.l - m11
+            true
+        }
+            && {
+            let m12 = w.l - w.c
+            let _ = r_step_s8(mut w, mut v)
+            w.c = w.l - m12
+            true
+        }
+            && {
+            let m13 = w.l - w.c
+            let _ = r_step_s9(mut w, mut v)
+            w.c = w.l - m13
+            true
+        }
+            && {
+            let m14 = w.l - w.c
+            let _ = r_step_s10(mut w, mut v)
+            w.c = w.l - m14
+            true
+        }
+            && {
+            let m15 = w.l - w.c
+            let _ = r_step_2a(mut w, mut v)
+            w.c = w.l - m15
+            true
+        }
+            && {
+            let m16 = w.l - w.c
+            let _ = r_step_2b(mut w, mut v)
+            w.c = w.l - m16
+            true
+        }
+            && {
+            let m17 = w.l - w.c
+            let _ = r_step_2c(mut w, mut v)
+            w.c = w.l - m17
+            true
+        }
+            && {
+            let m18 = w.l - w.c
+            let _ = r_step_2d(mut w, mut v)
+            w.c = w.l - m18
+            true
+        }
+            && {
+            let m19 = w.l - w.c
+            let _ = r_step_3(mut w, mut v)
+            w.c = w.l - m19
+            true
+        }
+            && {
+            let m20 = w.l - w.c
+            let _ = r_step_4(mut w, mut v)
+            w.c = w.l - m20
+            true
+        }
+            && {
+            let m21 = w.l - w.c
+            let _ = r_step_5a(mut w, mut v)
+            w.c = w.l - m21
+            true
+        }
+            && {
+            let m22 = w.l - w.c
+            let _ = r_step_5b(mut w, mut v)
+            w.c = w.l - m22
+            true
+        }
+            && {
+            let m23 = w.l - w.c
+            let _ = r_step_5c(mut w, mut v)
+            w.c = w.l - m23
+            true
+        }
+            && {
+            let m24 = w.l - w.c
+            let _ = r_step_5d(mut w, mut v)
+            w.c = w.l - m24
+            true
+        }
+            && {
+            let m25 = w.l - w.c
+            let _ = r_step_5e(mut w, mut v)
+            w.c = w.l - m25
+            true
+        }
+            && {
+            let m26 = w.l - w.c
+            let _ = r_step_5f(mut w, mut v)
+            w.c = w.l - m26
+            true
+        }
+            && {
+            let m27 = w.l - w.c
+            let _ = r_step_5g(mut w, mut v)
+            w.c = w.l - m27
+            true
+        }
+            && {
+            let m28 = w.l - w.c
+            let _ = r_step_5h(mut w, mut v)
+            w.c = w.l - m28
+            true
+        }
+            && {
+            let m29 = w.l - w.c
+            let _ = r_step_5j(mut w, mut v)
+            w.c = w.l - m29
+            true
+        }
+            && {
+            let m30 = w.l - w.c
+            let _ = r_step_5i(mut w, mut v)
+            w.c = w.l - m30
+            true
+        }
+            && {
+            let m31 = w.l - w.c
+            let _ = r_step_5k(mut w, mut v)
+            w.c = w.l - m31
+            true
+        }
+            && {
+            let m32 = w.l - w.c
+            let _ = r_step_5l(mut w, mut v)
+            w.c = w.l - m32
+            true
+        }
+            && {
+            let m33 = w.l - w.c
+            let _ = r_step_5m(mut w, mut v)
+            w.c = w.l - m33
+            true
+        }
+            && {
+            let m34 = w.l - w.c
+            let _ = r_step_6(mut w, mut v)
+            w.c = w.l - m34
+            true
+        }
+            && {
+            let m35 = w.l - w.c
+            let _ = r_step_7(mut w, mut v)
+            w.c = w.l - m35
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+}
+

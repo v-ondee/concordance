@@ -1,0 +1,27 @@
+namespace concordance
+
+// The words are compared eight at a time: every length around that, against one by one.
+
+priv fn places_agree(places: |[u32], u32| -> Vec<u64>) -> verify.Proof<()> {
+    verify.check(.{ name: "places", trials: 5000 }) { mut t =>
+        let tokens: Vec<u32> = []
+        for _ in 0..t.pick(40) { tokens.push(t.pick(3).to_u32()) }
+        let wanted = t.pick(3).to_u32()
+        let want: Vec<u64> = []
+        for i in 0..tokens.len() {
+            if tokens[i] == wanted { want.push(i) }
+        }
+        places(tokens.view_of(), wanted) == want
+    }
+}
+
+priv fn scanned(tokens: [u32], wanted: u32) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for_each_place(tokens, wanted) { at => out.push(at) }
+    out
+}
+
+test "a word is found wherever it stands" {
+    places_agree({ tokens, wanted => scanned(tokens, wanted) }).assert_ok()
+    verify.breaks("leaves the tail", places_agree({ tokens, wanted => scanned(tokens[0..tokens.len() / 8 * 8], wanted) }), .{}).assert_caught()
+}

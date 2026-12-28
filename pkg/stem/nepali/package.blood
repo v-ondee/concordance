@@ -1,0 +1,9 @@
+/// `concordance.stem.nepali`: the Snowball stemmer of Nepali for `concordance`.
+Package {
+    name: "concordance.stem.nepali"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

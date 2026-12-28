@@ -1,0 +1,111 @@
+namespace concordance.stem.irish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+ab:ab achaine:achaine adhmuid:adhmuid agáin:agáin áidithe:áidithe ainchlaonadh:ainchlaon
+aireachta:aireachta aistr:aistr albaimineáití:albaimineáití ambiguity:ambiguity anamh:an
+antagonist:antagonist aonmhíle:aonmhíle araon:araon ardphrionsabal:ardphrionsabal ásaitheoir:ásaitheoir
+athar:athar athimrímis:athimrímis atlantaigh:atlantaigh baddies:baddies baitiíc:baitiíc baosra:baosra
+batrálta:batrálta béasiompar:béasiompar between:between bhainríoghain:bainríogh bharbartha:barbartha
+bhéarchloigeann:béarchloigeann bhfágadh:fág bhféadá:féadá bhfiarlíníocht:fiarlín
+bhfógróirí:fógróirí bhfrog:frog bhiotáilte:biotáilte bhogadhmaid:bogadhmaid bhraiteach:braiteach
+bhríceadóreacht:bríceadór bhuaidh:buaidh bhunaitheach:bunaith bientôt:bientôt bladaireacht:bladair
+blubfhriotal:blubfhriotal bolathaíl:bolathaíl bpaineál:paineál bpiúnta:piúnta
+bpríomhbhalla:príomhbhalla bráite:bráite breathaigh:breathaigh broic:broic buaicghradam:buaicghradam
+buíon:buíon bunmholadh:bunmhol cacbháisteach:cacbháist cáinteoireacht:cáinteoir camara:camara
+caolfháiscthe:caolfháiscthe carrannaí:carrannaí ceabhar:ceabhar ceannfoirteachaí:ceannfoirteachaí
+cébrí:cébrí ceremonies:ceremonies chainteofaí:cainteofaí chanamar:canamar chardáil:card
+chéadghearradh:céadghearr cheapaid:ceapaid cheislíní:ceislíní chinneann:cinneann chlagarnaí:clagarnaí
+chlóbhuailfidh:clóbhuail chneadaíonn:cneadaíonn choimeádar:coimeádar choischéim:coischéim
+chomhchaidrimh:comhchaidr chomhpháirteacha:comhpháirteacha chonláin:conláin chosctaí:cosctaí
+chreathann:creathann chróitín:cróitín chuadhthas:cuadhthas chuimsitheacha:cuimsitheacha chumhadh:cumh
+cibécigire:cibécig cíor:cíor clairseoir:clairseoir cliath:cliath cluainsioscadh:cluainsiosc coastal:coastal
+coimeádadh:coimeád cóiriu:cóiriu comhailltear:comhaill comhfhiontair:comhfhiontair comhshuite:comhshuite
+cónaisceadh:cónaisc continuity:continuity corrbhreac:corrbhreac cosimeacht:cosim crannsa:crannsa cried:cried
+cromadaigh:cromadaigh cruinnigí:cruinnigí cúigchodach:cúigchod cúititheoirí:cúititheo cúntar:cún
+dáileog:dáileog daonnú:daonnú dealbhadh:dealbh déarmad:déarmad deifrigh:deifrigh demon:demon
+dháiltear:dáil dhealrataí:dealrataí dheighil:deighil dhibh:dibh dhíreacha:díreacha
+dhoimhneacha:doimhneacha dhroch:droch dhuibheagánda:duibheagánda dianchúraim:dianchúraim dil:dil
+díomúinteacht:díomúint disobedient:disobedient dlúthpháirt:dlúthpháirt doinnt:doinnt dormant:dormant
+dreamer:dreamer drochiomrá:drochiomrá drúchtmhara:drúchtmhara dtaitneann:taitneann dteinneas:teinneas
+dtoichí:toichí dtreóróchaidís:treóróchaidís duairc:duairc duilliúir:duilliúir eachas:eachas
+éagosc:éagosc easaontacht:easaont eicleicteachas:eicleicteachas eirí:eirí eitleacha:eitleacha
+eochair:eochair exaudies:exaudies fadraoin:fadraoin faisin:faisin farantóirechta:farantóirechta
+feannóga:feannóga feimíní:feimíní feolabail:feolabail fhaireog:faireog fhéachóra:féachóra
+fheilméaracht:feilméar fhilíbh:filíbh fhiosródh:fiosródh fhóilió:fóilió fhornocht:fornocht
+fhrustracha:frustracha fialú:fialú fíobhaí:fíobhaí fíordhrochaimsir:fíordhrochaimsir
+fiosraíochta:fiosr flitting:flitting fógraítear:fógraí folúsphumpa:folúsphumpa formhóir:formhóir
+frasaíochta:fras frithimpiriúla:frithimpiriúla fuascladh:fuascl gabhaidís:gabhaidís gaiscíocht:gaisc
+gárlach:gárlach gcaitheadh:caith gcatsiúl:catsiúl gceistím:ceistím gclárna:clárna gcodladh:codl
+gcomhairliú:comhairliú gconamar:conamar gcreimfeadh:creimf gcuidíonn:cuidíonn gcurraichín:curraichín
+géarphléascadh:géarphléasc gent:gent ghaisgeach:gaisgeach ghealiníon:gealiníon gheobaidh:geobaidh
+ghlangheilt:glangheilt ghnáthbharúil:gnáthbharúil ghnóthaíonn:gnóthaíonn ghreama:greama
+ghuthanna:guthanna glacaithe:glacaithe glinneáilte:glinneáilte gnáthcheol:gnáthcheol
+gnéaschlaonadh:gnéaschlaon gortaíodh:gortaíodh greama:greama gruaigaireachta:gruaigair habhar:habhar
+haimhreasach:haimhreas halltachta:halltachta hapaireacht:hapair hathsmaoineamh:hathsmaoin heath:heath het:het
+himself:himself hionróirí:hionróirí hoiliúna:hoiliúna hospedajes:hospedajes humar:humar
+iargharáiste:iargharáiste ideálach:ideál ilchineálach:ilchineál imghaoth:imghaoth
+inanálaithe:inanálaithe infomercial:infomercial insamhalta:insamhalta intinnsáite:intinnsáite
+íomhách:íomhách ionnsaí:ionnsaí irritant:irritant jinn:jinn labhraídís:labhraídís
+láimhdhéithe:láimhdhéithe láncheilt:láncheilt laochúil:laochúil leab:leab leanfá:leanfá
+leathbheann:leathbheann leathmhéid:leathmhéid leicteachtas:leicteachtas léirthaispeáint:léirthaispeáint
+levels:levels línitheora:línitheora litreoirí:litreoirí lointaire:lointaire lota:lota luchaigh:luchaigh
+maccu:maccu mairceacha:mairceacha malum:malum marbhshruth:marbhshruth mbáb:báb mbarróig:barróig
+mbíoma:bíoma mbraiteoir:braiteoir mbuaileann:buaileann méadaíonn:méadaíonn méaraíonn:méaraíonn
+meirleachfhocal:meirleachfhocal mhaighistirí:maighist mhánlacht:mánlacht mheachan:meachan mheathán:meathán
+mhíleataithe:míleataithe mhionríomhairí:mionríomh mholfadh:molf mhórphóit:mórphóit
+mhuiscéad:muiscéad midway:midway mínítear:míní mionghluaiseachtaí:mionghluaiseachtaí mírín:mírín
+móibílí:móibílí mórbhuí:mórbhuí mórscannal:mórscannal mugairle:mugairle murnáin:murnáin
+naitheach:naitheach ndamhsa:damhsa ndeisceabal:deisceabal ndobrón:dobrón ndúl:dúl
+neamhchreidmhigh:neamhchreidmhigh neamhphléasc:neamhphléasc nectarine:nectarine ngaotha:gaotha ngitín:gitín
+ngob:gob nicitínbhuí:nicitínbhuí nód:nód nouvelles:nouvelles oaa:oaa oghaim:oghaim
+oinseachín:oinseachín ollghluaiseacht:ollghluais óráideoir:óráideoir osclóirí:osclóirí
+paincréas:paincréas parasiúit:parasiúit péasach:péasach perverted:perverted phavilion:pavilion
+phíolóit:píolóit phlúróg:plúróg phraghs:praghs phríomhphairtí:príomhphairtí piara:piara
+piostail:piostail pléascaigh:pléascaigh poilitiúla:poilitiúla pós:pós precursors:precursors
+príomhcúram:príomhcúram procul:procul puicéaraí:puicéaraí rabhnáilte:rabhnáilte railsí:railsí
+rásaídís:rásaídís réaltógacha:réaltógacha receive:receive reisiminte:reisiminte
+reticulatum:reticulatum ridibunda:ridibunda ríthapa:ríthapa ródhiscréideach:ródhiscréid rôles:rôles
+róshearc:róshearc rubarcheann:rubarcheann sad:sad sáinnítear:sáinní sann:sann
+sáréifeachtach:sáréifeacht scáíl:scáíl scaoilteacht:scaoilteacht sceinnfeá:sceinnfeá
+sciorrachán:sciorrachán scóráilfeadh:scóráilf scríobtaí:scríobtaí seachnach:seachnach
+seanarmas:seanarmas seanchumann:seanchumann seanléite:seanléite seanséalaí:seanséalaí séasúr:séasúr
+seisearacha:seisearacha sgapte:sgapte shainphobail:sainphobail shárbhleachtairí:sárbhleacht
+sheanbhan:seanbhan sheanphictiúrlann:seanphictiúrlann sheirbh:seirbh shiogairlín:siogairlín
+shléacht:sléacht shocrúi:socrúi shrathrú:srathrú shuthain:suth sincerity:sincerity sionnaí:sionnaí
+siothlaithe:siothlaithe slamparach:slampar slóbairt:slóbairt smidíní:smidíní sníodóireacht:sníodóir
+soiléirítear:soiléirí sont:sont speáint:speáint splancacha:splancacha spruig:spruig
+sruthlíonach:sruthlíon staring:staring stiogmaí:stiogmaí straidhpeáilte:straidhpeáilte struis:struis
+suck:suck supplements:supplements tae:tae taisc:taisc taobhfhuinneog:taobhfhuinneog tathaighi:tathaighi
+tearma:tearma teistiméireachta:teistiméir thadhal:tadhal thaitneoidh:taitneoidh thataint:tataint
+théinte:téinte thionsclacha:tionsclacha thóinte:tóinte thraid:traid thrimthriall:trimthriall thugas:tugas
+tigidís:tigidís tiosáin:tiosáin toghchan:toghchan tongue:tongue traction:traction tréa:tréa
+triaileach:triaileach trombhuillí:trombhuillí tsaoirse:saoirse tseanmháistir:seanmháistir
+tsíorshodair:síorshodair ttrom:ttrom túiseáin:túiseáin uaibhéaltacht:uaibhéalt
+udenrigsøkonomiminister:udenrigsøkonomiminister ullmhúi:ullmhúi uprising:uprising uterus:uterus
+videó:videó watching:watching
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

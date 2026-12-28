@@ -1,0 +1,72 @@
+namespace bench
+
+// Generated collections, the same on every run. Words are made of syllables, half of them Latin and
+// half Cyrillic, and are drawn as words of a language are: the word of rank r about 1/r as often as
+// the first.
+
+/// How many words there are to draw from.
+priv const VOCABULARY: u64 = 100000
+
+@derive(concordance.Document)
+pub struct Article {
+    @concordance.Document(weight: 3) pub title: str
+    @concordance.Document(filter: false) pub body: str
+    pub kind: str
+    pub tag: str
+    pub year: u64
+}
+
+/// The word of this rank: its number written in syllables, so no two ranks give the same word.
+pub fn word(rank: u64) -> str {
+    let latin: (Vec<str>, Vec<str>) = (["b", "d", "g", "k", "l", "m", "n", "p"], ["a", "e", "i", "o"])
+    let cyrillic: (Vec<str>, Vec<str>) = (["б", "д", "г", "к", "л", "м", "н", "п"], ["а", "е", "и", "о"])
+    let (consonants, vowels) = if rank % 2 == 0 { latin } else { cyrillic }
+    let out: str = ""
+    // Past one syllable's worth of numbers, so the shortest word has two.
+    let n = rank / 2 + 32
+    while n > 0 {
+        out.push(consonants[n % 32 / 4])
+        out.push(vowels[n % 4])
+        n /= 32
+    }
+    out
+}
+
+@overflow(wrap)
+priv fn random(mut state: u64) -> u64 {
+    state += 0x9E3779B97F4A7C15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+    z ^ (z >> 31)
+}
+
+/// `count` words separated by spaces.
+priv fn text(mut state: u64, count: u64) -> str {
+    let out: str = ""
+    for i in 0..count {
+        let share = (random(mut state) >> 11).to_f64() / 9007199254740992.0
+        let rank = std.f64.exp(share * std.f64.ln(VOCABULARY.to_f64())).to_u64() - 1
+        if i > 0 { out.push(" ") }
+        out.push(word(rank))
+    }
+    out
+}
+
+/// Document `id`: a title of 2 to 6 words, a body of 20 to 100, and three values to filter by.
+pub fn article(id: u64) -> Article {
+    let state = id
+    let title = 2 + random(mut state) % 5
+    let body = 20 + random(mut state) % 81
+    let head = text(mut state, title)
+    let rest = text(mut state, body)
+    let kind: str = "kind${random(mut state) % 10}"
+    let tag: str = "area${random(mut state) % 10}/${random(mut state) % 10}"
+    Article { title: move head, body: move rest, kind: move kind, tag: move tag, year: 2000 + random(mut state) % 30 }
+}
+
+pub fn collection(size: u64) -> concordance.Index<u64, Article> {
+    let index: concordance.Index<u64, Article> = concordance.Index.new(concordance.Analyzer.words())
+    for id in 0..size { index.add(id, article(id)) }
+    index
+}

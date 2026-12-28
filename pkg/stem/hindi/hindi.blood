@@ -1,0 +1,558 @@
+namespace concordance.stem.hindi
+
+// Made by `tools/snowball` from `hindi.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Hindi, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "hindi", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+}
+
+priv fn g_consonant(c: u32) -> bool {
+    (c >= 2325 && c <= 2361)
+        || c == 2364
+        || (c >= 2392 && c <= 2399)
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    let from = w.c
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("आऊंगी") {
+                return 1
+            }
+            if w.eq_b("आएंगी") {
+                return 1
+            }
+            if w.eq_b("ाऊंगी") {
+                return 1
+            }
+            if w.eq_b("ाएंगी") {
+                return 1
+            }
+            if w.eq_b("ऊंगी") {
+                return 1
+            }
+            if w.eq_b("एंगी") {
+                return 1
+            }
+            if w.eq_b("आओगी") {
+                return 1
+            }
+            if w.eq_b("आएगी") {
+                return 1
+            }
+            if w.eq_b("ूंगी") {
+                return 1
+            }
+            if w.eq_b("ेंगी") {
+                return 1
+            }
+            if w.eq_b("ाओगी") {
+                return 1
+            }
+            if w.eq_b("ाएगी") {
+                return 1
+            }
+            if w.eq_b("अती") {
+                return 1
+            }
+            if w.eq_b("आती") {
+                return 1
+            }
+            if w.eq_b("अनी") {
+                return 1
+            }
+            if w.eq_b("ओगी") {
+                return 1
+            }
+            if w.eq_b("एगी") {
+                return 1
+            }
+            if w.eq_b("ाती") {
+                return 1
+            }
+            if w.eq_b("ोगी") {
+                return 1
+            }
+            if w.eq_b("ेगी") {
+                return 1
+            }
+            if w.eq_b("ती") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("नी") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("ी") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("आइयाँ") {
+                return 1
+            }
+            if w.eq_b("ाइयाँ") {
+                return 1
+            }
+            if w.eq_b("इयाँ") {
+                return 1
+            }
+            if w.eq_b("ियाँ") {
+                return 1
+            }
+            if w.eq_b("आँ") {
+                return 1
+            }
+            if w.eq_b("ाँ") {
+                return 1
+            }
+            if w.eq_b("ु") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("आइयां") {
+                return 1
+            }
+            if w.eq_b("आइयों") {
+                return 1
+            }
+            if w.eq_b("अताएं") {
+                return 1
+            }
+            if w.eq_b("अताओं") {
+                return 1
+            }
+            if w.eq_b("अनाएं") {
+                return 1
+            }
+            if w.eq_b("अनाओं") {
+                return 1
+            }
+            if w.eq_b("ाइयां") {
+                return 1
+            }
+            if w.eq_b("ाइयों") {
+                return 1
+            }
+            if w.eq_b("इयां") {
+                return 1
+            }
+            if w.eq_b("इयों") {
+                return 1
+            }
+            if w.eq_b("अतीं") {
+                return 1
+            }
+            if w.eq_b("आतीं") {
+                return 1
+            }
+            if w.eq_b("ियां") {
+                return 1
+            }
+            if w.eq_b("ियों") {
+                return 1
+            }
+            if w.eq_b("ातीं") {
+                return 1
+            }
+            if w.eq_b("ताएं") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("ताओं") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("नाएं") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("नाओं") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("उआं") {
+                return 1
+            }
+            if w.eq_b("उएं") {
+                return 1
+            }
+            if w.eq_b("उओं") {
+                return 1
+            }
+            if w.eq_b("आएं") {
+                return 1
+            }
+            if w.eq_b("आओं") {
+                return 1
+            }
+            if w.eq_b("आईं") {
+                return 1
+            }
+            if w.eq_b("ुआं") {
+                return 1
+            }
+            if w.eq_b("ुएं") {
+                return 1
+            }
+            if w.eq_b("ुओं") {
+                return 1
+            }
+            if w.eq_b("ाएं") {
+                return 1
+            }
+            if w.eq_b("ाओं") {
+                return 1
+            }
+            if w.eq_b("ाईं") {
+                return 1
+            }
+            if w.eq_b("तीं") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("एं") {
+                return 1
+            }
+            if w.eq_b("ओं") {
+                return 1
+            }
+            if w.eq_b("आं") {
+                return 1
+            }
+            if w.eq_b("ईं") {
+                return 1
+            }
+            if w.eq_b("ें") {
+                return 1
+            }
+            if w.eq_b("ों") {
+                return 1
+            }
+            if w.eq_b("ां") {
+                return 1
+            }
+            if w.eq_b("ीं") {
+                return 1
+            }
+            if w.eq_b("ू") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("अ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("आ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("आएंगे") {
+                return 1
+            }
+            if w.eq_b("ाएंगे") {
+                return 1
+            }
+            if w.eq_b("एंगे") {
+                return 1
+            }
+            if w.eq_b("आओगे") {
+                return 1
+            }
+            if w.eq_b("ेंगे") {
+                return 1
+            }
+            if w.eq_b("ाओगे") {
+                return 1
+            }
+            if w.eq_b("अते") {
+                return 1
+            }
+            if w.eq_b("आते") {
+                return 1
+            }
+            if w.eq_b("अने") {
+                return 1
+            }
+            if w.eq_b("आने") {
+                return 1
+            }
+            if w.eq_b("ओगे") {
+                return 1
+            }
+            if w.eq_b("ाते") {
+                return 1
+            }
+            if w.eq_b("ाने") {
+                return 1
+            }
+            if w.eq_b("ोगे") {
+                return 1
+            }
+            if w.eq_b("ते") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("ने") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("इ") {
+                return 1
+            }
+            if w.eq_b("े") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("आई") {
+                return 1
+            }
+            if w.eq_b("ाई") {
+                return 1
+            }
+            if w.eq_b("ई") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("उ") {
+                return 1
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ऊ") {
+                return 1
+            }
+        }
+        else if byte == 139 {
+            if w.eq_b("ो") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("्") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("आइए") {
+                return 1
+            }
+            if w.eq_b("ाइए") {
+                return 1
+            }
+            if w.eq_b("आए") {
+                return 1
+            }
+            if w.eq_b("इए") {
+                return 1
+            }
+            if w.eq_b("ाए") {
+                return 1
+            }
+            if w.eq_b("िए") {
+                return 1
+            }
+            if w.eq_b("ए") {
+                return 1
+            }
+        }
+        else if byte == 147 {
+            if w.eq_b("आओ") {
+                return 1
+            }
+            if w.eq_b("ाओ") {
+                return 1
+            }
+            if w.eq_b("ओ") {
+                return 1
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("अकर") {
+                return 1
+            }
+            if w.eq_b("आकर") {
+                return 1
+            }
+            if w.eq_b("ाकर") {
+                return 1
+            }
+            if w.eq_b("कर") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("आऊंगा") {
+                return 1
+            }
+            if w.eq_b("ाऊंगा") {
+                return 1
+            }
+            if w.eq_b("ऊंगा") {
+                return 1
+            }
+            if w.eq_b("आएगा") {
+                return 1
+            }
+            if w.eq_b("ूंगा") {
+                return 1
+            }
+            if w.eq_b("ाएगा") {
+                return 1
+            }
+            if w.eq_b("अता") {
+                return 1
+            }
+            if w.eq_b("आता") {
+                return 1
+            }
+            if w.eq_b("अना") {
+                return 1
+            }
+            if w.eq_b("आना") {
+                return 1
+            }
+            if w.eq_b("एगा") {
+                return 1
+            }
+            if w.eq_b("आया") {
+                return 1
+            }
+            if w.eq_b("ाता") {
+                return 1
+            }
+            if w.eq_b("ाना") {
+                return 1
+            }
+            if w.eq_b("ेगा") {
+                return 1
+            }
+            if w.eq_b("ाया") {
+                return 1
+            }
+            if w.eq_b("ता") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("ना") {
+                let after = w.c
+                if r_CONSONANT(mut w, mut v) {
+                    w.c = after
+                    return 1
+                }
+                w.c = from
+            }
+            if w.eq_b("ा") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ि") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_CONSONANT(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    w.in_group_b(g_consonant)
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    (w.next()
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a0 = among_0(mut w, mut v)
+            a0 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && a0 != 0
+            && {
+            w.replace_slice("")
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    })
+}
+

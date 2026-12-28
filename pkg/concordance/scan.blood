@@ -1,0 +1,29 @@
+namespace concordance
+
+// Looking through a document's words, which is where a phrase and what follows it take their time.
+
+/// Calls `each` for every place where `wanted` stands in `tokens`, in order. Eight are compared at
+/// once.
+fn for_each_place(tokens: [u32], wanted: u32, each: |u64| -> ()) {
+    let eight = std.simd.u32x8.splat(wanted)
+    let at: u64 = 0
+    while at + 8 <= tokens.len() {
+        let mask = (std.simd.u32x8.load_slice(tokens, at) == eight).bitmask()
+        while mask != 0 {
+            each(at + std.u32.trailing_zeros(mask).to_u64())
+            mask &= mask - 1
+        }
+        at += 8
+    }
+    for i in at..tokens.len() {
+        if tokens[i] == wanted { each(i) }
+    }
+}
+
+/// Whether the words of `terms` stand one by one from `start` on; there has to be room for them.
+fn in_row(tokens: [u32], start: u64, terms: Vec<u64>) -> bool {
+    for i in 0..terms.len() {
+        if tokens[start + i].to_u64() != terms[i] { return false }
+    }
+    true
+}

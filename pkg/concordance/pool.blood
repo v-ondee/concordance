@@ -1,0 +1,49 @@
+namespace concordance
+
+// The strings that documents repeat, field names and values, each kept once and known by number.
+
+/// The number of a string no document holds.
+priv const UNHELD: u32 = std.u32.MAX
+
+struct Pool {
+    ids: Map<str, u32> = Map.new()
+    texts: Vec<str> = []
+    /// The number each string begins with, to compare values by.
+    numbers: Vec<Numeral> = []
+    /// How many times each string is held; a string held no more is forgotten.
+    uses: Vec<u32> = []
+    free: Vec<u32> = []
+}
+
+fn Pool.hold(mut pool: Pool, text: str) -> u32 {
+    if pool.ids.lookup(text) is .Some(id) {
+        pool.uses[id.to_u64()] += 1
+        return id
+    }
+    let id: u32 = 0
+    if pool.free.len() > 0 {
+        id = pool.free.pop() ?? 0
+        pool.texts[id.to_u64()] = text.clone()
+        pool.numbers[id.to_u64()] = numeral(text)
+        pool.uses[id.to_u64()] = 1
+    } else {
+        id = pool.texts.len().to_u32()
+        pool.texts.push(text.clone())
+        pool.numbers.push(numeral(text))
+        pool.uses.push(1)
+    }
+    pool.ids.insert(text.clone(), id)
+    id
+}
+
+fn Pool.release(mut pool: Pool, id: u32) {
+    let at = id.to_u64()
+    pool.uses[at] -= 1
+    if pool.uses[at] == 0 {
+        let _ = pool.ids.remove(pool.texts[at])
+        pool.texts[at] = ""
+        pool.free.push(id)
+    }
+}
+
+fn Pool.id(pool: Pool, text: str) -> u32 { pool.ids.lookup(text) ?? UNHELD }

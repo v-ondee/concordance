@@ -1,0 +1,46 @@
+namespace concordance.stem.earlymodernenglish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+œo'eræ:oeo'era arseninterœ:arsenintero 'lieſ:lie usedsto'er:usedsto' edlyherrth':edlyherrth
+edstnnt':edstnnt yationalgener:yationalgen atbiliticommun:atbiliticommun mmfularsen:mmfularsen
+anciementpast:anciementpast atorlunivers:atorluniv ivenessuglylater:ivenessuglylat lessliæemerg:lessliaeemerg
+nesslaterorgan:nesslaterorgan ableusinter:ableusint ate'dst':ate linn's:linn skisff's':skisff
+singlyentlisses:singlyentliss andesousnessied:andesousnessi genericateies:genericatei organables:organabl
+iesizeus:iesizeus eedlyskiesss:eedlyskiesss 'stcosmose'er:stcosmosev excarsenlie:excarsen earriedeed:earriede
+ffinglyeedly:ffinglye tionalexced:tionalexc ationalizedly:ation ouslienciingly:ouslienc ogialli'd:ogial
+icallessli'dly:icalless erence'dst:erenc entiti'st:entiti ion'ri't:ioneri 'rinewsedst:rinews earlyt'est:earlyt'
+cosmos'seth:cosmos's th'eedlying:eed laterethproc:laterethproc ssesevenexc:ssesevenexc lierrsucc:lierrsucc
+'dlyatory:dlyatori ingogistinn:ingogistinn cannativeout:cannativeout bbentcann:bbentcann rr'ndherr:rr'ndherr
+izeronlyearr:izeronlyearr alliſeven:alliseven bliorganat:bliorganat icatee'erbl:icatee'erbl ance'tiz:ance'tiz
+ementcannbb:ementcannbb ivemmdd:ivemmdd 'rizationff:rizationff gentlyivitigg:gentlyivitigg
+howeicalmm:howeicalmm ſantnn:santnn pastepp:pastepp 'sgentlyrr:sgentlyrr ssandestt:ssandestt
+inglyuniverstional:inglyuniverst estsenci:estsenc inn'dlyanci:inn'dlyanc blyabli:blyabli nnddentli:nnddentli
+abliabliizer:abliabli alismousliization:alismousli ivitializeational:ivitializ liication:liicat
+ativeiveator:ativeiv ibleskisalism:ibleskis itiatlasaliti:itiatlas 'ncommunalli:ncommun
+skiesssesfulness:skiessses skyedlyousli:skyedlyous æprocousness:aeproc communbliveness:communbliv
+intertionaliviti:intertional
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

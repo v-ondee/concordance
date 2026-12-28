@@ -1,0 +1,72 @@
+namespace concordance
+
+// Laws of the functions on text. Each law takes the function it is about, so that the test beside it
+// can hand it a broken one: a law that cannot fail proves nothing.
+
+priv fn folding_twice(f: |str| -> str) -> verify.Proof<()> {
+    verify.check(.{ name: "fold-twice", trials: 5000 }) { mut t =>
+        let once = f(any_text(mut t))
+        f(once) == once
+    }
+}
+
+/// The same letters in composed and in decomposed spelling fold alike.
+priv fn spellings_alike(f: |str| -> str) -> verify.Proof<()> {
+    verify.check(.{ name: "fold-spellings", trials: 5000 }) { mut t =>
+        let pairs: Vec<(str, str)> = [
+            ("a", "a"), ("é", "e\u{301}"), ("Ё", "Е\u{308}"), ("й", "и\u{306}"), ("ệ", "e\u{323}\u{302}"),
+            ("é\u{323}", "e\u{323}\u{301}"), ("á\u{327}", "a\u{327}\u{301}"), ("İ", "I\u{307}"),
+            ("\u{301}", "\u{301}"), ("\u{323}", "\u{323}"), ("\u{0}", "\u{0}"), (" ", " "),
+        ]
+        let composed: str = ""
+        let apart: str = ""
+        for _ in 0..t.pick(6) {
+            let i = t.pick(pairs.len())
+            composed.push(pairs[i].0)
+            apart.push(pairs[i].1)
+        }
+        f(composed) == f(apart)
+    }
+}
+
+/// The letters and digits of a text, one after another.
+priv fn letters(text: str) -> str {
+    let out: str = ""
+    for c in text.chars() {
+        if std.text.is_alphanumeric(c) { std.text.push_char(mut out, c) }
+    }
+    out
+}
+
+/// Words are folded, not empty, split into themselves and lose no letter.
+priv fn words_are_stable(split: |str| -> Vec<str>) -> verify.Proof<()> {
+    verify.check(.{ name: "words", trials: 5000 }) { mut t =>
+        let text = any_text(mut t)
+        let these = split(text)
+        these.all({ w => !w.is_empty() && fold(w) == w && split(w) == [w.clone()] }) && split(std.text.join(these, " ")) == these && letters(std.text.join(these, "")) == letters(fold(text))
+    }
+}
+
+fn chars_of(text: str) -> Vec<u32> {
+    let out: Vec<u32> = []
+    for c in text.chars() {
+        let scalar: u32 = c
+        out.push(scalar)
+    }
+    out
+}
+
+test "folding twice changes nothing" {
+    folding_twice({ s => fold(s) }).assert_ok()
+    verify.breaks("adds a dot", folding_twice({ s => "${fold(s)}." }), .{}).assert_caught()
+}
+
+test "composed and decomposed spellings fold alike" {
+    spellings_alike({ s => fold(s) }).assert_ok()
+    verify.breaks("composes nothing", spellings_alike({ s => s.clone() }), .{}).assert_caught()
+}
+
+test "words are folded, whole and stable" {
+    words_are_stable({ s => words(s) }).assert_ok()
+    verify.breaks("splits at spaces only", words_are_stable({ s => s.split(" ") }), .{}).assert_caught()
+}

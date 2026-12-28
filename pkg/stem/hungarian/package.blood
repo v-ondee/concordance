@@ -1,0 +1,9 @@
+/// `concordance.stem.hungarian`: the Snowball stemmer of Hungarian for `concordance`.
+Package {
+    name: "concordance.stem.hungarian"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

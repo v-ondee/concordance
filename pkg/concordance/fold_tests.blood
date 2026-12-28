@@ -1,0 +1,42 @@
+namespace concordance
+
+test "names compare without case, composed or not, and ё is not е" {
+    assert fold("ОФИМ Нёр") == fold("офим нёр")
+    assert fold("Нёр") != fold("Нер")
+    assert fold("Сеи\u{306}") == "сей"
+}
+
+test "words are split by the class of a character" {
+    assert words("甲。乙") == ["甲", "乙"]
+    assert words("one×two…three\u{3000}4 🎲 five_six") == ["one", "two", "three", "4", "five", "six"]
+    // A mark with no composed letter stays in its word, in any script.
+    assert words("ка\u{301}рта") == ["ка\u{301}рта"]
+    assert words("हिन्दी") == ["हिन्दी"]
+    assert words("\u{301} а") == ["а"]
+}
+
+test "a letter of a script written without spaces is a word, with its marks" {
+    assert words("กุ้ง") == ["กุ้", "ง"]
+    assert words("iPhone用の地図2") == ["iphone", "用", "の", "地", "図", "2"]
+    assert words("한국어 지도") == ["한국어", "지도"]
+}
+
+test "Latin and Cyrillic accents are composed" {
+    assert fold("e\u{301}") == fold("é")
+    assert fold("A\u{30A}ngstro\u{308}m") == "ångström"
+    assert fold("и\u{306} Е\u{308} і\u{308} у\u{306} г\u{301}") == "й ё ї ў ѓ"
+    // Two marks, in either order.
+    assert fold("e\u{323}\u{302}") == "ệ"
+    assert fold("e\u{302}\u{323}") == "ệ"
+    assert fold("I\u{307}") == fold("İ")
+}
+
+test "U+0000 is kept and separates words" {
+    assert words("a\u{0}b") == ["a", "b"]
+    assert fold("a\u{0}\u{301}") == "a\u{0}\u{301}"
+}
+
+test "marks typed in another order fold alike" {
+    assert fold("é\u{323}") == fold("e\u{323}\u{301}")
+    assert fold("a\u{327}\u{301}") == fold("á\u{327}")
+}

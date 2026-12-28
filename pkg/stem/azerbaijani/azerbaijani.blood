@@ -1,0 +1,1102 @@
+namespace concordance.stem.azerbaijani
+
+// Made by `tools/snowball` from `azerbaijani.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Azerbaijani, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "azerbaijani", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_p2: i64 = 0
+    i_p3: i64 = 0
+    i_p4: i64 = 0
+    i_protect: i64 = 0
+    b_vowel_ending: bool = false
+}
+
+priv fn g_vowel(c: u32) -> bool {
+    c == 97
+        || c == 101
+        || c == 105
+        || c == 111
+        || c == 117
+        || c == 246
+        || c == 252
+        || c == 305
+        || c == 601
+}
+
+priv fn g_back_vowel(c: u32) -> bool {
+    c == 97
+        || c == 111
+        || c == 117
+        || c == 305
+}
+
+priv fn g_front_vowel(c: u32) -> bool {
+    c == 101
+        || c == 105
+        || c == 246
+        || c == 252
+        || c == 601
+}
+
+priv fn g_ai_vowel(c: u32) -> bool {
+    c == 97
+        || c == 305
+}
+
+priv fn g_ei_vowel(c: u32) -> bool {
+    c == 101
+        || c == 105
+        || c == 601
+}
+
+priv fn g_ou_vowel(c: u32) -> bool {
+    c == 111
+        || c == 117
+}
+
+priv fn g_round_front_vowel(c: u32) -> bool {
+    c == 246
+        || c == 252
+}
+
+priv fn g_n_buffer_vowel(c: u32) -> bool {
+    c == 101
+        || c == 105
+        || c == 117
+        || c == 246
+        || c == 252
+        || c == 305
+        || c == 601
+}
+
+priv fn g_soft_vowel(c: u32) -> bool {
+    c == 105
+        || c == 252
+        || c == 601
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 113 {
+            if w.eq("qarabağ") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq("türkiyə") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("a") {
+                return 1
+            }
+        }
+        else if byte == 153 {
+            if w.eq_b("ə") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 105 {
+            if w.eq_b("i") {
+                return 2
+            }
+        }
+        else if byte == 117 {
+            if w.eq_b("u") {
+                return 3
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ı") {
+                return 1
+            }
+        }
+        else if byte == 188 {
+            if w.eq_b("ü") {
+                return 4
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 105 {
+            if w.eq_b("ki") {
+                return 2
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("kı") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 121 {
+            if w.eq_b("y") {
+                return 2
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("ğ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_prelude(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.c
+        let _ = ({
+            w.bra = w.c
+            true
+        }
+            && w.eq("ı")
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            w.replace_slice("i")
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        let m2 = w.c
+        let _ = {
+            loop {
+                let m3 = w.c
+                if !((loop {
+                    let m4 = w.c
+                    if w.eq("i") {
+                        break true
+                    }
+                    w.c = m4
+                    if !w.next() { break false }
+                }
+                    && {
+                    let m5 = w.c
+                    if !(({
+                        w.bra = w.c
+                        true
+                    }
+                        && ({
+                        let m6 = true
+                        let m7: i64 = 1
+                        for _ in 0..m7.to_u64() {
+                            if !(w.eq("̇")) {
+                                m6 = false
+                                break
+                            }
+                        }
+                        m6
+                    }
+                        && {
+                        loop {
+                            let m8 = w.c
+                            if !(w.eq("̇")) {
+                                w.c = m8
+                                break
+                            }
+                        }
+                        true
+                    })
+                        && {
+                        w.ket = w.c
+                        true
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    })) { w.c = m5 }
+                    true
+                })) {
+                    w.c = m3
+                    break
+                }
+            }
+            true
+        }
+        w.c = m2
+        true
+    })
+}
+
+priv fn r_more_than_one_syllable_word(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.c
+        let m2 = {
+            let m4 = true
+            let m5: i64 = 2
+            for _ in 0..m5.to_u64() {
+                if !(loop {
+                    let m3 = w.c
+                    if w.in_group(g_vowel) {
+                        break true
+                    }
+                    w.c = m3
+                    if !w.next() { break false }
+                }) {
+                    m4 = false
+                    break
+                }
+            }
+            m4
+        }
+        if m2 { w.c = m1 }
+        m2
+    }
+}
+
+priv fn r_mark_regions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        v.i_p2 = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p3 = w.l.to_i64()
+        true
+    }
+        && {
+        v.i_p4 = w.l.to_i64()
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = (w.hop(2)
+            && {
+            v.i_p2 = w.c.to_i64()
+            true
+        }
+            && w.hop(1)
+            && {
+            v.i_p3 = w.c.to_i64()
+            true
+        }
+            && w.hop(1)
+            && {
+            v.i_p4 = w.c.to_i64()
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        v.i_protect = 0
+        true
+    }
+        && {
+        let m2 = w.c
+        let _ = (r_protected_stem(mut w, mut v)
+            && {
+            v.i_protect = w.c.to_i64()
+            true
+        }
+            && (v.i_p2 < v.i_protect)
+            && {
+            v.i_p2 = v.i_protect
+            true
+        }
+            && (v.i_p3 < v.i_protect)
+            && {
+            v.i_p3 = v.i_protect
+            true
+        }
+            && (v.i_p4 < v.i_protect)
+            && {
+            v.i_p4 = v.i_protect
+            true
+        })
+        w.c = m2
+        true
+    })
+}
+
+priv fn r_protected_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        a0 = among_0(mut w, mut v)
+        a0 != 0
+    }
+        && a0 != 0)
+}
+
+priv fn r_C2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p2 <= w.c.to_i64())
+}
+
+priv fn r_C3(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p3 <= w.c.to_i64())
+}
+
+priv fn r_C4(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p4 <= w.c.to_i64())
+}
+
+priv fn r_n_buffer(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        w.in_group_b(g_n_buffer_vowel)
+            || {
+            w.c = w.l - m1
+            w.eq_b("ya")
+        }
+    }
+}
+
+priv fn r_back_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                w.c = w.l - m3
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && w.in_group_b(g_back_vowel))
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+}
+
+priv fn r_front_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                w.c = w.l - m3
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && w.in_group_b(g_front_vowel))
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+}
+
+priv fn r_ai_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                w.c = w.l - m3
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && w.in_group_b(g_ai_vowel))
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+}
+
+priv fn r_ei_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                w.c = w.l - m3
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && w.in_group_b(g_ei_vowel))
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+}
+
+priv fn r_ou_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                w.c = w.l - m3
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && w.in_group_b(g_ou_vowel))
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+}
+
+priv fn r_round_front_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                w.c = w.l - m3
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && w.in_group_b(g_round_front_vowel))
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+}
+
+priv fn r_A(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    ({
+        a1 = among_1(mut w, mut v)
+        a1 != 0
+    }
+        && match a1 {
+        1 => r_back_stem(mut w, mut v),
+        2 => r_front_stem(mut w, mut v),
+        _ => false,
+    })
+}
+
+priv fn r_I(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    ({
+        a2 = among_2(mut w, mut v)
+        a2 != 0
+    }
+        && match a2 {
+        1 => r_ai_stem(mut w, mut v),
+        2 => r_ei_stem(mut w, mut v),
+        3 => r_ou_stem(mut w, mut v),
+        4 => r_round_front_stem(mut w, mut v),
+        _ => false,
+    })
+}
+
+priv fn r_mark_dIr(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.eq_b("r")
+        && r_I(mut w, mut v)
+        && w.eq_b("d")
+        && r_C2(mut w, mut v))
+}
+
+priv fn r_mark_ki(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a3: u64 = 0
+    ({
+        a3 = among_3(mut w, mut v)
+        a3 != 0
+    }
+        && match a3 {
+        1 => {
+            let m1 = w.l - w.c
+            let m2 = w.eq_b("da")
+            if m2 { w.c = w.l - m1 }
+            m2
+        },
+        2 => {
+            let m3 = w.l - w.c
+            let m4 = w.eq_b("də")
+            if m4 { w.c = w.l - m3 }
+            m4
+        },
+        _ => false,
+    })
+}
+
+priv fn r_mark_dAn(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.eq_b("n")
+        && r_A(mut w, mut v)
+        && w.eq_b("d")
+        && r_C2(mut w, mut v))
+}
+
+priv fn r_mark_dA(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_A(mut w, mut v)
+        && w.eq_b("d")
+        && r_C2(mut w, mut v))
+}
+
+priv fn r_mark_ylA(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_A(mut w, mut v)
+        && w.eq_b("l")
+        && {
+        let m1 = w.l - w.c
+        (w.eq_b("y")
+            && {
+            let m2 = w.l - w.c
+            let m3 = w.in_group_b(g_vowel)
+            if m3 { w.c = w.l - m2 }
+            m3
+        }
+            && r_C4(mut w, mut v))
+            || {
+            w.c = w.l - m1
+            ({
+                let m4 = w.l - w.c
+                let m5 = w.out_group_b(g_vowel)
+                if m5 { w.c = w.l - m4 }
+                m5
+            }
+                && r_C4(mut w, mut v))
+        }
+    })
+}
+
+priv fn r_mark_nIn(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.eq_b("n")
+        && r_I(mut w, mut v)
+        && w.eq_b("n")
+        && {
+        let m1 = w.l - w.c
+        let m2 = r_n_buffer(mut w, mut v)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && r_C4(mut w, mut v))
+}
+
+priv fn r_mark_In(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.eq_b("n")
+        && r_I(mut w, mut v)
+        && {
+        let m1 = w.l - w.c
+        let m2 = w.out_group_b(g_vowel)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && r_C4(mut w, mut v))
+}
+
+priv fn r_mark_yA(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_A(mut w, mut v)
+        && w.eq_b("y")
+        && {
+        let m1 = w.l - w.c
+        let m2 = w.in_group_b(g_vowel)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && r_C3(mut w, mut v))
+}
+
+priv fn r_mark_A(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_A(mut w, mut v)
+        && {
+        let m1 = w.l - w.c
+        let m2 = w.out_group_b(g_vowel)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && r_C3(mut w, mut v))
+}
+
+priv fn r_mark_nI(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_I(mut w, mut v)
+        && w.eq_b("n")
+        && {
+        let m1 = w.l - w.c
+        let m2 = r_n_buffer(mut w, mut v)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && r_C4(mut w, mut v))
+}
+
+priv fn r_mark_nCase(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.l - w.c
+        (w.eq_b("n")
+            && {
+            let m2 = w.l - w.c
+            (r_A(mut w, mut v)
+                && w.eq_b("nd"))
+                || {
+                w.c = w.l - m2
+                (r_I(mut w, mut v)
+                    && w.eq_b("n"))
+            }
+        })
+            || {
+            w.c = w.l - m1
+            (r_A(mut w, mut v)
+                && {
+                let m3 = w.l - w.c
+                w.eq_b("nd")
+                    || {
+                    w.c = w.l - m3
+                    w.eq_b("n")
+                }
+            })
+        }
+            || {
+            w.c = w.l - m1
+            (r_I(mut w, mut v)
+                && w.eq_b("n"))
+        }
+    }
+}
+
+priv fn r_possessive_shape(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_I(mut w, mut v)
+        && w.out_group_b(g_vowel))
+}
+
+priv fn r_mark_lArI(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_I(mut w, mut v)
+        && w.eq_b("r")
+        && r_A(mut w, mut v)
+        && w.eq_b("l")
+        && r_C2(mut w, mut v))
+}
+
+priv fn r_mark_sI(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_I(mut w, mut v)
+        && w.eq_b("s")
+        && r_C3(mut w, mut v)
+        && {
+        let m1 = w.l - w.c
+        let m2 = w.in_group_b(g_vowel)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && {
+        let m3 = w.l - w.c
+        if {
+            let m4 = w.l - w.c
+            let m5 = w.eq_b("şüna")
+            if m5 { w.c = w.l - m4 }
+            m5
+        } {
+            false
+        } else {
+            w.c = w.l - m3
+            true
+        }
+    })
+}
+
+priv fn r_mark_I(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_I(mut w, mut v)
+        && {
+        let m1 = w.l - w.c
+        let m2 = w.out_group_b(g_vowel)
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && r_C3(mut w, mut v))
+}
+
+priv fn r_mark_lAr(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.eq_b("r")
+        && r_A(mut w, mut v)
+        && w.eq_b("l")
+        && r_C2(mut w, mut v))
+}
+
+priv fn r_mark_vowel(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.l - w.c
+        r_A(mut w, mut v)
+            || {
+            w.c = w.l - m1
+            r_I(mut w, mut v)
+        }
+    }
+        && {
+        let m2 = w.l - w.c
+        let m3 = w.out_group_b(g_vowel)
+        if m3 { w.c = w.l - m2 }
+        m3
+    }
+        && r_C3(mut w, mut v))
+}
+
+priv fn r_stem_nominal(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && r_mark_dIr(mut w, mut v)
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_vowel_ending = false
+            true
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        let m2 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && r_mark_ki(mut w, mut v)
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_vowel_ending = false
+            true
+        })
+        w.c = w.l - m2
+        true
+    }
+        && {
+        let m3 = w.l - w.c
+        let _ = {
+            let m4 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && r_mark_nCase(mut w, mut v)
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                let m5 = w.l - w.c
+                let m6 = r_possessive_shape(mut w, mut v)
+                if m6 { w.c = w.l - m5 }
+                m6
+            }
+                && {
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_vowel_ending = false
+                true
+            })
+                || {
+                w.c = w.l - m4
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    let m7 = w.l - w.c
+                    r_mark_dAn(mut w, mut v)
+                        || {
+                        w.c = w.l - m7
+                        r_mark_dA(mut w, mut v)
+                    }
+                        || {
+                        w.c = w.l - m7
+                        r_mark_ylA(mut w, mut v)
+                    }
+                        || {
+                        w.c = w.l - m7
+                        r_mark_nIn(mut w, mut v)
+                    }
+                        || {
+                        w.c = w.l - m7
+                        r_mark_yA(mut w, mut v)
+                    }
+                        || {
+                        w.c = w.l - m7
+                        r_mark_nI(mut w, mut v)
+                    }
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }
+                    && {
+                    v.b_vowel_ending = false
+                    true
+                })
+            }
+                || {
+                w.c = w.l - m4
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    let m8 = w.l - w.c
+                    r_mark_In(mut w, mut v)
+                        || {
+                        w.c = w.l - m8
+                        r_mark_A(mut w, mut v)
+                    }
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }
+                    && {
+                    v.b_vowel_ending = true
+                    true
+                })
+            }
+        }
+        w.c = w.l - m3
+        true
+    }
+        && {
+        let m9 = w.l - w.c
+        let _ = {
+            let m10 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                let m11 = w.l - w.c
+                r_mark_lArI(mut w, mut v)
+                    || {
+                    w.c = w.l - m11
+                    r_mark_sI(mut w, mut v)
+                }
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_vowel_ending = false
+                true
+            })
+                || {
+                w.c = w.l - m10
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && r_mark_I(mut w, mut v)
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }
+                    && {
+                    v.b_vowel_ending = true
+                    true
+                })
+            }
+        }
+        w.c = w.l - m9
+        true
+    }
+        && {
+        let m12 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && r_mark_lAr(mut w, mut v)
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_vowel_ending = false
+            true
+        })
+        w.c = w.l - m12
+        true
+    }
+        && {
+        let m13 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && r_mark_vowel(mut w, mut v)
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        }
+            && {
+            v.b_vowel_ending = false
+            true
+        })
+        w.c = w.l - m13
+        true
+    })
+}
+
+priv fn r_restore_consonant(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a4: u64 = 0
+    (v.b_vowel_ending
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        a4 = among_4(mut w, mut v)
+        a4 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && (v.i_protect <= w.c.to_i64())
+        && {
+        let m1 = w.l - w.c
+        let m2 = (loop {
+            let m3 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                break true
+            }
+            w.c = w.l - m3
+            if !w.next_b() { break false }
+        }
+            && loop {
+            let m4 = w.l - w.c
+            if w.in_group_b(g_vowel) {
+                break true
+            }
+            w.c = w.l - m4
+            if !w.next_b() { break false }
+        })
+        if m2 { w.c = w.l - m1 }
+        m2
+    }
+        && match a4 {
+        1 => {
+            w.replace_slice("q")
+            true
+        },
+        2 => ({
+            let m5 = w.l - w.c
+            let m6 = w.in_group_b(g_soft_vowel)
+            if m6 { w.c = w.l - m5 }
+            m6
+        }
+            && {
+            w.replace_slice("k")
+            true
+        }),
+        _ => false,
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.c
+        let _ = r_prelude(mut w, mut v)
+        w.c = m1
+        true
+    }
+        && {
+        v.b_vowel_ending = false
+        true
+    }
+        && r_more_than_one_syllable_word(mut w, mut v)
+        && {
+        let m2 = w.c
+        let _ = r_mark_regions(mut w, mut v)
+        w.c = m2
+        true
+    }
+        && {
+        let m3 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m4 = ({
+            let m5 = w.l - w.c
+            let _ = r_stem_nominal(mut w, mut v)
+            w.c = w.l - m5
+            true
+        }
+            && {
+            let m6 = w.l - w.c
+            let _ = r_restore_consonant(mut w, mut v)
+            w.c = w.l - m6
+            true
+        })
+        w.c = w.lb
+        w.lb = m3
+        m4
+    })
+}
+

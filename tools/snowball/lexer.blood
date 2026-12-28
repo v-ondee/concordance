@@ -1,0 +1,217 @@
+namespace snowball
+
+// The words of a `.sbl` source. `stringescapes` and `stringdef` are dealt with here: a literal comes
+// out as the text it stands for.
+
+@derive(Copy, Eq)
+pub enum Kind {
+    Name
+    Number
+    Literal
+    Symbol
+    End
+}
+
+pub struct Token {
+    kind: Kind
+    text: str
+    line: u64 = 0
+}
+
+priv fn is_space(b: u8) -> bool { b == ' ' || b == '\n' || b == '\t' || b == '\r' }
+
+priv fn is_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+priv fn is_letter(b: u8) -> bool { (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' }
+
+priv fn piece(src: str, from: u64, to: u64) -> str {
+    let out: str = src[from..to].clone()
+    out
+}
+
+priv fn hex_value(text: str) -> u32 {
+    let n: u32 = 0
+    for i in 0..text.len() {
+        let b = text.byte(i).to_u32()
+        let d: u32 = if b >= 'a' { b - 'a' + 10 } else if b >= 'A' { b - 'A' + 10 } else { b - '0' }
+        n = n * 16 + d
+    }
+    n
+}
+
+/// The bytes of a character in UTF-8.
+priv fn push_scalar(mut out: Vec<u8>, c: u32) {
+    if c < 128 {
+        out.push(c.to_u8())
+    } else if c < 2048 {
+        out.push((192 + c / 64).to_u8())
+        out.push((128 + c % 64).to_u8())
+    } else if c < 65536 {
+        out.push((224 + c / 4096).to_u8())
+        out.push((128 + c / 64 % 64).to_u8())
+        out.push((128 + c % 64).to_u8())
+    } else {
+        out.push((240 + c / 262144).to_u8())
+        out.push((128 + c / 4096 % 64).to_u8())
+        out.push((128 + c / 64 % 64).to_u8())
+        out.push((128 + c % 64).to_u8())
+    }
+}
+
+/// What a literal stands for: its text with every `{...}` replaced.
+priv fn expanded(src: str, from: u64, to: u64, defined: Map<str, str>, open: u8, close: u8) -> str fails { std.Malformed } {
+    let out: Vec<u8> = []
+    let i = from
+    while i < to {
+        if src.byte(i) != open || open == 0 {
+            out.push(src.byte(i))
+            i += 1
+            continue
+        }
+        let end = i + 1
+        while end < to && src.byte(end) != close { end += 1 }
+        let name = piece(src, i + 1, end)
+        if defined.lookup(name) is .Some(text) {
+            for k in 0..text.len() { out.push(text.byte(k)) }
+        } else if name.starts_with("U+") {
+            push_scalar(mut out, hex_value(piece(name, 2, name.len())))
+        } else if name == "'" {
+            out.push('\'')
+        } else if name == "{" {
+            out.push('{')
+        } else if !name.trim().is_empty() {
+            dbg(name)
+            fail std.Malformed { at: 0 }
+        }
+        i = end + 1
+    }
+    std.text.from_utf8_slice(out.view_of())?
+}
+
+/// Where the literal that starts after the quote at `from` ends. Within an escape a quote is a
+/// character of its name.
+priv fn closing(src: str, from: u64, open: u8, close: u8) -> u64 {
+    let i = from
+    let inside = false
+    while i < src.len() {
+        let b = src.byte(i)
+        if inside {
+            if b == close { inside = false }
+        } else if b == open && open != 0 {
+            inside = true
+        } else if b == '\'' {
+            return i
+        }
+        i += 1
+    }
+    i
+}
+
+/// Where the reading of a source has come to, and what `stringescapes` and `stringdef` have said.
+priv struct Lexer {
+    at: u64 = 0
+    line: u64 = 1
+    open: u8 = 0
+    close: u8 = 0
+    defined: Map<str, str> = Map.new()
+    out: Vec<Token> = []
+}
+
+priv fn Lexer.push(mut lexer: Lexer, kind: Kind, move text: str) {
+    lexer.out.push(Token { kind, text: move text, line: lexer.line })
+}
+
+priv fn Lexer.spaces(mut lexer: Lexer, src: str) {
+    while lexer.at < src.len() && is_space(src.byte(lexer.at)) {
+        if src.byte(lexer.at) == '\n' { lexer.line += 1 }
+        lexer.at += 1
+    }
+}
+
+/// Passes a comment if one starts here.
+priv fn Lexer.comment(mut lexer: Lexer, src: str) -> bool {
+    let n = src.len()
+    if src.byte(lexer.at) != '/' || lexer.at + 1 >= n { return false }
+    let second = src.byte(lexer.at + 1)
+    if second == '/' {
+        while lexer.at < n && src.byte(lexer.at) != '\n' { lexer.at += 1 }
+        return true
+    }
+    if second != '*' { return false }
+    lexer.at += 2
+    while lexer.at + 1 < n && !(src.byte(lexer.at) == '*' && src.byte(lexer.at + 1) == '/') {
+        if src.byte(lexer.at) == '\n' { lexer.line += 1 }
+        lexer.at += 1
+    }
+    lexer.at += 2
+    true
+}
+
+/// The text of the literal whose quote is here.
+priv fn Lexer.literal(mut lexer: Lexer, src: str) -> str fails { std.Malformed } {
+    let end = closing(src, lexer.at + 1, lexer.open, lexer.close)
+    let text = expanded(src, lexer.at + 1, end, lexer.defined, lexer.open, lexer.close)?
+    lexer.at = end + 1
+    text
+}
+
+priv fn Lexer.word(mut lexer: Lexer, src: str) -> str {
+    let from = lexer.at
+    while lexer.at < src.len() && (is_letter(src.byte(lexer.at)) || is_digit(src.byte(lexer.at))) { lexer.at += 1 }
+    piece(src, from, lexer.at)
+}
+
+/// A name, or what it says about the literals to come.
+priv fn Lexer.named(mut lexer: Lexer, src: str) fails { std.Malformed } {
+    let name = lexer.word(src)
+    if name == "stringescapes" {
+        lexer.spaces(src)
+        lexer.open = src.byte(lexer.at)
+        lexer.at += 1
+        lexer.spaces(src)
+        lexer.close = src.byte(lexer.at)
+        lexer.at += 1
+    } else if name == "stringdef" {
+        lexer.spaces(src)
+        let start = lexer.at
+        while lexer.at < src.len() && !is_space(src.byte(lexer.at)) { lexer.at += 1 }
+        let key = piece(src, start, lexer.at)
+        lexer.spaces(src)
+        let text = lexer.literal(src)?
+        lexer.defined.insert(move key, move text)
+    } else {
+        lexer.push(.Name, move name)
+    }
+}
+
+priv fn Lexer.symbol(mut lexer: Lexer, src: str) {
+    let at = lexer.at
+    let two: str = if at + 1 < src.len() && src.byte(at) < 128 && src.byte(at + 1) < 128 { piece(src, at, at + 2) } else { "" }
+    let pairs: Vec<str> = ["<-", "->", "=>", "<+", "+=", "-=", "*=", "/=", "==", "!=", "<=", ">="]
+    let n: u64 = if pairs.contains(two) { 2 } else { 1 }
+    lexer.push(.Symbol, piece(src, at, at + n))
+    lexer.at += n
+}
+
+pub fn tokens_of(src: str) -> Vec<Token> fails { std.Malformed } {
+    let lexer = Lexer {}
+    while true {
+        lexer.spaces(src)
+        if lexer.at >= src.len() { break }
+        if lexer.comment(src) { continue }
+        let b = src.byte(lexer.at)
+        if b == '\'' {
+            let text = lexer.literal(src)?
+            lexer.push(.Literal, move text)
+        } else if is_digit(b) {
+            let digits = lexer.word(src)
+            lexer.push(.Number, move digits)
+        } else if is_letter(b) {
+            lexer.named(src)?
+        } else {
+            lexer.symbol(src)
+        }
+    }
+    lexer.push(.End, "")
+    std.mem.replace(mut lexer.out, [])
+}

@@ -1,0 +1,194 @@
+namespace concordance.cql
+
+@derive(concordance.Document)
+struct Sample {
+    @concordance.Document(filter: false) title: str
+    year: u64
+    tags: Vec<str>
+    ship: str
+}
+
+/// An index with one document, so that it has every field.
+fn sample(analyzer: concordance.Analyzer) -> concordance.Index<u64, Sample> {
+    let index: concordance.Index<u64, Sample> = concordance.Index.new(analyzer)
+    index.add(1, Sample { title: "a", year: 1, tags: ["a"], ship: "a" })
+    index
+}
+
+fn reading() -> Options { Options { aliases: [("tag", "tags"), ("ship class", "ship")] } }
+
+fn parsed_of(text: str) -> Parsed { parse(text, sample(concordance.Analyzer.words()), reading()) }
+
+/// A query on one line: a word looked for as begun ends in `*`.
+fn shown(query: concordance.Query) -> str {
+    match query {
+        .Every => "*",
+        .Term { text, how } => if how.prefix { "$text*" } else { text.clone() },
+        .Phrase(text) => "'$text'",
+        .In { field, query: inner } => "$field(${shown(inner.view())})",
+        .All { of, without } => {
+            let parts: Vec<str> = []
+            for q in of { parts.push(shown(q)) }
+            for q in without { parts.push("-${shown(q)}") }
+            "[${std.text.join(parts, " ")}]"
+        }
+        .Any(of) => {
+            let parts: Vec<str> = []
+            for q in of { parts.push(shown(q)) }
+            "any[${std.text.join(parts, " ")}]"
+        }
+    }
+}
+
+fn end_of(bound: concordance.Bound, sign: str) -> str {
+    match bound {
+        .Open => "",
+        .Including(v) => "$sign=$v",
+        .Excluding(v) => "$sign$v",
+    }
+}
+
+fn kept(filter: concordance.Filter) -> str {
+    match filter {
+        .Is { field, value } => "$field=$value",
+        .Under { field, path } => "$field^$path",
+        .Range { field, from, to } => "$field(${end_of(from, ">")},${end_of(to, "<")})",
+        .All(of) => {
+            let parts: Vec<str> = []
+            for f in of { parts.push(kept(f)) }
+            std.text.join(parts, " ")
+        }
+        .Any(of) => {
+            let parts: Vec<str> = []
+            for f in of { parts.push(kept(f)) }
+            "any[${std.text.join(parts, " ")}]"
+        }
+        .Not(inner) => "!${kept(inner.view())}",
+    }
+}
+
+fn query_of(text: str) -> str { shown(parsed_of(text).query) }
+
+fn filter_of(text: str) -> str { kept(parsed_of(text).filter) }
+
+fn issues_of(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in parsed_of(text).issues {
+        let at: str = text[i.start..i.end].clone()
+        out.push("${i.kind} $at")
+    }
+    out
+}
+
+test "words, the last of which may go on" {
+    assert query_of("") == "*"
+    assert query_of("map") == "map*"
+    assert query_of("old map") == "[old map*]"
+    assert query_of("old map ") == "[old map]"
+    assert query_of("old — map ... ") == "[old map]"
+    assert query_of("old　map\u{A0}") == "[old map]"
+    assert query_of("地図 ") == "地図"
+}
+
+test "a phrase, closed and not yet" {
+    assert query_of("\"old map\"") == "'old map'"
+    assert query_of("\"old ma") == "[old ma*]"
+    assert query_of("\"old ") == "old"
+    assert issues_of("x \"old ma") == ["IssueKind.Unclosed \"old ma"]
+    assert query_of("5\" pipe ") == "[5\" pipe]"
+}
+
+test "a text field" {
+    assert query_of("title:map ") == "title(map)"
+    assert query_of("Title:\"old map\"") == "title('old map')"
+    assert query_of("title:\"old ma") == "[title(old) title(ma*)]"
+    assert issues_of("title: map") == ["IssueKind.Unfinished title:"]
+    assert query_of("title: map ") == "map"
+}
+
+test "values, ranges and paths" {
+    assert filter_of("year:1650") == "year^1650"
+    assert filter_of("year:>5") == "year(>5,)"
+    assert filter_of("year:>=5") == "year(>=5,)"
+    assert filter_of("year:<5") == "year(,<5)"
+    assert filter_of("year:<=9") == "year(,<=9)"
+    assert filter_of("year:1600..1700") == "year(>=1600,<=1700)"
+    assert filter_of("year:1600..") == "year(>=1600,)"
+    assert filter_of("year:..1.5") == "year(,<=1.5)"
+    assert filter_of("tag:map,plan") == "any[tags^map tags^plan]"
+    assert filter_of("tag:map, ") == "tags^map"
+    assert filter_of("tag:>5..6") == "tags(>5..6,)"
+    assert filter_of("tag:area year:1650") == "tags^area year^1650"
+    assert query_of("tag:area map") == "map*"
+    assert query_of("tag:area") == "*"
+}
+
+test "what is left out" {
+    assert query_of("map -draft ") == "[map -draft]"
+    assert query_of("-draft") == "[* -draft]"
+    assert query_of("-\"old map\"") == "[* -'old map']"
+    assert query_of("-title:map") == "[* -title(map)]"
+    assert query_of("-\"old ma") == "*"
+    assert filter_of("-tag:old") == "!tags^old"
+    assert filter_of("-tag:old,new") == "!any[tags^old tags^new]"
+    assert query_of("e-mail -") == "e-mail"
+}
+
+test "a field without its value filters nothing" {
+    for text in ["year:", "year:>", "year:..", "tag:,"] {
+        assert filter_of(text) == ""
+        assert issues_of(text) == ["IssueKind.Unfinished $text"]
+    }
+    assert filter_of("tag:\"ol") == ""
+    assert issues_of("tag:\"ol") == ["IssueKind.Unclosed \"ol"]
+    assert filter_of("year:1600..\"17") == ""
+}
+
+test "a name that is no field's is text" {
+    assert query_of("12:30 ") == "12:30"
+    assert issues_of("12:30") == ["IssueKind.UnknownField 12"]
+    assert query_of("at:\"old map\"") == "[at: 'old map']"
+    assert query_of("\"old map\":5 ") == "['old map' 5]"
+    assert query_of("-at:\"old map\"") == "[* -at: -'old map']"
+    assert issues_of(":x") == []
+}
+
+test "any name and value can be asked for" {
+    assert write("tag", "area/map") == "tag:area/map"
+    assert write("ship class", "5\" gun") == "\"ship class\":\"5\\\" gun\""
+    assert filter_of(write("ship class", "5\" gun")) == "ship^5\" gun"
+    assert filter_of(write("year", "1..2")) == "year^1..2"
+    assert filter_of(write("tag", ">5,6")) == "tags^>5,6"
+    assert filter_of(write("year", "")) == "year^"
+}
+
+test "stop words are not asked for beside others" {
+    let index = sample(concordance.Analyzer { name: "t", split: concordance.tokens, stop: ["the"] })
+    assert shown(parse("the map ", index, reading()).query) == "map"
+    assert shown(parse("The ", index, reading()).query) == "The"
+    assert shown(parse("map the", index, reading()).query) == "[map the*]"
+}
+
+test "the fields are those the documents have" {
+    let index: concordance.Index<u64, Sample> = concordance.Index.new(concordance.Analyzer.words())
+    assert shown(parse("year:5 ", index, reading()).query) == "year:5"
+    index.add(1, Sample { title: "a", year: 1, tags: [], ship: "a" })
+    assert kept(parse("Year:5 ", index, reading()).filter) == "year^5"
+    assert shown(parse("tag:a ", index, reading()).query) == "tag:a"
+    let _ = index.remove(1)
+    assert shown(parse("year:5 ", index, reading()).query) == "year:5"
+}
+
+test "parts say what stands where" {
+    let parsed = parsed_of("-year:>=5 \"old map\"")
+    let shown_parts: Vec<str> = []
+    for p in parsed.parts { shown_parts.push("${p.kind} ${p.start}..${p.end} ${p.text} ${p.field} ${p.excluded}") }
+    assert shown_parts == [
+        "PartKind.Operator 0..1 -  true",
+        "PartKind.Name 1..5 year year true",
+        "PartKind.Operator 5..6 : year true",
+        "PartKind.Operator 6..8 >= year true",
+        "PartKind.Value 8..9 5 year true",
+        "PartKind.Phrase 10..19 old map  false",
+    ]
+}

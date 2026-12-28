@@ -1,0 +1,43 @@
+namespace concordance.stem.basque
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+laaldatule:laalda perakorrala:pera ortezintzaile:ortezin kaitzaezaaldatu:kaitza karrikundeaatu:karri
+ezamenatzailea:eza tzebideataile:tze kunaaritailea:kuna menkanpera:men aldidakogale:aldi pideazaingalea:pidea
+kariburuagura:kari kidetaldeakura:kide antegikor:ante araziztokorra:arazi atsedennahiaor:atsed
+zainduruaorra:zain tzaleadaratun:tzalea kintzakadatuna:kintza taldeziogaitz:talde adatokigaitza:ada
+zunakaitz:zuna zuetxekaitza:zuetxe gileataroezin:gilea koitakoezina:koi dunskilatezin:duns osattotezina:osa
+darageiaerrez:dara kabeneerreza:kabe asunostekarri:asun mendiakailkarria:mendia eziakoitzatzaga:ezia
+lekurentzaka:lekuren unetatetzake:uneta ondoletzeke:ondo etxeaguraez:etxea teakaitzaeza:tea arotzaketzez:aro
+takoatzeketa:tako handiduraeta:handi ñoguneetan:ñogune toakinapen:toa andaideapena:anda emeaarazitze:emea
+enabiziaatze:ena ekaizunkuntza:ekaizun osteatzokunde:ostea aketarakundea:aketara kirriatsuakune:kirria
+koitzalarrikunea:koitza tzdunkuna:tzdun tenarakera:ten aurkakabeaera:aurka lanikmentuakizun:lanik
+tzailedegiakizuna:tzaile galekaldeadura:gale orraarteatura:orra ezinteamen:ezin karriaerozmena:karria
+tzezhandiago:tzez atzetilaago:atze keraurrentio:kera menakoataldi:mena aldiatantaldia:aldiat gaiakaldi:gai
+kariaskoaldia:karia kideatukogune:kidea eangeldigunea:eangeldi tzatztikbide:tzat araberaperabidea:arabera
+zainagaitzpide:zaina aizunkarriapidea:aizun gintzopengai:gintzo taldeaeragaia:taldea tarataldiaki:tara
+zkokikin:zko zuakiderekin:zua estutatukina:estu koiaaraberakari:koiaarabera dunazaleakaria:duna
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

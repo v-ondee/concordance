@@ -1,0 +1,51 @@
+namespace concordance.stem.serbian
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+бга:bga змб:zmb нхв:nhv ћjaciг:ćjacig шljacд:šljacd jacitveniciђ:jacitveniciđ
+anjacdušanе:anjacdušan ojacozanж:ojacozanž inzisaveз:inzisavez zicimaatcimaи:zicimaatcima
+antanutcimaј:antanutcima nilanistaraк:nilanistarak sivananakaл:sivananaka anataelacљ:anataelaclj
+atakbaciм:atakbac itakaskijihн:itakaskijihn utcimaskomњ:utcimaskomnj metaraškijemuо:metaraškemu
+dabaškijaп:dabaškijap voljanškeр:voljanšker racštvoс:racštvos olacmanijimaт:olacmanijima
+izamapanijeћ:izamapaneć skijemuganijomу:skemuganijom skijojanomф:skijojanomf skomuinuх:skomuinuh
+skionuц:skionuc škijemunijihч:škemunijihč škijojnomџ:škijojnomdž škomuaćomuш:škomuaćomuš
+škiaćimlozi:škiaćimlog stvoećomlozima:stvoećomlog štvuućegapesi:štvuućegapeh
+tanijiućepesima:tanijiućepeh manijiuguvojci:manijiuguvojk panijigovabojci:panijigovabojk
+ranijiotijemjaci:ranijiotemjak ganijiliojacima:ganijiliojak anomcajevačajan:anomcajevačajn
+inomčajevacajan:inomčajevacaja onovaćajevaeran:onovaćajevaern oniđajevalaran:oniđajevalarn
+negalajevaesan:negalajevaesn nijirajevaanjac:nijirajevaanjc nogabijomajac:nogabijomajc necijiajaca:necijiajc
+aćegalijimaljaca:aćegalijimaljc aćemmijomljac:aćemmijomljc ećomežijiejac:ećomežijiejc
+ećomfijimaejaca:ećomfijimaejc ećapijaojac:ećapijaojc ućojrijuojaca:ućojrijuojc
+ućimtijaajaka:ućimtijaajk ugamazijuojaka:ugamazijuojk logamaijalamašaca:logamaijalamašc
+goviozilušac:goviozilušc guoliinzima:guoliing otijaramainzi:otijaramaing lijemaritvenici:lemaritvenik
+ujmoerutetici:ujmoerutetik cajevaesimateticima:cajevaesimatetik cajitašimanstava:cajitašimanstv
+čajimanašanicima:čajimanašanik ćajevijašeticima:ćajevijašetik ćajebašomzicima:ćajebašomzik
+đajamagašusnici:đajamagašusnik lajevimaešimakuse:lajevimaešimakus lajaišemkusan:lajaišemkusn
+rajeveikatokustava:rajeveikatokustv rajuetadušan:rajuetadušn bijuestudusan:bijuestudusn
+cijikstamaantan:cijikstamaantn dijeostebilan:dijeostebiln lijeovahutilan:lijeovahutiln
+mijamaavijimaavilan:mijamaavijimaaviln žijimaavogasilan:žijimaavogasiln žijoavojgilan:žijoavojgiln
+gijuevijegrilan:gijuevegriln fijievomunilan:fijievomuniln pijeevogalan:pijeevogaln
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

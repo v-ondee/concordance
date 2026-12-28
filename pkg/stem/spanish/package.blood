@@ -1,0 +1,9 @@
+/// `concordance.stem.spanish`: the Snowball stemmer of Spanish for `concordance`.
+Package {
+    name: "concordance.stem.spanish"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

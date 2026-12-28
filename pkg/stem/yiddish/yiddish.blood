@@ -1,0 +1,1543 @@
+namespace concordance.stem.yiddish
+
+// Made by `tools/snowball` from `yiddish.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Yiddish, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "yiddish", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_p1: i64 = 0
+    i_x: i64 = 0
+}
+
+priv fn g_vowel(c: u32) -> bool {
+    c == 1488
+        || c == 1493
+        || c == 1497
+        || c == 1506
+        || (c >= 1521 && c <= 1522)
+}
+
+priv fn g_consonant(c: u32) -> bool {
+    (c >= 1489 && c <= 1492)
+        || (c >= 1494 && c <= 1496)
+        || (c >= 1499 && c <= 1500)
+        || c == 1502
+        || (c >= 1504 && c <= 1505)
+        || c == 1508
+        || (c >= 1510 && c <= 1514)
+        || c == 1520
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 214 {
+            if w.eq("ְ") {
+                return 12
+            }
+            if w.eq("ִ") {
+                return 12
+            }
+            if w.eq("ֵ") {
+                return 12
+            }
+            if w.eq("ֶ") {
+                return 12
+            }
+            if w.eq("ֱ") {
+                return 12
+            }
+            if w.eq("ַ") {
+                return 12
+            }
+            if w.eq("ֲ") {
+                return 12
+            }
+            if w.eq("ָ") {
+                return 12
+            }
+            if w.eq("ֳ") {
+                return 12
+            }
+            if w.eq("ֹ") {
+                return 12
+            }
+            if w.eq("ּ") {
+                return 12
+            }
+            if w.eq("ֻ") {
+                return 12
+            }
+            if w.eq("ֿ") {
+                return 12
+            }
+        }
+        else if byte == 215 {
+            if w.eq("ווּ") {
+                return 1
+            }
+            if w.eq("ויִ") {
+                return 3
+            }
+            if w.eq("ייִ") {
+                return 5
+            }
+            if w.eq("וו") {
+                return 2
+            }
+            if w.eq("וי") {
+                return 4
+            }
+            if w.eq("יי") {
+                return 6
+            }
+            if w.eq("ך") {
+                return 7
+            }
+            if w.eq("ם") {
+                return 8
+            }
+            if w.eq("ן") {
+                return 9
+            }
+            if w.eq("ף") {
+                return 10
+            }
+            if w.eq("ץ") {
+                return 11
+            }
+            if w.eq("ׂ") {
+                return 12
+            }
+            if w.eq("ׁ") {
+                return 12
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 215 {
+            if w.eq("פונאנדער") {
+                return 1
+            }
+            if w.eq("אנטקעגנ") {
+                return 1
+            }
+            if w.eq("ארונטער") {
+                return 1
+            }
+            if w.eq("צוזאמענ") {
+                return 1
+            }
+            if w.eq("אנידער") {
+                return 1
+            }
+            if w.eq("אריבער") {
+                return 1
+            }
+            if w.eq("אונטער") {
+                return 1
+            }
+            if w.eq("אדורכ") {
+                return 1
+            }
+            if w.eq("אקעגנ") {
+                return 1
+            }
+            if w.eq("פארבײ") {
+                return 1
+            }
+            if w.eq("פארױס") {
+                return 1
+            }
+            if w.eq("צונױפ") {
+                return 1
+            }
+            if w.eq("צוריק") {
+                return 1
+            }
+            if w.eq("איבער") {
+                return 1
+            }
+            if w.eq("דורכ") {
+                return 1
+            }
+            if w.eq("אהינ") {
+                return 1
+            }
+            if w.eq("אהער") {
+                return 1
+            }
+            if w.eq("אװעק") {
+                return 1
+            }
+            if w.eq("אראפ") {
+                return 1
+            }
+            if w.eq("ארױס") {
+                return 1
+            }
+            if w.eq("ארױפ") {
+                return 1
+            }
+            if w.eq("ארומ") {
+                return 1
+            }
+            if w.eq("ארײנ") {
+                return 1
+            }
+            if w.eq("אהײמ") {
+                return 1
+            }
+            if w.eq("אפיר") {
+                return 1
+            }
+            if w.eq("מיט") {
+                return 1
+            }
+            if w.eq("נאכ") {
+                return 1
+            }
+            if w.eq("אױס") {
+                return 1
+            }
+            if w.eq("אױפ") {
+                return 1
+            }
+            if w.eq("אומ") {
+                return 1
+            }
+            if w.eq("אײנ") {
+                return 1
+            }
+            if w.eq("פאר") {
+                return 1
+            }
+            if w.eq("אנט") {
+                return 1
+            }
+            if w.eq("דער") {
+                return 1
+            }
+            if w.eq("אנ") {
+                return 1
+            }
+            if w.eq("אפ") {
+                return 1
+            }
+            if w.eq("בײ") {
+                return 1
+            }
+            if w.eq("צו") {
+                return 1
+            }
+            if w.eq("בא") {
+                return 1
+            }
+            if w.eq("צע") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 215 {
+            if w.eq("געבנ") {
+                return 1
+            }
+            if w.eq("גע") {
+                return 2
+            }
+            if w.eq("צו") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 215 {
+            if w.eq("גנ") {
+                return 1
+            }
+            if w.eq("קט") {
+                return 1
+            }
+            if w.eq("קנ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 215 {
+            if w.eq("שפר") {
+                return 1
+            }
+            if w.eq("שטר") {
+                return 1
+            }
+            if w.eq("שטש") {
+                return 1
+            }
+            if w.eq("דזש") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_5(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 146 {
+            if w.eq_b("ונג") {
+                return 36
+            }
+        }
+        else if byte == 149 {
+            if w.eq_b("סטו") {
+                return 43
+            }
+        }
+        else if byte == 152 {
+            if w.eq_b("בראכט") {
+                return 35
+            }
+            if w.eq_b("יקײט") {
+                return 36
+            }
+            if w.eq_b("שאפט") {
+                return 36
+            }
+            if w.eq_b("הײט") {
+                return 36
+            }
+            if w.eq_b("קײט") {
+                return 36
+            }
+            if w.eq_b("יסט") {
+                return 41
+            }
+            if w.eq_b("עט") {
+                return 7
+            }
+            if w.eq_b("סט") {
+                return 45
+            }
+            if w.eq_b("ט") {
+                return 5
+            }
+        }
+        else if byte == 155 {
+            if w.eq_b("עלעכ") {
+                return 40
+            }
+            if w.eq_b("לעכ") {
+                return 40
+            }
+        }
+        else if byte == 158 {
+            if w.eq_b("טענעמ") {
+                return 6
+            }
+            if w.eq_b("ענעמ") {
+                return 4
+            }
+            if w.eq_b("יזמ") {
+                return 37
+            }
+            if w.eq_b("עמ") {
+                return 1
+            }
+            if w.eq_b("ימ") {
+                return 38
+            }
+        }
+        else if byte == 160 {
+            if w.eq_b("פארלױרנ") {
+                return 32
+            }
+            if w.eq_b("גאנגענ") {
+                return 9
+            }
+            if w.eq_b("טרונקנ") {
+                return 27
+            }
+            if w.eq_b("צװונגנ") {
+                return 28
+            }
+            if w.eq_b("שלונגנ") {
+                return 29
+            }
+            if w.eq_b("שטאנענ") {
+                return 33
+            }
+            if w.eq_b("נומענ") {
+                return 10
+            }
+            if w.eq_b("שריבנ") {
+                return 11
+            }
+            if w.eq_b("GEמיטנ") {
+                return 12
+            }
+            if w.eq_b("GEביטנ") {
+                return 13
+            }
+            if w.eq_b("GEביסנ") {
+                return 14
+            }
+            if w.eq_b("טריבנ") {
+                return 16
+            }
+            if w.eq_b("GEליטנ") {
+                return 17
+            }
+            if w.eq_b("קליבנ") {
+                return 18
+            }
+            if w.eq_b("GEריסנ") {
+                return 20
+            }
+            if w.eq_b("שװיגנ") {
+                return 21
+            }
+            if w.eq_b("שמיסנ") {
+                return 22
+            }
+            if w.eq_b("שניטנ") {
+                return 23
+            }
+            if w.eq_b("בונדנ") {
+                return 24
+            }
+            if w.eq_b("װוטשנ") {
+                return 25
+            }
+            if w.eq_b("זונגנ") {
+                return 26
+            }
+            if w.eq_b("שװױרנ") {
+                return 34
+            }
+            if w.eq_b("יזמענ") {
+                return 37
+            }
+            if w.eq_b("װיזנ") {
+                return 15
+            }
+            if w.eq_b("ריבנ") {
+                return 19
+            }
+            if w.eq_b("בױגנ") {
+                return 30
+            }
+            if w.eq_b("הױבנ") {
+                return 31
+            }
+            if w.eq_b("עלענ") {
+                return 40
+            }
+            if w.eq_b("יסטנ") {
+                return 42
+            }
+            if w.eq_b("עטנ") {
+                return 7
+            }
+            if w.eq_b("גײנ") {
+                return 8
+            }
+            if w.eq_b("סטנ") {
+                return 44
+            }
+            if w.eq_b("ענ") {
+                return 1
+            }
+            if w.eq_b("טנ") {
+                return 6
+            }
+            if w.eq_b("נ") {
+                return 1
+            }
+        }
+        else if byte == 161 {
+            if w.eq_b("ענערס") {
+                return 1
+            }
+            if w.eq_b("עלעס") {
+                return 40
+            }
+            if w.eq_b("ערס") {
+                return 1
+            }
+            if w.eq_b("יעס") {
+                return 3
+            }
+            if w.eq_b("ענס") {
+                return 4
+            }
+            if w.eq_b("טנס") {
+                return 6
+            }
+            if w.eq_b("עטס") {
+                return 7
+            }
+            if w.eq_b("נס") {
+                return 1
+            }
+            if w.eq_b("עס") {
+                return 1
+            }
+            if w.eq_b("טס") {
+                return 6
+            }
+            if w.eq_b("ס") {
+                return 1
+            }
+        }
+        else if byte == 162 {
+            if w.eq_b("טענע") {
+                return 6
+            }
+            if w.eq_b("ענע") {
+                return 4
+            }
+            if w.eq_b("עטע") {
+                return 7
+            }
+            if w.eq_b("עלע") {
+                return 40
+            }
+            if w.eq_b("סטע") {
+                return 44
+            }
+            if w.eq_b("יע") {
+                return 2
+            }
+            if w.eq_b("טע") {
+                return 6
+            }
+            if w.eq_b("ע") {
+                return 1
+            }
+        }
+        else if byte == 168 {
+            if w.eq_b("טענער") {
+                return 6
+            }
+            if w.eq_b("ענער") {
+                return 4
+            }
+            if w.eq_b("עטער") {
+                return 7
+            }
+            if w.eq_b("סטער") {
+                return 44
+            }
+            if w.eq_b("טער") {
+                return 6
+            }
+            if w.eq_b("ער") {
+                return 1
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("ות") {
+                return 39
+            }
+        }
+    }
+    0
+}
+
+priv fn among_6(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 145 {
+            if w.eq_b("טריב") {
+                return 7
+            }
+            if w.eq_b("קליב") {
+                return 9
+            }
+            if w.eq_b("שריב") {
+                return 15
+            }
+            if w.eq_b("ריב") {
+                return 10
+            }
+            if w.eq_b("הױב") {
+                return 23
+            }
+        }
+        else if byte == 146 {
+            if w.eq_b("צװונג") {
+                return 20
+            }
+            if w.eq_b("שלונג") {
+                return 21
+            }
+            if w.eq_b("גאנג") {
+                return 1
+            }
+            if w.eq_b("שװיג") {
+                return 12
+            }
+            if w.eq_b("זונג") {
+                return 18
+            }
+            if w.eq_b("בױג") {
+                return 22
+            }
+        }
+        else if byte == 147 {
+            if w.eq_b("בונד") {
+                return 16
+            }
+        }
+        else if byte == 150 {
+            if w.eq_b("װיז") {
+                return 6
+            }
+        }
+        else if byte == 152 {
+            if w.eq_b("שניט") {
+                return 14
+            }
+            if w.eq_b("מיט") {
+                return 3
+            }
+            if w.eq_b("ביט") {
+                return 4
+            }
+            if w.eq_b("ליט") {
+                return 8
+            }
+        }
+        else if byte == 158 {
+            if w.eq_b("נומ") {
+                return 2
+            }
+        }
+        else if byte == 160 {
+            if w.eq_b("שטאנ") {
+                return 25
+            }
+        }
+        else if byte == 161 {
+            if w.eq_b("שמיס") {
+                return 13
+            }
+            if w.eq_b("ביס") {
+                return 5
+            }
+            if w.eq_b("ריס") {
+                return 11
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("טרונק") {
+                return 19
+            }
+        }
+        else if byte == 168 {
+            if w.eq_b("פארלױר") {
+                return 24
+            }
+            if w.eq_b("שװױר") {
+                return 26
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("װוטש") {
+                return 17
+            }
+        }
+    }
+    0
+}
+
+priv fn among_7(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 146 {
+            if w.eq_b("ונג") {
+                return 1
+            }
+        }
+        else if byte == 152 {
+            if w.eq_b("יקײט") {
+                return 1
+            }
+            if w.eq_b("שאפט") {
+                return 1
+            }
+            if w.eq_b("הײט") {
+                return 1
+            }
+            if w.eq_b("קײט") {
+                return 1
+            }
+        }
+        else if byte == 156 {
+            if w.eq_b("ל") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_8(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 146 {
+            if w.eq_b("יג") {
+                return 1
+            }
+        }
+        else if byte == 167 {
+            if w.eq_b("ענדיק") {
+                return 4
+            }
+            if w.eq_b("בליק") {
+                return 2
+            }
+            if w.eq_b("גליק") {
+                return 2
+            }
+            if w.eq_b("נדיק") {
+                return 3
+            }
+            if w.eq_b("ניק") {
+                return 1
+            }
+            if w.eq_b("דיק") {
+                return 1
+            }
+            if w.eq_b("יק") {
+                return 1
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("יש") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_prelude(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    {
+        let m1 = w.c
+        let _ = {
+            loop {
+                let m2 = w.c
+                if !(loop {
+                    let m3 = w.c
+                    if ({
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        a0 = among_0(mut w, mut v)
+                        a0 != 0
+                    }
+                        && {
+                        w.ket = w.c
+                        true
+                    }
+                        && match a0 {
+                        1 => {
+                            w.replace_slice("וו")
+                            true
+                        },
+                        2 => {
+                            w.replace_slice("װ")
+                            true
+                        },
+                        3 => {
+                            w.replace_slice("וי")
+                            true
+                        },
+                        4 => {
+                            w.replace_slice("ױ")
+                            true
+                        },
+                        5 => {
+                            w.replace_slice("יי")
+                            true
+                        },
+                        6 => {
+                            w.replace_slice("ײ")
+                            true
+                        },
+                        7 => {
+                            w.replace_slice("כ")
+                            true
+                        },
+                        8 => {
+                            w.replace_slice("מ")
+                            true
+                        },
+                        9 => {
+                            w.replace_slice("נ")
+                            true
+                        },
+                        10 => {
+                            w.replace_slice("פ")
+                            true
+                        },
+                        11 => {
+                            w.replace_slice("צ")
+                            true
+                        },
+                        12 => {
+                            w.replace_slice("")
+                            true
+                        },
+                        _ => false,
+                    }) {
+                        break true
+                    }
+                    w.c = m3
+                    if !w.next() { break false }
+                }) {
+                    w.c = m2
+                    break
+                }
+            }
+            true
+        }
+        w.c = m1
+        true
+    }
+}
+
+priv fn r_mark_regions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    let a2: u64 = 0
+    let a3: u64 = 0
+    let a4: u64 = 0
+    ({
+        v.i_p1 = w.l.to_i64()
+        true
+    }
+        && ({
+        let m1 = w.c
+        if !(({
+            w.bra = w.c
+            true
+        }
+            && w.eq("גע")
+            && {
+            w.ket = w.c
+            true
+        }
+            && {
+            let m2 = w.c
+            if {
+                let m3 = w.c
+                w.eq("לט")
+                    || {
+                    w.c = m3
+                    w.eq("בנ")
+                }
+                    || {
+                    w.c = m3
+                    (w.c >= w.l)
+                }
+            } {
+                false
+            } else {
+                w.c = m2
+                true
+            }
+        }
+            && {
+            w.replace_slice("GE")
+            true
+        })) { w.c = m1 }
+        true
+    }
+        && {
+        let m4 = w.c
+        if !((({
+            a1 = among_1(mut w, mut v)
+            a1 != 0
+        }
+            && a1 != 0)
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            a2 = among_2(mut w, mut v)
+            a2 != 0
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && match a2 {
+            1 => false,
+            2 => {
+                w.replace_slice("GE")
+                true
+            },
+            3 => ({
+                let m5 = w.c
+                if (({
+                    a3 = among_3(mut w, mut v)
+                    a3 != 0
+                }
+                    && a3 != 0)
+                    && (w.c >= w.l)) {
+                    false
+                } else {
+                    w.c = m5
+                    true
+                }
+            }
+                && {
+                w.replace_slice("TSU")
+                true
+            }),
+            _ => false,
+        })) { w.c = m4 }
+        true
+    }
+        && {
+        let m6 = w.c
+        let m7 = (w.hop(3)
+            && {
+            v.i_x = w.c.to_i64()
+            true
+        })
+        if m7 { w.c = m6 }
+        m7
+    }
+        && {
+        let m8 = w.c
+        if !(({
+            a4 = among_4(mut w, mut v)
+            a4 != 0
+        }
+            && a4 != 0)) { w.c = m8 }
+        true
+    }
+        && ({
+        let m9 = w.c
+        if (w.in_group(g_consonant)
+            && w.in_group(g_consonant)
+            && w.in_group(g_consonant)
+            && {
+            v.i_p1 = w.c.to_i64()
+            true
+        }) {
+            false
+        } else {
+            w.c = m9
+            true
+        }
+    }
+        && loop {
+        let m10 = w.c
+        if w.in_group(g_vowel) {
+            break true
+        }
+        w.c = m10
+        if !w.next() { break false }
+    }
+        && loop {
+        let m11 = w.c
+        if w.out_group(g_vowel) {
+            w.c = m11
+            break true
+        }
+        w.c = m11
+        if !w.next() { break false }
+    }
+        && {
+        v.i_p1 = w.c.to_i64()
+        true
+    })
+        && {
+        let m12 = w.c
+        if !(((v.i_p1 < v.i_x)
+            && {
+            v.i_p1 = v.i_x
+            true
+        })) { w.c = m12 }
+        true
+    }))
+}
+
+priv fn r_R1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p1 <= w.c.to_i64())
+}
+
+priv fn r_R1plus3(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (v.i_p1 <= (w.c.to_i64() + 6))
+}
+
+priv fn r_standard_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a5: u64 = 0
+    let a6: u64 = 0
+    let a7: u64 = 0
+    let a8: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a5 = among_5(mut w, mut v)
+            a5 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a5 {
+            1 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            2 => true,
+            3 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("יע")
+                true
+            }),
+            4 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }
+                && {
+                w.ket = w.c
+                true
+            }
+                && {
+                a6 = among_6(mut w, mut v)
+                a6 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a6 {
+                1 => {
+                    w.replace_slice("גײ")
+                    true
+                },
+                2 => {
+                    w.replace_slice("נעמ")
+                    true
+                },
+                3 => {
+                    w.replace_slice("מײד")
+                    true
+                },
+                4 => {
+                    w.replace_slice("בײט")
+                    true
+                },
+                5 => {
+                    w.replace_slice("בײס")
+                    true
+                },
+                6 => {
+                    w.replace_slice("װײז")
+                    true
+                },
+                7 => {
+                    w.replace_slice("טרײב")
+                    true
+                },
+                8 => {
+                    w.replace_slice("לײט")
+                    true
+                },
+                9 => {
+                    w.replace_slice("קלײב")
+                    true
+                },
+                10 => {
+                    w.replace_slice("רײב")
+                    true
+                },
+                11 => {
+                    w.replace_slice("רײס")
+                    true
+                },
+                12 => {
+                    w.replace_slice("שװײג")
+                    true
+                },
+                13 => {
+                    w.replace_slice("שמײס")
+                    true
+                },
+                14 => {
+                    w.replace_slice("שנײד")
+                    true
+                },
+                15 => {
+                    w.replace_slice("שרײב")
+                    true
+                },
+                16 => {
+                    w.replace_slice("בינד")
+                    true
+                },
+                17 => {
+                    w.replace_slice("װיטש")
+                    true
+                },
+                18 => {
+                    w.replace_slice("זינג")
+                    true
+                },
+                19 => {
+                    w.replace_slice("טרינק")
+                    true
+                },
+                20 => {
+                    w.replace_slice("צװינג")
+                    true
+                },
+                21 => {
+                    w.replace_slice("שלינג")
+                    true
+                },
+                22 => {
+                    w.replace_slice("בײג")
+                    true
+                },
+                23 => {
+                    w.replace_slice("הײב")
+                    true
+                },
+                24 => {
+                    w.replace_slice("פארליר")
+                    true
+                },
+                25 => {
+                    w.replace_slice("שטײ")
+                    true
+                },
+                26 => {
+                    w.replace_slice("שװער")
+                    true
+                },
+                _ => false,
+            }),
+            5 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            6 => ({
+                let m2 = w.l - w.c
+                (r_R1(mut w, mut v)
+                    && {
+                    w.replace_slice("")
+                    true
+                })
+                    || {
+                    w.c = w.l - m2
+                    {
+                        w.replace_slice("ט")
+                        true
+                    }
+                }
+            }
+                && {
+                w.ket = w.c
+                true
+            }
+                && w.eq_b("בראכ")
+                && {
+                let m3 = w.l - w.c
+                if !(w.eq_b("גע")) { w.c = w.l - m3 }
+                true
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                w.replace_slice("ברענג")
+                true
+            }),
+            7 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            8 => {
+                w.replace_slice("גײ")
+                true
+            },
+            9 => {
+                w.replace_slice("גײ")
+                true
+            },
+            10 => {
+                w.replace_slice("נעמ")
+                true
+            },
+            11 => {
+                w.replace_slice("שרײב")
+                true
+            },
+            12 => {
+                w.replace_slice("מײד")
+                true
+            },
+            13 => {
+                w.replace_slice("בײט")
+                true
+            },
+            14 => {
+                w.replace_slice("בײס")
+                true
+            },
+            15 => {
+                w.replace_slice("װײז")
+                true
+            },
+            16 => {
+                w.replace_slice("טרײב")
+                true
+            },
+            17 => {
+                w.replace_slice("לײט")
+                true
+            },
+            18 => {
+                w.replace_slice("קלײב")
+                true
+            },
+            19 => {
+                w.replace_slice("רײב")
+                true
+            },
+            20 => {
+                w.replace_slice("רײס")
+                true
+            },
+            21 => {
+                w.replace_slice("שװײג")
+                true
+            },
+            22 => {
+                w.replace_slice("שמײס")
+                true
+            },
+            23 => {
+                w.replace_slice("שנײד")
+                true
+            },
+            24 => {
+                w.replace_slice("בינד")
+                true
+            },
+            25 => {
+                w.replace_slice("װיטש")
+                true
+            },
+            26 => {
+                w.replace_slice("זינג")
+                true
+            },
+            27 => {
+                w.replace_slice("טרינק")
+                true
+            },
+            28 => {
+                w.replace_slice("צװינג")
+                true
+            },
+            29 => {
+                w.replace_slice("שלינג")
+                true
+            },
+            30 => {
+                w.replace_slice("בײג")
+                true
+            },
+            31 => {
+                w.replace_slice("הײב")
+                true
+            },
+            32 => {
+                w.replace_slice("פארליר")
+                true
+            },
+            33 => {
+                w.replace_slice("שטײ")
+                true
+            },
+            34 => {
+                w.replace_slice("שװער")
+                true
+            },
+            35 => {
+                w.replace_slice("ברענג")
+                true
+            },
+            36 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            37 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            38 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            39 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("ה")
+                true
+            }),
+            40 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            41 => {
+                let m4 = w.l - w.c
+                ({
+                    let m5 = w.l - w.c
+                    w.eq_b("ג")
+                        || {
+                        w.c = w.l - m5
+                        w.eq_b("ש")
+                    }
+                }
+                    && {
+                    let m6 = w.l - w.c
+                    if !((r_R1plus3(mut w, mut v)
+                        && {
+                        w.replace_slice("יס")
+                        true
+                    })) { w.c = w.l - m6 }
+                    true
+                })
+                    || {
+                    w.c = w.l - m4
+                    (r_R1(mut w, mut v)
+                        && {
+                        w.replace_slice("")
+                        true
+                    })
+                }
+            },
+            42 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            43 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            44 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            45 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            _ => false,
+        })
+        w.c = w.l - m1
+        true
+    }
+        && {
+        let m7 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a7 = among_7(mut w, mut v)
+            a7 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a7 {
+            1 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            2 => (r_R1(mut w, mut v)
+                && w.in_group_b(g_consonant)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            _ => false,
+        })
+        w.c = w.l - m7
+        true
+    }
+        && {
+        let m8 = w.l - w.c
+        let _ = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a8 = among_8(mut w, mut v)
+            a8 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a8 {
+            1 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            2 => true,
+            3 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            4 => (r_R1(mut w, mut v)
+                && {
+                w.replace_slice("")
+                true
+            }),
+            _ => false,
+        })
+        w.c = w.l - m8
+        true
+    }
+        && {
+        let m9 = w.l - w.c
+        let _ = {
+            loop {
+                let m10 = w.l - w.c
+                if !(loop {
+                    let m11 = w.l - w.c
+                    if ({
+                        w.ket = w.c
+                        true
+                    }
+                        && {
+                        let m12 = w.l - w.c
+                        w.eq_b("GE")
+                            || {
+                            w.c = w.l - m12
+                            w.eq_b("TSU")
+                        }
+                    }
+                        && {
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    }) {
+                        w.c = w.l - m11
+                        break true
+                    }
+                    w.c = w.l - m11
+                    if !w.next_b() { break false }
+                }) {
+                    w.c = w.l - m10
+                    break
+                }
+            }
+            true
+        }
+        w.c = w.l - m9
+        true
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.c
+        let _ = r_prelude(mut w, mut v)
+        w.c = m1
+        true
+    }
+        && {
+        let m2 = w.c
+        let _ = r_mark_regions(mut w, mut v)
+        w.c = m2
+        true
+    }
+        && {
+        let m3 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m4 = {
+            let m5 = w.l - w.c
+            let _ = r_standard_suffix(mut w, mut v)
+            w.c = w.l - m5
+            true
+        }
+        w.c = w.lb
+        w.lb = m3
+        m4
+    })
+}
+

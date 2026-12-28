@@ -1,0 +1,9 @@
+/// `concordance.stem.danish`: the Snowball stemmer of Danish for `concordance`.
+Package {
+    name: "concordance.stem.danish"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

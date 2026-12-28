@@ -1,0 +1,1235 @@
+namespace concordance.stem.lithuanian
+
+// Made by `tools/snowball` from `lithuanian.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Lithuanian, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "lithuanian", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_p1: i64 = 0
+}
+
+priv fn g_v(c: u32) -> bool {
+    c == 97
+        || c == 101
+        || c == 105
+        || c == 111
+        || c == 117
+        || c == 121
+        || c == 261
+        || c == 279
+        || c == 281
+        || c == 303
+        || c == 363
+        || c == 371
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("iuosna") {
+                return 1
+            }
+            if w.eq_b("uosna") {
+                return 1
+            }
+            if w.eq_b("iosna") {
+                return 1
+            }
+            if w.eq_b("ėsna") {
+                return 1
+            }
+            if w.eq_b("ysna") {
+                return 1
+            }
+            if w.eq_b("osna") {
+                return 1
+            }
+            if w.eq_b("ia") {
+                return 1
+            }
+            if w.eq_b("a") {
+                return 1
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("tumėme") {
+                return 1
+            }
+            if w.eq_b("tumėte") {
+                return 1
+            }
+            if w.eq_b("iuose") {
+                return 1
+            }
+            if w.eq_b("enyje") {
+                return 1
+            }
+            if w.eq_b("enyse") {
+                return 1
+            }
+            if w.eq_b("uose") {
+                return 1
+            }
+            if w.eq_b("ioje") {
+                return 1
+            }
+            if w.eq_b("iose") {
+                return 1
+            }
+            if w.eq_b("ėje") {
+                return 1
+            }
+            if w.eq_b("ėse") {
+                return 1
+            }
+            if w.eq_b("iuje") {
+                return 1
+            }
+            if w.eq_b("enie") {
+                return 1
+            }
+            if w.eq_b("iame") {
+                return 1
+            }
+            if w.eq_b("iate") {
+                return 1
+            }
+            if w.eq_b("ėme") {
+                return 1
+            }
+            if w.eq_b("ėte") {
+                return 1
+            }
+            if w.eq_b("sime") {
+                return 1
+            }
+            if w.eq_b("site") {
+                return 1
+            }
+            if w.eq_b("tute") {
+                return 1
+            }
+            if w.eq_b("kite") {
+                return 1
+            }
+            if w.eq_b("yje") {
+                return 1
+            }
+            if w.eq_b("oje") {
+                return 1
+            }
+            if w.eq_b("ose") {
+                return 1
+            }
+            if w.eq_b("uje") {
+                return 1
+            }
+            if w.eq_b("yse") {
+                return 1
+            }
+            if w.eq_b("ame") {
+                return 1
+            }
+            if w.eq_b("ate") {
+                return 1
+            }
+            if w.eq_b("ite") {
+                return 1
+            }
+            if w.eq_b("ome") {
+                return 1
+            }
+            if w.eq_b("ote") {
+                return 1
+            }
+            if w.eq_b("ie") {
+                return 1
+            }
+            if w.eq_b("e") {
+                return 1
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("čiausi") {
+                return 1
+            }
+            if w.eq_b("tumeisi") {
+                return 1
+            }
+            if w.eq_b("telėti") {
+                return 1
+            }
+            if w.eq_b("terėti") {
+                return 1
+            }
+            if w.eq_b("ėjosi") {
+                return 1
+            }
+            if w.eq_b("siuosi") {
+                return 1
+            }
+            if w.eq_b("inėti") {
+                return 1
+            }
+            if w.eq_b("eniui") {
+                return 1
+            }
+            if w.eq_b("iuosi") {
+                return 1
+            }
+            if w.eq_b("siesi") {
+                return 1
+            }
+            if w.eq_b("tumei") {
+                return 1
+            }
+            if w.eq_b("tųsi") {
+                return 1
+            }
+            if w.eq_b("iuoti") {
+                return 1
+            }
+            if w.eq_b("iauti") {
+                return 1
+            }
+            if w.eq_b("aisi") {
+                return 1
+            }
+            if w.eq_b("ųsi") {
+                return 1
+            }
+            if w.eq_b("uisi") {
+                return 1
+            }
+            if w.eq_b("ąsi") {
+                return 1
+            }
+            if w.eq_b("iumi") {
+                return 1
+            }
+            if w.eq_b("uosi") {
+                return 1
+            }
+            if w.eq_b("iesi") {
+                return 1
+            }
+            if w.eq_b("iasi") {
+                return 1
+            }
+            if w.eq_b("eisi") {
+                return 1
+            }
+            if w.eq_b("ėsi") {
+                return 1
+            }
+            if w.eq_b("ausi") {
+                return 1
+            }
+            if w.eq_b("uoti") {
+                return 1
+            }
+            if w.eq_b("auti") {
+                return 1
+            }
+            if w.eq_b("ioti") {
+                return 1
+            }
+            if w.eq_b("ėti") {
+                return 1
+            }
+            if w.eq_b("inti") {
+                return 1
+            }
+            if w.eq_b("enti") {
+                return 1
+            }
+            if w.eq_b("iui") {
+                return 1
+            }
+            if w.eq_b("iai") {
+                return 1
+            }
+            if w.eq_b("osi") {
+                return 1
+            }
+            if w.eq_b("usi") {
+                return 1
+            }
+            if w.eq_b("esi") {
+                return 1
+            }
+            if w.eq_b("umi") {
+                return 1
+            }
+            if w.eq_b("imi") {
+                return 1
+            }
+            if w.eq_b("asi") {
+                return 1
+            }
+            if w.eq_b("isi") {
+                return 1
+            }
+            if w.eq_b("oti") {
+                return 1
+            }
+            if w.eq_b("yti") {
+                return 1
+            }
+            if w.eq_b("ui") {
+                return 1
+            }
+            if w.eq_b("ai") {
+                return 1
+            }
+            if w.eq_b("ei") {
+                return 1
+            }
+            if w.eq_b("si") {
+                return 1
+            }
+            if w.eq_b("ki") {
+                return 1
+            }
+            if w.eq_b("ti") {
+                return 1
+            }
+            if w.eq_b("i") {
+                return 1
+            }
+        }
+        else if byte == 106 {
+            if w.eq_b("ėj") {
+                return 1
+            }
+            if w.eq_b("oj") {
+                return 1
+            }
+        }
+        else if byte == 107 {
+            if w.eq_b("k") {
+                return 1
+            }
+        }
+        else if byte == 109 {
+            if w.eq_b("tumėm") {
+                return 1
+            }
+            if w.eq_b("iam") {
+                return 1
+            }
+            if w.eq_b("iem") {
+                return 1
+            }
+            if w.eq_b("ėm") {
+                return 1
+            }
+            if w.eq_b("sim") {
+                return 1
+            }
+            if w.eq_b("tum") {
+                return 1
+            }
+            if w.eq_b("am") {
+                return 1
+            }
+            if w.eq_b("om") {
+                return 1
+            }
+            if w.eq_b("im") {
+                return 1
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("ion") {
+                return 1
+            }
+            if w.eq_b("ėn") {
+                return 1
+            }
+            if w.eq_b("iun") {
+                return 1
+            }
+            if w.eq_b("an") {
+                return 1
+            }
+            if w.eq_b("on") {
+                return 1
+            }
+            if w.eq_b("un") {
+                return 1
+            }
+        }
+        else if byte == 111 {
+            if w.eq_b("enio") {
+                return 1
+            }
+            if w.eq_b("ėjo") {
+                return 1
+            }
+            if w.eq_b("io") {
+                return 1
+            }
+            if w.eq_b("uo") {
+                return 1
+            }
+            if w.eq_b("o") {
+                return 1
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("tumėmės") {
+                return 1
+            }
+            if w.eq_b("tumėtės") {
+                return 1
+            }
+            if w.eq_b("enimis") {
+                return 1
+            }
+            if w.eq_b("iamės") {
+                return 1
+            }
+            if w.eq_b("iatės") {
+                return 1
+            }
+            if w.eq_b("ėmės") {
+                return 1
+            }
+            if w.eq_b("ėtės") {
+                return 1
+            }
+            if w.eq_b("tumeis") {
+                return 1
+            }
+            if w.eq_b("kimės") {
+                return 1
+            }
+            if w.eq_b("simės") {
+                return 1
+            }
+            if w.eq_b("sitės") {
+                return 1
+            }
+            if w.eq_b("iomis") {
+                return 1
+            }
+            if w.eq_b("ėmis") {
+                return 1
+            }
+            if w.eq_b("enims") {
+                return 1
+            }
+            if w.eq_b("amės") {
+                return 1
+            }
+            if w.eq_b("atės") {
+                return 1
+            }
+            if w.eq_b("imės") {
+                return 1
+            }
+            if w.eq_b("otės") {
+                return 1
+            }
+            if w.eq_b("omės") {
+                return 1
+            }
+            if w.eq_b("iams") {
+                return 1
+            }
+            if w.eq_b("iais") {
+                return 1
+            }
+            if w.eq_b("iuos") {
+                return 1
+            }
+            if w.eq_b("asis") {
+                return 1
+            }
+            if w.eq_b("ioms") {
+                return 1
+            }
+            if w.eq_b("omis") {
+                return 1
+            }
+            if w.eq_b("ėms") {
+                return 1
+            }
+            if w.eq_b("iaus") {
+                return 1
+            }
+            if w.eq_b("umis") {
+                return 1
+            }
+            if w.eq_b("enys") {
+                return 1
+            }
+            if w.eq_b("enis") {
+                return 1
+            }
+            if w.eq_b("imis") {
+                return 1
+            }
+            if w.eq_b("iems") {
+                return 1
+            }
+            if w.eq_b("ysis") {
+                return 1
+            }
+            if w.eq_b("iąs") {
+                return 1
+            }
+            if w.eq_b("tųs") {
+                return 1
+            }
+            if w.eq_b("ias") {
+                return 1
+            }
+            if w.eq_b("ams") {
+                return 1
+            }
+            if w.eq_b("ius") {
+                return 1
+            }
+            if w.eq_b("ais") {
+                return 1
+            }
+            if w.eq_b("uos") {
+                return 1
+            }
+            if w.eq_b("ios") {
+                return 1
+            }
+            if w.eq_b("oms") {
+                return 1
+            }
+            if w.eq_b("ės") {
+                return 1
+            }
+            if w.eq_b("aus") {
+                return 1
+            }
+            if w.eq_b("ūs") {
+                return 1
+            }
+            if w.eq_b("ums") {
+                return 1
+            }
+            if w.eq_b("ies") {
+                return 1
+            }
+            if w.eq_b("ens") {
+                return 1
+            }
+            if w.eq_b("ims") {
+                return 1
+            }
+            if w.eq_b("ąs") {
+                return 1
+            }
+            if w.eq_b("įs") {
+                return 1
+            }
+            if w.eq_b("as") {
+                return 1
+            }
+            if w.eq_b("is") {
+                return 1
+            }
+            if w.eq_b("ys") {
+                return 1
+            }
+            if w.eq_b("us") {
+                return 1
+            }
+            if w.eq_b("os") {
+                return 1
+            }
+            if w.eq_b("es") {
+                return 1
+            }
+            if w.eq_b("s") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("tumėt") {
+                return 1
+            }
+            if w.eq_b("iat") {
+                return 1
+            }
+            if w.eq_b("ėt") {
+                return 1
+            }
+            if w.eq_b("sit") {
+                return 1
+            }
+            if w.eq_b("at") {
+                return 1
+            }
+            if w.eq_b("it") {
+                return 1
+            }
+            if w.eq_b("ot") {
+                return 1
+            }
+        }
+        else if byte == 117 {
+            if w.eq_b("čiau") {
+                return 1
+            }
+            if w.eq_b("eniu") {
+                return 1
+            }
+            if w.eq_b("iau") {
+                return 1
+            }
+            if w.eq_b("siu") {
+                return 1
+            }
+            if w.eq_b("iu") {
+                return 1
+            }
+            if w.eq_b("au") {
+                return 1
+            }
+            if w.eq_b("u") {
+                return 1
+            }
+        }
+        else if byte == 121 {
+            if w.eq_b("y") {
+                return 1
+            }
+        }
+        else if byte == 133 {
+            if w.eq_b("ią") {
+                return 1
+            }
+            if w.eq_b("ą") {
+                return 1
+            }
+        }
+        else if byte == 151 {
+            if w.eq_b("ė") {
+                return 1
+            }
+        }
+        else if byte == 153 {
+            if w.eq_b("ę") {
+                return 1
+            }
+        }
+        else if byte == 175 {
+            if w.eq_b("enį") {
+                return 1
+            }
+            if w.eq_b("į") {
+                return 1
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("ių") {
+                return 1
+            }
+            if w.eq_b("ų") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 103 {
+            if w.eq_b("ing") {
+                return 1
+            }
+        }
+        else if byte == 106 {
+            if w.eq_b("iąj") {
+                return 1
+            }
+            if w.eq_b("iuoj") {
+                return 1
+            }
+            if w.eq_b("iųj") {
+                return 1
+            }
+            if w.eq_b("ioj") {
+                return 1
+            }
+            if w.eq_b("iaj") {
+                return 1
+            }
+            if w.eq_b("ąj") {
+                return 1
+            }
+            if w.eq_b("uoj") {
+                return 1
+            }
+            if w.eq_b("iej") {
+                return 1
+            }
+            if w.eq_b("ųj") {
+                return 1
+            }
+            if w.eq_b("ėj") {
+                return 1
+            }
+            if w.eq_b("auj") {
+                return 1
+            }
+            if w.eq_b("oj") {
+                return 1
+            }
+            if w.eq_b("aj") {
+                return 1
+            }
+        }
+        else if byte == 107 {
+            if w.eq_b("učiuk") {
+                return 1
+            }
+            if w.eq_b("uliuk") {
+                return 1
+            }
+            if w.eq_b("išk") {
+                return 1
+            }
+            if w.eq_b("iuk") {
+                return 1
+            }
+            if w.eq_b("iok") {
+                return 1
+            }
+            if w.eq_b("ok") {
+                return 1
+            }
+        }
+        else if byte == 108 {
+            if w.eq_b("iul") {
+                return 1
+            }
+            if w.eq_b("ėl") {
+                return 1
+            }
+            if w.eq_b("yl") {
+                return 1
+            }
+        }
+        else if byte == 109 {
+            if w.eq_b("dam") {
+                return 1
+            }
+            if w.eq_b("jam") {
+                return 1
+            }
+            if w.eq_b("am") {
+                return 1
+            }
+        }
+        else if byte == 110 {
+            if w.eq_b("zgan") {
+                return 1
+            }
+            if w.eq_b("ain") {
+                return 1
+            }
+            if w.eq_b("esn") {
+                return 1
+            }
+        }
+        else if byte == 112 {
+            if w.eq_b("iop") {
+                return 1
+            }
+            if w.eq_b("op") {
+                return 1
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("iaus") {
+                return 1
+            }
+            if w.eq_b("iuos") {
+                return 1
+            }
+            if w.eq_b("iais") {
+                return 1
+            }
+            if w.eq_b("iąs") {
+                return 1
+            }
+            if w.eq_b("aus") {
+                return 1
+            }
+            if w.eq_b("ias") {
+                return 1
+            }
+            if w.eq_b("ies") {
+                return 1
+            }
+            if w.eq_b("uos") {
+                return 1
+            }
+            if w.eq_b("ais") {
+                return 1
+            }
+            if w.eq_b("ios") {
+                return 1
+            }
+            if w.eq_b("ąs") {
+                return 1
+            }
+            if w.eq_b("ęs") {
+                return 1
+            }
+            if w.eq_b("os") {
+                return 1
+            }
+        }
+        else if byte == 116 {
+            if w.eq_b("utėait") {
+                return 1
+            }
+            if w.eq_b("ykšt") {
+                return 1
+            }
+            if w.eq_b("siant") {
+                return 1
+            }
+            if w.eq_b("iuot") {
+                return 1
+            }
+            if w.eq_b("iant") {
+                return 1
+            }
+            if w.eq_b("ėt") {
+                return 1
+            }
+            if w.eq_b("uot") {
+                return 1
+            }
+            if w.eq_b("ant") {
+                return 1
+            }
+            if w.eq_b("int") {
+                return 1
+            }
+            if w.eq_b("ot") {
+                return 1
+            }
+            if w.eq_b("yt") {
+                return 1
+            }
+        }
+        else if byte == 117 {
+            if w.eq_b("iau") {
+                return 1
+            }
+        }
+        else if byte == 118 {
+            if w.eq_b("šv") {
+                return 1
+            }
+            if w.eq_b("dav") {
+                return 1
+            }
+            if w.eq_b("sv") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("ykšč") {
+                return 1
+            }
+        }
+        else if byte == 153 {
+            if w.eq_b("ėję") {
+                return 1
+            }
+            if w.eq_b("ę") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 101 {
+            if w.eq_b("ėjime") {
+                return 5
+            }
+            if w.eq_b("avime") {
+                return 8
+            }
+            if w.eq_b("ojime") {
+                return 9
+            }
+            if w.eq_b("okate") {
+                return 11
+            }
+            if w.eq_b("aite") {
+                return 1
+            }
+            if w.eq_b("uote") {
+                return 4
+            }
+        }
+        else if byte == 115 {
+            if w.eq_b("okatės") {
+                return 10
+            }
+            if w.eq_b("aitės") {
+                return 2
+            }
+            if w.eq_b("uotės") {
+                return 3
+            }
+            if w.eq_b("asius") {
+                return 7
+            }
+        }
+        else if byte == 117 {
+            if w.eq_b("esiu") {
+                return 6
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 141 {
+            if w.eq_b("č") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("dž") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 100 {
+            if w.eq_b("gd") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_step1(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        let m1 = w.l - w.c
+        if !(w.to_mark_b(v.i_p1)) {
+            false
+        } else {
+            let m3 = w.lb
+            w.lb = w.c
+            w.c = w.l - m1
+            let m2 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a0 = among_0(mut w, mut v)
+                a0 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            })
+            w.lb = m3
+            m2
+        }
+    }
+        && a0 != 0
+        && {
+        w.replace_slice("")
+        true
+    })
+}
+
+priv fn r_step2(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    {
+        loop {
+            let m1 = w.l - w.c
+            if !(({
+                let m2 = w.l - w.c
+                if !(w.to_mark_b(v.i_p1)) {
+                    false
+                } else {
+                    let m4 = w.lb
+                    w.lb = w.c
+                    w.c = w.l - m2
+                    let m3 = ({
+                        w.ket = w.c
+                        true
+                    }
+                        && {
+                        a1 = among_1(mut w, mut v)
+                        a1 != 0
+                    }
+                        && {
+                        w.bra = w.c
+                        true
+                    })
+                    w.lb = m4
+                    m3
+                }
+            }
+                && a1 != 0
+                && {
+                w.replace_slice("")
+                true
+            })) {
+                w.c = w.l - m1
+                break
+            }
+        }
+        true
+    }
+}
+
+priv fn r_fix_conflicts(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a2 = among_2(mut w, mut v)
+        a2 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a2 {
+        1 => {
+            w.replace_slice("aitė")
+            true
+        },
+        2 => {
+            w.replace_slice("aitė")
+            true
+        },
+        3 => {
+            w.replace_slice("uotė")
+            true
+        },
+        4 => {
+            w.replace_slice("uotė")
+            true
+        },
+        5 => {
+            w.replace_slice("ėjimas")
+            true
+        },
+        6 => {
+            w.replace_slice("esys")
+            true
+        },
+        7 => {
+            w.replace_slice("asys")
+            true
+        },
+        8 => {
+            w.replace_slice("avimas")
+            true
+        },
+        9 => {
+            w.replace_slice("ojimas")
+            true
+        },
+        10 => {
+            w.replace_slice("okatė")
+            true
+        },
+        11 => {
+            w.replace_slice("okatė")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_fix_chdz(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a3: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a3 = among_3(mut w, mut v)
+        a3 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a3 {
+        1 => {
+            w.replace_slice("t")
+            true
+        },
+        2 => {
+            w.replace_slice("d")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_fix_gd(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a4: u64 = 0
+    ({
+        w.ket = w.c
+        true
+    }
+        && {
+        a4 = among_4(mut w, mut v)
+        a4 != 0
+    }
+        && {
+        w.bra = w.c
+        true
+    }
+        && match a4 {
+        1 => {
+            w.replace_slice("g")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        v.i_p1 = w.l.to_i64()
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = ({
+            let m2 = w.c
+            if !((w.eq("a")
+                && (w.len() > 6))) { w.c = m2 }
+            true
+        }
+            && loop {
+            let m3 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m3
+            if !w.next() { break false }
+        }
+            && loop {
+            let m4 = w.c
+            if w.out_group(g_v) {
+                break true
+            }
+            w.c = m4
+            if !w.next() { break false }
+        }
+            && {
+            v.i_p1 = w.c.to_i64()
+            true
+        })
+        w.c = m1
+        true
+    }
+        && {
+        let m5 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m6 = ({
+            let m7 = w.l - w.c
+            let _ = r_fix_conflicts(mut w, mut v)
+            w.c = w.l - m7
+            true
+        }
+            && {
+            let m8 = w.l - w.c
+            let _ = r_step1(mut w, mut v)
+            w.c = w.l - m8
+            true
+        }
+            && {
+            let m9 = w.l - w.c
+            let _ = r_fix_chdz(mut w, mut v)
+            w.c = w.l - m9
+            true
+        }
+            && {
+            let m10 = w.l - w.c
+            let _ = r_step2(mut w, mut v)
+            w.c = w.l - m10
+            true
+        }
+            && {
+            let m11 = w.l - w.c
+            let _ = r_fix_chdz(mut w, mut v)
+            w.c = w.l - m11
+            true
+        }
+            && {
+            let m12 = w.l - w.c
+            let _ = r_fix_gd(mut w, mut v)
+            w.c = w.l - m12
+            true
+        }
+            && {
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("'")
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        })
+        w.c = w.lb
+        w.lb = m5
+        m6
+    })
+}
+

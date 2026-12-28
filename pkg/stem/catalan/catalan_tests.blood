@@ -1,0 +1,43 @@
+namespace concordance.stem.catalan
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+àèá:aea ú'hoà:u'ho 'l-usé:'l-us seliè:selie -nlesí:-nles liellaì:liella selosinaó:selosin
+hiiusò:hiiuso ellseraú:ellserau etsicisü:etsicisu abledorï:abledor ivesissem·:ivesissem.
+amentsívol's:ament anaadora'hi:an oratòries'ho:or àriabilitat'l:ari dorialisme'ls:dor issaatiu-ls:iss
+ósent-la:os blesimes-les:bles itartriu-li:itar doraslogíesvos:doraslog anciesiquesse:anciesic otaerennos:ot
+bilitatsaràs-nos:bilitat ionisteserás-us:ioniste udsiríanus:ud atiuírem'n:at iblesava'ns:ible
+íssimaeresseu-n:issim imaésseu-ns:im iniesaren'm:inie osesdre-me:ose adesida-m:ade lógicaan-te:logic
+quíssimiendo't:quissim ieassinli:ieassin aránaseslo:aran aràsadoslos:ara arésirame:are eréisirèsela:ere
+erasseixisselo:eras iréisiscselas:ire íeuïscselos:ieuisc utïssenle:ut àveuininla:av àsseuaremlas:ass
+assimeules:assim aresèens:arese aren'hoho:aren'h am-ushi:am-u tzarliar:tzarl abalesatge:abale
+idellaformes:idell íaninaicte:ianin adoiusictes:adoiu ioeraell:ioer assisicisells:assisic íasdorella:iasdorel
+íaisissemés:iaisissem adosívolès:adosivol áramosadoraesc:aramosador irenatòriesessa:irenatorie
+iràsbilitatet:irasbilitat esquiialismeets:esquiialism eixoatiueta:eixoat iríementeres:iriement
+issesimeseries:issesime ïscatriuers:iscatr ïreslogíesina:ireslogie ïxesiquesines:ixesique
+ininerenable:ininerenab itzisaràsls:itzisara iïerásió:iiera eiríanitat:eirian ïsíremitats:isirem
+ìavaitzar:iav 'seresseuiva:'seress -lesésseuives:-lesess usarenivisme:usareniv
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

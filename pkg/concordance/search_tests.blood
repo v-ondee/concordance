@@ -1,0 +1,679 @@
+namespace concordance
+
+// The search against one that reads every document: the same answers, found the slow way.
+
+/// A head that counts more, a body, texts under names the document makes up, and values.
+@derive(concordance.Document)
+priv struct Paper {
+    @concordance.Document(weight: 3) head: Vec<str>
+    @concordance.Document(filter: false) body: Vec<str>
+    @concordance.Document(filter: false) more: Vec<(str, str)>
+    @concordance.Document(flatten: true) props: Vec<(str, str)>
+}
+
+/// The texts of a paper, each under the folded name of its field.
+priv fn texts_in(paper: Paper) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for t in paper.head { out.push(("head", t.clone())) }
+    for t in paper.body { out.push(("body", t.clone())) }
+    for t in paper.more { out.push(("more.${fold(t.0)}", t.1.clone())) }
+    out
+}
+
+/// The edits between two words, counted in characters.
+priv fn distance(a: str, b: str) -> u64 {
+    let from = chars_of(a)
+    let to = chars_of(b)
+    let row: Vec<u64> = []
+    for j in 0..=to.len() { row.push(j) }
+    for i in 1..=from.len() {
+        let next: Vec<u64> = [i]
+        for j in 1..=to.len() {
+            let change: u64 = if from[i - 1] == to[j - 1] { 0 } else { 1 }
+            next.push(std.num.min(std.num.min(row[j] + 1, next[j - 1] + 1), row[j - 1] + change))
+        }
+        row = move next
+    }
+    row[to.len()]
+}
+
+priv fn edits(fuzzy: Fuzzy, word: str) -> u64 {
+    let n: u64 = 0
+    for _ in word.chars() { n += 1 }
+    match fuzzy {
+        .Off => 0,
+        .Edits(e) => e,
+        .Ratio(r) => std.f64.round(r * n.to_f64()).to_u64(),
+        .ByLength => if n < 4 { 0 } else if n < 8 { 1 } else { 2 },
+    }
+}
+
+priv fn fits(term: str, word: str, how: How) -> bool {
+    let limit = edits(how.fuzzy, word)
+    term == word || (how.prefix && term.starts_with(word)) || (limit > 0 && distance(term, word) <= limit)
+}
+
+/// Whether a field of this name is asked: `only` is folded.
+priv fn asked_in(field: str, only: Option<str>) -> bool {
+    if only is .Some(wanted) { field == wanted } else { true }
+}
+
+priv fn has_word(paper: Paper, word: str, how: How, only: Option<str>) -> bool {
+    texts_in(paper).any({ t => asked_in(t.0, only) && words(t.1).any({ term => fits(term, word, how) }) })
+}
+
+priv fn has_phrase(paper: Paper, wanted: Vec<str>, only: Option<str>) -> bool {
+    if wanted.is_empty() { return false }
+    for t in texts_in(paper) {
+        if !asked_in(t.0, only) { continue }
+        let terms = words(t.1)
+        for start in 0..terms.len() {
+            if start + wanted.len() > terms.len() { break }
+            let same = true
+            for i in 0..wanted.len() {
+                if terms[start + i] != wanted[i] { same = false }
+            }
+            if same { return true }
+        }
+    }
+    false
+}
+
+/// The words of a term, those of letters written without spaces that stand together made one run.
+priv fn pieces_of(text: str) -> Vec<Vec<str>> {
+    let out: Vec<Vec<str>> = []
+    let found = tokens(text)
+    for i in 0..found.len() {
+        let together = i > 0 && found[i - 1].end == found[i].start && is_unspaced(first_scalar(found[i - 1].word)) && is_unspaced(first_scalar(found[i].word))
+        if together { out[out.len() - 1].push(found[i].word.clone()) } else { out.push([found[i].word.clone()]) }
+    }
+    out
+}
+
+/// Whether a document answers a query.
+priv fn answers_to(paper: Paper, query: Query, only: Option<str>) -> bool {
+    match query {
+        .Every => if only is .None { true } else { texts_in(paper).any({ t => asked_in(t.0, only) }) },
+        .Term { text, how } => {
+            let wanted = pieces_of(text)
+            !wanted.is_empty() && wanted.all({ piece =>
+                if piece.len() == 1 { has_word(paper, piece[0], how, only) } else { has_phrase(paper, piece, only) }
+            })
+        }
+        .Phrase(text) => has_phrase(paper, words(text), only),
+        .In { field, query: inner } => {
+            let name = fold(field)
+            if only is .Some(outer) {
+                if outer != name { return false }
+            }
+            answers_to(paper, inner.view(), .Some(move name))
+        }
+        .All { of, without } => {
+            if of.is_empty() { return false }
+            for q in of {
+                if !answers_to(paper, q, only) { return false }
+            }
+            for q in without {
+                if answers_to(paper, q, only) { return false }
+            }
+            true
+        }
+        .Any(of) => {
+            for q in of {
+                if answers_to(paper, q, only) { return true }
+            }
+            false
+        }
+    }
+}
+
+priv fn some_text(mut t: std.Tape) -> str {
+    drawn(mut t, ["кот", "код", "ком", "дом", "карта", "карты", "картограф", "ёж", "甲", "乙", "map", "maps", " ", " ", " ", ". "], 8)
+}
+
+priv fn some_field(mut t: std.Tape) -> str { pick_one(mut t, ["head", "body", "Body", "more.a", "more.A", "more.ё", "none", "tag"]) }
+
+priv fn some_query(mut t: std.Tape, depth: u64) -> Query {
+    if t.pick(12) == 0 { return .Every }
+    let kind = if depth == 0 { t.pick(2) } else { t.pick(5) }
+    if kind == 0 {
+        let fuzzy: Fuzzy = match t.pick(5) {
+            0 => .Off,
+            1 => .Edits(1),
+            2 => .Edits(2),
+            3 => .ByLength,
+            _ => .Ratio(0.3),
+        }
+        let prefix = t.bool()
+        .Term { text: some_text(mut t), how: How { prefix, fuzzy } }
+    } else if kind == 1 {
+        .Phrase(some_text(mut t))
+    } else if kind == 2 {
+        let field = some_field(mut t)
+        .In { field: move field, query: Box.new(some_query(mut t, depth - 1)) }
+    } else {
+        let of: Vec<Query> = []
+        for _ in 0..t.pick(3) { of.push(some_query(mut t, depth - 1)) }
+        if kind == 3 {
+            let without: Vec<Query> = []
+            for _ in 0..t.pick(2) { without.push(some_query(mut t, depth - 1)) }
+            .All { of: move of, without: move without }
+        } else {
+            .Any(move of)
+        }
+    }
+}
+
+priv fn some_name(mut t: std.Tape) -> str { pick_one(mut t, ["tag", "Tag", "in", "a b"]) }
+
+/// Folded values in the order of values, written out by hand: the numbers, then the texts.
+priv fn ordered_values() -> Vec<str> {
+    [
+        "-10", "-2", "0", "2", "2.5", "9", "10", "1e2", "999", "1000", "2026", "2026-12-28", "2027",
+        "9007199254740992", "9007199254740993",
+        "", "\"", "area", "area/map", "area/map/old", "areas", "zone", "еж", "ёж",
+    ]
+}
+
+priv const NUMBERS: u64 = 15
+
+priv fn place_of(value: str) -> u64 {
+    let all = ordered_values()
+    let folded = fold(value)
+    for i in 0..all.len() {
+        if all[i] == folded { return i }
+    }
+    assert false
+    0
+}
+
+priv fn some_value(mut t: std.Tape) -> str {
+    if t.bool() {
+        return pick_one(mut t, ["zone", "ZONE", "area", "area/map", "areas", "Area/Map/old", "Ёж", "ёж", "еж", "\"", ""])
+    }
+    pick_one(mut t, ordered_values())
+}
+
+priv fn some_bound(mut t: std.Tape) -> Bound {
+    match t.pick(3) {
+        0 => .Open,
+        1 => .Including(some_value(mut t)),
+        _ => .Excluding(some_value(mut t)),
+    }
+}
+
+/// Whether a value is above the lower end of a range, or below the upper one.
+priv fn past(value: str, end: Bound, lower: bool) -> bool {
+    let other: str = ""
+    let itself = false
+    match end {
+        .Open => return true,
+        .Including(x) => {
+            other = x.clone()
+            itself = true
+        }
+        .Excluding(x) => other = x.clone(),
+    }
+    let at = place_of(value)
+    let limit = place_of(other)
+    if (at < NUMBERS) != (limit < NUMBERS) { return false }
+    if at == limit { return itself }
+    if lower { at > limit } else { at < limit }
+}
+
+priv fn some_values(mut t: std.Tape) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for _ in 0..t.pick(4) {
+        let name = some_name(mut t)
+        out.push((move name, some_value(mut t)))
+    }
+    out
+}
+
+priv fn some_filter(mut t: std.Tape, depth: u64) -> Filter {
+    if t.pick(4) == 0 {
+        let field = some_name(mut t)
+        let from = some_bound(mut t)
+        return .Range { field: move field, from: move from, to: some_bound(mut t) }
+    }
+    let kind = if depth == 0 { t.pick(2) } else { t.pick(5) }
+    if kind == 0 {
+        let field = some_name(mut t)
+        .Is { field: move field, value: some_value(mut t) }
+    } else if kind == 1 {
+        let field = some_name(mut t)
+        .Under { field: move field, path: some_value(mut t) }
+    } else if kind == 2 {
+        .Not(Box.new(some_filter(mut t, depth - 1)))
+    } else {
+        let of: Vec<Filter> = []
+        for _ in 0..t.pick(3) { of.push(some_filter(mut t, depth - 1)) }
+        if kind == 3 { .All(move of) } else { .Any(move of) }
+    }
+}
+
+/// Whether the values of a document pass a filter, read as the filter says.
+priv fn lets(values: Vec<(str, str)>, filter: Filter) -> bool {
+    match filter {
+        .Is { field, value } => values.any({ v => fold(v.0) == fold(field) && fold(v.1) == fold(value) }),
+        .Under { field, path } => values.any({ v => fold(v.0) == fold(field) && "${fold(v.1)}/".starts_with("${fold(path)}/") }),
+        .Range { field, from, to } => values.any({ v => fold(v.0) == fold(field) && past(v.1, from, true) && past(v.1, to, false) }),
+        .All(of) => {
+            for f in of {
+                if !lets(values, f) { return false }
+            }
+            true
+        }
+        .Any(of) => {
+            for f in of {
+                if lets(values, f) { return true }
+            }
+            false
+        }
+        .Not(inner) => !lets(values, inner.view()),
+    }
+}
+
+priv fn some_texts(mut t: std.Tape) -> Vec<str> {
+    let out: Vec<str> = []
+    for _ in 0..t.pick(3) { out.push(some_text(mut t)) }
+    out
+}
+
+priv fn some_paper(mut t: std.Tape) -> Paper {
+    let more: Vec<(str, str)> = []
+    for _ in 0..t.pick(3) {
+        let name = pick_one(mut t, ["a", "A", "ё"])
+        more.push((move name, some_text(mut t)))
+    }
+    let head = some_texts(mut t)
+    let body = some_texts(mut t)
+    Paper { head: move head, body: move body, more: move more, props: some_values(mut t) }
+}
+
+priv fn some_index(mut t: std.Tape, mut papers: Vec<Paper>) -> Index<u64, Paper> {
+    let index: Index<u64, Paper> = Index.new(Analyzer.words())
+    for id in 0..t.pick(5) {
+        let paper = some_paper(mut t)
+        index.add(id, paper)
+        papers.push(move paper)
+    }
+    // Replaced documents are listed again in the middle of the words' lists.
+    if !papers.is_empty() {
+        for _ in 0..t.pick(4) {
+            let id = t.pick(papers.len())
+            let paper = some_paper(mut t)
+            index.add(id, paper)
+            papers[id] = move paper
+        }
+    }
+    index
+}
+
+/// `find` answers with the documents that pass the plain reading, best first, says of each only words
+/// that stand in it, and scores it as it does without the filter.
+priv fn find_agrees(find: |Index<u64, Paper>, Query, Filter| -> Vec<Hit<u64>>) -> verify.Proof<()> {
+    verify.check(.{ name: "find", trials: 3000 }) { mut t =>
+        let papers: Vec<Paper> = []
+        let index = some_index(mut t, mut papers)
+        let query = some_query(mut t, 2)
+        let filter: Filter = if t.bool() { .All([]) } else { some_filter(mut t, 2) }
+        let hits = find(index, query, filter)
+        let unfiltered = index.find(query, .All([]))
+        let got: Vec<u64> = []
+        let ordered = true
+        let said = true
+        let scored = true
+        for i in 0..hits.len() {
+            got.push(hits[i].id)
+            if i > 0 {
+                let before = hits[i - 1].score
+                if hits[i].score > before || (hits[i].score == before && hits[i].id < hits[i - 1].id) { ordered = false }
+            }
+            for m in hits[i].matched {
+                if !texts_in(papers[hits[i].id]).any({ x => x.0 == fold(m.field) && words(x.1).contains(m.word) }) { said = false }
+            }
+            if !unfiltered.any({ u => u.id == hits[i].id && u.score == hits[i].score }) { scored = false }
+        }
+        got.sort()
+        let want: Vec<u64> = []
+        for id in 0..papers.len() {
+            if answers_to(papers[id], query, .None) && lets(papers[id].props, filter) { want.push(id) }
+        }
+        let passing: Vec<u64> = []
+        for id in 0..papers.len() {
+            if lets(papers[id].props, filter) { passing.push(id) }
+        }
+        got == want && ordered && said && scored && index.matching(filter) == passing
+    }
+}
+
+priv fn said_of(hit: Hit<u64>) -> str {
+    let out: str = "${hit.id} ${hit.score}"
+    for m in hit.matched { out.push(" ${m.word}/${m.field}") }
+    out
+}
+
+/// A page is that part of what `find` answers, and `total` is the length of the whole.
+priv fn pages_agree(search: |Index<u64, Paper>, Query, Options| -> Results<u64>) -> verify.Proof<()> {
+    verify.check(.{ name: "pages", trials: 3000 }) { mut t =>
+        let papers: Vec<Paper> = []
+        let index = some_index(mut t, mut papers)
+        let query = some_query(mut t, 2)
+        let filter: Filter = if t.bool() { .All([]) } else { some_filter(mut t, 2) }
+        let limit = t.pick(4)
+        let offset = t.pick(4)
+        let all = index.find(query, filter)
+        let page = search(index, query, Options { filter: filter.clone(), limit, offset })
+        if page.total != all.len() { return false }
+        if page.hits.len() != std.num.min(limit, all.len() - std.num.min(offset, all.len())) { return false }
+        for i in 0..page.hits.len() {
+            if said_of(page.hits[i]) != said_of(all[offset + i]) { return false }
+        }
+        true
+    }
+}
+
+/// Facets count, for each value of a field, the found documents that have it: the most common first,
+/// no more than asked, and the filter for a value keeps the documents it counted.
+priv fn facets_agree(facets: |Index<u64, Paper>, Vec<u64>, str, u64| -> Vec<Facet>) -> verify.Proof<()> {
+    verify.check(.{ name: "facets", trials: 3000 }) { mut t =>
+        let papers: Vec<Paper> = []
+        let index = some_index(mut t, mut papers)
+        let found: Vec<u64> = []
+        for id in 0..papers.len() {
+            if t.pick(4) != 0 { found.push(id) }
+        }
+        let field = some_name(mut t)
+        let limit = t.pick(5)
+        let got = facets(index, found, field, limit)
+
+        let distinct: Set<str> = Set.new()
+        for id in found {
+            for v in papers[id].props {
+                if fold(v.0) == fold(field) { let _ = distinct.insert(fold(v.1)) }
+            }
+        }
+        if got.len() != std.num.min(limit, distinct.len()) { return false }
+        let told: Set<str> = Set.new()
+        for i in 0..got.len() {
+            let value = fold(got[i].value)
+            if !told.insert(value.clone()) { return false }
+            let filter: Filter = .Is { field: field.clone(), value: got[i].value.clone() }
+            let having: u64 = 0
+            for id in found {
+                if lets(papers[id].props, filter) { having += 1 }
+            }
+            let kept = index.matching(filter)
+            if got[i].count != having || !found.all({ id => !lets(papers[id].props, filter) || kept.contains(id) }) { return false }
+            if i > 0 {
+                let before = fold(got[i - 1].value)
+                if got[i].count > got[i - 1].count || (got[i].count == got[i - 1].count && place_of(value) <= place_of(before)) { return false }
+            }
+        }
+        // None of the values left out is more common than the last one told.
+        for value in distinct.items_view() {
+            if told.contains(value) || got.is_empty() { continue }
+            let having: u64 = 0
+            for id in found {
+                if papers[id].props.any({ v => fold(v.0) == fold(field) && fold(v.1) == value }) { having += 1 }
+            }
+            if having > got[got.len() - 1].count { return false }
+        }
+        true
+    }
+}
+
+/// How many words and phrases of a query a paper answers: all of them, and those as written.
+priv fn answered(paper: Paper, query: Query, only: Option<str>) -> (u64, u64) {
+    if !answers_to(paper, query, only) { return (0, 0) }
+    let found: u64 = 0
+    let written: u64 = 0
+    match query {
+        .Every => {}
+        .Term { text, how: _ } => {
+            for piece in pieces_of(text) {
+                found += 1
+                if piece.len() > 1 || has_word(paper, piece[0], How {}, only) { written += 1 }
+            }
+        }
+        .Phrase(_) => {
+            found = 1
+            written = 1
+        }
+        .In { field, query: inner } => {
+            let part = answered(paper, inner.view(), .Some(fold(field)))
+            found = part.0
+            written = part.1
+        }
+        .All { of, without: _ } => {
+            for q in of {
+                let part = answered(paper, q, only)
+                found += part.0
+                written += part.1
+            }
+        }
+        .Any(of) => {
+            for q in of {
+                let part = answered(paper, q, only)
+                found += part.0
+                written += part.1
+            }
+        }
+    }
+    (found, written)
+}
+
+/// The place of the value a paper is put in order by, the lower the sooner; past every value without
+/// one.
+priv fn sorted_by(paper: Paper, field: str, descending: bool) -> u64 {
+    let count = ordered_values().len()
+    let out = count
+    for v in paper.props {
+        if fold(v.0) != fold(field) { continue }
+        let at = place_of(v.1)
+        let sooner = if descending { count - 1 - at } else { at }
+        out = std.num.min(out, sooner)
+    }
+    out
+}
+
+priv fn higher_first(a: f64, b: f64) -> std.Ordering {
+    if a > b { std.Ordering.Less } else if a < b { std.Ordering.Greater } else { std.Ordering.Equal }
+}
+
+/// The hits of `find` put in the order of the rules, the plain way.
+priv fn ranked_by(papers: Vec<Paper>, hits: Vec<Hit<u64>>, query: Query, rules: Vec<Rule>) -> Vec<u64> {
+    let scores: Vec<f64> = Vec.filled(papers.len(), 0.0)
+    let out: Vec<u64> = []
+    for hit in hits {
+        scores[hit.id] = hit.score
+        out.push(hit.id)
+    }
+    out.sort_by { a, b =>
+        for rule in rules {
+            let order = match rule {
+                .Score => higher_first(scores[a], scores[b]),
+                .Words => answered(papers[b], query, .None).0.cmp(answered(papers[a], query, .None).0),
+                .Exactness => answered(papers[b], query, .None).1.cmp(answered(papers[a], query, .None).1),
+                .Ascending(field) => sorted_by(papers[a], field, false).cmp(sorted_by(papers[b], field, false)),
+                .Descending(field) => sorted_by(papers[a], field, true).cmp(sorted_by(papers[b], field, true)),
+            }
+            if order != std.Ordering.Equal { return order }
+        }
+        let order = higher_first(scores[a], scores[b])
+        if order != std.Ordering.Equal { order } else { a.cmp(b) }
+    }
+    out
+}
+
+priv fn some_rules(mut t: std.Tape) -> Vec<Rule> {
+    let out: Vec<Rule> = []
+    for _ in 0..t.pick(4) {
+        out.push(match t.pick(5) {
+            0 => .Score,
+            1 => .Words,
+            2 => .Exactness,
+            3 => .Ascending(some_name(mut t)),
+            _ => .Descending(some_name(mut t)),
+        })
+    }
+    out
+}
+
+/// A page in an order of rules is that part of every hit put in that order.
+priv fn orders_agree(search: |Index<u64, Paper>, Query, Options| -> Results<u64>) -> verify.Proof<()> {
+    verify.check(.{ name: "order", trials: 4000 }) { mut t =>
+        let papers: Vec<Paper> = []
+        let index = some_index(mut t, mut papers)
+        let query = some_query(mut t, 2)
+        let rules = some_rules(mut t)
+        let limit = t.pick(6)
+        let offset = t.pick(3)
+        let all = index.find(query, .All([]))
+        let want = ranked_by(papers, all, query, rules)
+        let page = search(index, query, Options { limit, offset, order: rules.clone() })
+        if page.total != all.len() { return false }
+        if page.hits.len() != std.num.min(limit, all.len() - std.num.min(offset, all.len())) { return false }
+        for i in 0..page.hits.len() {
+            if page.hits[i].id != want[offset + i] { return false }
+        }
+        true
+    }
+}
+
+test "search puts documents in the order of its rules" {
+    orders_agree({ index, query, options => index.search(query, options) }).assert_ok()
+    let by_score = orders_agree({ index, query, options => index.search(query, Options { limit: options.limit, offset: options.offset }) })
+    verify.breaks("ignores the rules", by_score, .{}).assert_caught()
+}
+
+/// The documents that answer a beginning bounded to `most` longer words, read from the documents:
+/// those with the word itself or one of the `most` longer words that most documents have.
+priv fn bounded_docs(papers: Vec<Paper>, word: str, most: u64) -> Vec<u64> {
+    let longer: Set<str> = Set.new()
+    for paper in papers {
+        for text in texts_in(paper) {
+            for w in words(text.1) {
+                if w != word && w.starts_with(word) { let _ = longer.insert(w.clone()) }
+            }
+        }
+    }
+    let counted: Vec<(u64, str)> = []
+    for w in longer.items_view() {
+        let having: u64 = 0
+        for paper in papers {
+            if has_word(paper, w, How {}, .None) { having += 1 }
+        }
+        counted.push((having, w.clone()))
+    }
+    counted.sort_by { a, b => if a.0 > b.0 { std.Ordering.Less } else if a.0 < b.0 { std.Ordering.Greater } else { a.1.cmp(b.1) } }
+    counted.truncate(std.num.min(most, counted.len()))
+    let out: Vec<u64> = []
+    for id in 0..papers.len() {
+        if has_word(papers[id], word, How {}, .None) || counted.any({ c => has_word(papers[id], c.1, How {}, .None) }) {
+            out.push(id)
+        }
+    }
+    out
+}
+
+priv fn bounds_agree(find: |Index<u64, Paper>, str, u64| -> Vec<Hit<u64>>) -> verify.Proof<()> {
+    verify.check(.{ name: "bound", trials: 3000 }) { mut t =>
+        let papers: Vec<Paper> = []
+        let index = some_index(mut t, mut papers)
+        let word = pick_one(mut t, ["к", "ко", "кар", "m", "карта", "map"])
+        let most = t.pick(4)
+        let got: Vec<u64> = []
+        for hit in find(index, word, most) { got.push(hit.id) }
+        got.sort()
+        got == bounded_docs(papers, word, most)
+    }
+}
+
+/// The words of the lexicon stay in order as they come and go, and the walks over them find what
+/// reading each alone finds: those that begin alike, and those within some edits.
+priv fn walks_agree(walk: |Lexicon, str, u64| -> Vec<(u64, u64)>) -> verify.Proof<()> {
+    verify.check(.{ name: "walks", trials: 5000 }) { mut t =>
+        let atoms: Vec<str> = ["a", "b", "д", "е", "ё", "甲"]
+        // Small blocks, so that they are cut and emptied.
+        let lexicon = Lexicon { block: 2 + t.pick(3) }
+        let held: Map<u64, str> = Map.new()
+        for _ in 0..t.pick(24) {
+            let word = drawn(mut t, atoms, 6)
+            if word.is_empty() { continue }
+            if lexicon.slot(word) is .Some(slot) {
+                lexicon.remove(slot)
+                let _ = held.remove(slot)
+            } else {
+                let slot = lexicon.add(word)
+                held.insert(slot, move word)
+            }
+        }
+        if lexicon.len() != held.len() { return false }
+        let sorted: Vec<str> = []
+        held.for_each { _, w => sorted.push(w.clone()) }
+        sorted.sort_by { a, b => a.cmp(b) }
+        let walked: Vec<str> = []
+        lexicon.for_each_prefix("") { w, _ => walked.push(w.clone()) }
+        if walked != sorted { return false }
+        let word = drawn(mut t, atoms, 6)
+        let begun: Vec<str> = []
+        lexicon.for_each_prefix(word) { w, _ => begun.push(w.clone()) }
+        let expected = sorted.filter { w => w.starts_with(word) }
+        if begun != expected { return false }
+        let limit = t.pick(4)
+        let got = walk(lexicon, word, limit)
+        got.sort_by { a, b => a.0.cmp(b.0) }
+        let want: Vec<(u64, u64)> = []
+        held.for_each { slot, w =>
+            let d = distance(w, word)
+            if d <= limit { want.push((slot, d)) }
+        }
+        want.sort_by { a, b => a.0.cmp(b.0) }
+        got == want
+    }
+}
+
+test "find answers as a reading of every document does" {
+    find_agrees({ index, query, filter => index.find(query, filter) }).assert_ok()
+    let worst_first = find_agrees({ index, query, filter =>
+        let hits = index.find(query, filter)
+        let back: Vec<Hit<u64>> = []
+        for i in 0..hits.len() { back.push(hits[hits.len() - 1 - i].clone()) }
+        back
+    })
+    verify.breaks("worst first", worst_first, .{}).assert_caught()
+    let loses_one = find_agrees({ index, query, filter =>
+        let hits = index.find(query, filter)
+        let _ = try { hits.pop()? }
+        hits
+    })
+    verify.breaks("loses a hit", loses_one, .{}).assert_caught()
+    verify.breaks("ignores the filter", find_agrees({ index, query, _ => index.find(query, .All([])) }), .{}).assert_caught()
+}
+
+test "a page of search is a part of what find answers" {
+    pages_agree({ index, query, options => index.search(query, options) }).assert_ok()
+    let from_the_start = pages_agree({ index, query, options =>
+        index.search(query, Options { filter: options.filter.clone(), limit: options.limit })
+    })
+    verify.breaks("ignores the offset", from_the_start, .{}).assert_caught()
+}
+
+test "a bounded beginning goes on to the most common words" {
+    bounds_agree({ index, word, most => index.find(.Term { text: word.clone(), how: How { prefix: true, expansions: most } }, .All([])) }).assert_ok()
+    let unbounded = bounds_agree({ index, word, _ => index.find(.Term { text: word.clone(), how: How { prefix: true } }, .All([])) })
+    verify.breaks("no bound", unbounded, .{}).assert_caught()
+}
+
+test "facets count as a reading of every document does" {
+    facets_agree({ index, found, field, limit => index.facets(found, field, limit) }).assert_ok()
+    verify.breaks("ignores the limit", facets_agree({ index, found, field, _ => index.facets(found, field, 100) }), .{}).assert_caught()
+    verify.breaks("counts every document", facets_agree({ index, _, field, limit => index.facets(index.ids(), field, limit) }), .{}).assert_caught()
+}
+
+test "the walks over the words find what each word alone does" {
+    walks_agree({ lexicon, word, limit => near(lexicon, word, limit) }).assert_ok()
+    verify.breaks("one edit fewer", walks_agree({ lexicon, word, limit => near(lexicon, word, if limit == 0 { 0 } else { limit - 1 }) }), .{}).assert_caught()
+}

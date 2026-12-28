@@ -1,0 +1,260 @@
+namespace concordance
+
+// An index as bytes, to be kept between runs. Written are the words, the strings documents repeat,
+// and each document: its id, the words of its fields in order, and its values. What follows from
+// these, the postings and the counts, is not written but made again, by what `add` uses, so bytes
+// cannot say two things that disagree.
+//
+// The header is `MAGIC`, `VERSION`, the length of the rest and its CRC-32C, all little-endian. In
+// the rest every number is a LEB128 and every string is its length and its bytes:
+//
+//     analyzer's name
+//     words, in sorted order
+//     strings of the pool
+//     number of document slots, the free ones among them in the order `add` takes them
+//     each taken slot: id as JSON, fields (name, weight, tokens), values
+
+/// Why bytes are not an index.
+pub enum Unreadable {
+    /// They do not begin as an index does.
+    NotAnIndex
+    /// An index written in a format this version does not read.
+    OtherVersion(u64)
+    /// Cut short, changed, or not written by `to_bytes`.
+    Damaged
+    /// Written with the analyzer of this name, so its words are not those the given one would make.
+    OtherAnalyzer(str)
+}
+
+priv const MAGIC: str = "CNCD"
+
+/// Raised with every change of what is written.
+priv const VERSION: u16 = 1
+
+/// Magic, version, length, checksum.
+priv const HEADER: u64 = 18
+
+priv fn put_number(mut out: Vec<u8>, number: u64) {
+    let rest = number
+    while rest >= 128 {
+        out.push((rest % 128 + 128).to_u8())
+        rest /= 128
+    }
+    out.push(rest.to_u8())
+}
+
+priv fn put_text(mut out: Vec<u8>, text: str) {
+    put_number(mut out, text.len())
+    out.push_str(text)
+}
+
+priv fn number(mut r: std.bytes.Reader) -> u64 fails { Unreadable } {
+    let out: u64 = 0
+    let shift: u64 = 0
+    while shift < 64 {
+        let .Some(byte) = r.u8() else { fail .Damaged }
+        let part = (byte % 128).to_u64()
+        // The tenth byte has room for one bit.
+        if shift == 63 && part > 1 { fail .Damaged }
+        out += part << shift
+        if byte < 128 { return out }
+        shift += 7
+    }
+    fail .Damaged
+}
+
+/// A number below `limit`.
+priv fn below(mut r: std.bytes.Reader, limit: u64) -> u64 fails { Unreadable } {
+    let out = number(mut r)?
+    if out >= limit { fail .Damaged }
+    out
+}
+
+/// How many things follow. Each takes a byte at least, so no more room is made than the bytes could
+/// fill.
+priv fn count(mut r: std.bytes.Reader) -> u64 fails { Unreadable } { below(mut r, r.remaining() + 1)? }
+
+priv fn text(mut r: std.bytes.Reader) -> str fails { Unreadable } {
+    let len = count(mut r)?
+    let .Some(bytes) = r.take(len) else { fail .Damaged }
+    std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => fail .Damaged }
+}
+
+/// The header and `body`.
+priv fn sealed(body: Vec<u8>) -> Vec<u8> {
+    let out: Vec<u8> = []
+    out.reserve(HEADER + body.len())
+    out.push_str(MAGIC)
+    out.push_u16_le(VERSION)
+    out.push_u64_le(body.len())
+    out.push_u32_le(std.hash.crc32c(body.view_of()))
+    for i in 0..body.len() { out.push(body[i]) }
+    out
+}
+
+/// What the header holds, once it is seen to be whole.
+priv fn opened(mut r: std.bytes.Reader) fails { Unreadable } {
+    let .Some(magic) = r.take(MAGIC.len()) else { fail .NotAnIndex }
+    for i in 0..magic.len() {
+        if magic[i] != MAGIC.byte(i) { fail .NotAnIndex }
+    }
+    let .Some(version) = r.u16_le() else { fail .Damaged }
+    if version != VERSION { fail .OtherVersion(version.to_u64()) }
+    let .Some(length) = r.u64_le() else { fail .Damaged }
+    let .Some(sum) = r.u32_le() else { fail .Damaged }
+    if length != r.remaining() { fail .Damaged }
+    let rest = r.view_of()
+    if std.hash.crc32c(rest[r.pos()..rest.len()]) != sum { fail .Damaged }
+}
+
+/// The whole index as bytes, which `from_bytes` reads back. The same index gives the same bytes.
+pub fn Index.to_bytes<Id: std.Eq + std.Hash + std.Clone + std.Storable + std.Json, T>(index: Index<Id, T>) -> Vec<u8> {
+    let body: Vec<u8> = []
+    put_text(mut body, index.analyzer.saved_name())
+
+    // Words are numbered anew, by their order, and the pool's strings without the free numbers.
+    let terms: Vec<u64> = Vec.filled(index.terms.len(), 0)
+    put_number(mut body, index.lexicon.len())
+    let next: u64 = 0
+    index.lexicon.for_each_prefix("") { word, term =>
+        put_text(mut body, word)
+        terms[term] = next
+        next += 1
+    }
+    let strings: Vec<u64> = Vec.filled(index.pool.texts.len(), 0)
+    put_number(mut body, index.pool.ids.len())
+    next = 0
+    for i in 0..index.pool.texts.len() {
+        if index.pool.uses[i] == 0 { continue }
+        put_text(mut body, index.pool.texts[i])
+        strings[i] = next
+        next += 1
+    }
+
+    put_number(mut body, index.docs.len())
+    put_number(mut body, index.free_docs.len())
+    for slot in index.free_docs { put_number(mut body, slot) }
+    for i in 0..index.docs.len() {
+        let .Some(doc) = index.docs[i] else { continue }
+        put_text(mut body, std.json.encode(doc.id.clone()))
+        put_number(mut body, doc.lengths.len())
+        for l in doc.lengths {
+            put_number(mut body, strings[l.name.to_u64()])
+            put_number(mut body, l.weight)
+            put_number(mut body, l.tokens.len())
+            // Zero is the gap between two texts.
+            for t in l.tokens { put_number(mut body, if t == GAP { 0 } else { terms[t.to_u64()] + 1 }) }
+        }
+        put_number(mut body, doc.values.len())
+        for h in doc.values {
+            for id in [h.field, h.value, h.written, h.name] { put_number(mut body, strings[id.to_u64()]) }
+        }
+    }
+    sealed(body)
+}
+
+/// The number of a string of the pool, held once more.
+priv fn held_string(mut r: std.bytes.Reader, mut pool: Pool) -> u32 fails { Unreadable } {
+    let id = below(mut r, pool.texts.len())?
+    pool.uses[id] += 1
+    id.to_u32()
+}
+
+/// Reads one document into its slot and lists it under its words.
+priv fn Index.read_doc<Id: std.Eq + std.Hash + std.Clone + std.Storable + std.Json, T>(mut index: Index<Id, T>, mut r: std.bytes.Reader, slot: u64) fails { Unreadable } {
+    let written = text(mut r)?
+    let id = std.json.decode<Id>(written) catch { std.json.Bad { .. } => fail .Damaged }
+    if index.slots.contains(id) { fail .Damaged }
+    let lengths: Vec<Length> = []
+    for _ in 0..count(mut r)? {
+        let name = held_string(mut r, mut index.pool)?
+        let written_name = index.pool.texts[name.to_u64()].clone()
+        if index.fields.len() > std.u16.MAX.to_u64() && !index.fields.contains(fold(written_name)) { fail .Damaged }
+        let field = index.column(written_name)
+        if length_at(lengths, field).is_some() { fail .Damaged }
+        let weight = number(mut r)?
+        let size = count(mut r)?
+        let tokens: Vec<u32> = []
+        tokens.reserve(size)
+        let words: u32 = 0
+        for _ in 0..size {
+            let token = below(mut r, index.terms.len() + 1)?
+            if token == 0 {
+                tokens.push(GAP)
+            } else {
+                tokens.push((token - 1).to_u32())
+                words += 1
+            }
+        }
+        index.columns[field].docs += 1
+        index.columns[field].words += words.to_u64()
+        lengths.push(Length { field: field.to_u32(), name, weight, words, tokens: move tokens })
+    }
+    let values: Vec<Held> = []
+    for _ in 0..count(mut r)? {
+        let field = held_string(mut r, mut index.pool)?
+        let value = held_string(mut r, mut index.pool)?
+        let written_value = held_string(mut r, mut index.pool)?
+        let name = held_string(mut r, mut index.pool)?
+        values.push(Held { field, value, written: written_value, name })
+    }
+    index.list(slot, lengths)
+    index.count_values(values)
+    index.slots.insert(id.clone(), slot)
+    index.docs[slot] = .Some(Doc { id: id.clone(), lengths: move lengths, values: move values })
+}
+
+/// The index that `to_bytes` wrote. `analyzer` has to be the one it was written with. Fields and
+/// weights are those the documents were added with, whatever `T` says of them now.
+pub fn Index.from_bytes<Id: std.Eq + std.Hash + std.Clone + std.Storable + std.Json, T: Document>(bytes: [u8], analyzer: Analyzer) -> Index<Id, T> fails { Unreadable } {
+    let r = std.bytes.Reader.new(bytes)
+    opened(mut r)?
+    let name = text(mut r)?
+    if name != analyzer.saved_name() { fail .OtherAnalyzer(move name) }
+    let index: Index<Id, T> = Index.new(analyzer)
+
+    let words: Vec<str> = []
+    for _ in 0..count(mut r)? { words.push(text(mut r)?) }
+    let .Some(lexicon) = Lexicon.sorted(move words) else { fail .Damaged }
+    index.lexicon = move lexicon
+    for slot in 0..index.lexicon.len() {
+        let word = index.lexicon.words[slot].clone()
+        index.keep_form(word, slot)
+    }
+    for _ in 0..index.lexicon.len() { index.terms.push(Term {}) }
+
+    for i in 0..count(mut r)? {
+        let held = text(mut r)?
+        if index.pool.ids.contains(held) { fail .Damaged }
+        index.pool.ids.insert(held.clone(), i.to_u32())
+        index.pool.numbers.push(numeral(held))
+        index.pool.texts.push(move held)
+        index.pool.uses.push(0)
+    }
+
+    let slots = number(mut r)?
+    let freed = count(mut r)?
+    // A free slot is named and a taken one is written, so there are no more slots than bytes.
+    if slots < freed || slots > freed + r.remaining() || slots > std.u32.MAX.to_u64() { fail .Damaged }
+    let free: Vec<bool> = Vec.filled(slots, false)
+    for _ in 0..freed {
+        let slot = below(mut r, slots)?
+        if free[slot] { fail .Damaged }
+        free[slot] = true
+        index.free_docs.push(slot)
+    }
+    for _ in 0..slots { index.docs.push(.None) }
+    for slot in 0..slots {
+        if !free[slot] { index.read_doc(mut r, slot)? }
+    }
+
+    // Nothing is left over: no byte, no word without a document, no string nobody holds.
+    if !r.is_empty() { fail .Damaged }
+    for term in index.terms {
+        if term.postings.is_empty() { fail .Damaged }
+    }
+    for uses in index.pool.uses {
+        if uses == 0 { fail .Damaged }
+    }
+    index
+}

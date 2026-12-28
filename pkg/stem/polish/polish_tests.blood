@@ -1,0 +1,48 @@
+namespace concordance.stem.polish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+byśbyściebym:byśbyś amyająbyś:amy eśćiłembyśmy:eść ącałbyście:ąc amiliśmyby:am
+ałieliasz:ałieli iałołeśesz:iałołeś iłyśmyymisz:iłyśmyym aliszaamy:alisza ajcieaemy:ajciea
+liśmyeimy:liśmye emuszacie:emusz ichaszecie:ichasz ającąaśćicie:ającąaść
+szącaiałamają:szącaiałam iaiłeść:iaił eiałyśmyaść:eiałyśmy iamiałyać:iamiały
+ńliśmyieć:ńliśmy byejić:byej acieącąąć:acieącą iećiając:ieći iłemieąc:iłemie
+iłeśćałem:iłeść ałaisziałem:ałaisz ieliśmyiećiłem:ieliśmyieć iliścieamałam:iliścieam
+ałyiałaiałam:ałyiała szęaliścieiłam:szęaliście łyścieiłyam:łyścieiły imliścieałeś:imliście
+ającaychiałeś:ającaych ająceająceiłeś:ająceające aiaałaś:aia ąomiałaś:ąom ówśiłaś:ówś
+iejszemyał:iejszemy bymąćiał:bymąć isziałeśił:isziałeś ająałoała:ająało
+ająciliścieiała:ająciliście iłamajcieiła:iłamajcie iłaśyało:iłaśy ałoymiiało:ałoymi
+iałyśmyiejszeiło:iałyśmyiejsze iłyścieiowialiśmy:iłyścieiowi ajamiieliśmy:ajami
+łaśbymiliśmy:łaśbym iegoacieałyśmy:iegoacie ychąciałyśmy:ychąc szaałaśiłyśmy:szaałaś
+szeiłoaliście:szeiło uiałyścieieliście:uiałyście iemęiliście:iemę amiiegoałyście:amiiego
+ćającaiałyście:ćająca byścieszącaiłyście:byściesząca imyiąali:imyią aćachieli:aćach
+iałembyśmyili:iałembyśmy iałeśicieały:iałeśicie iłiałemiały:iłiałem
+aliśmyiłaśiły:aliśmyiłaś ieliścieieliśmyaj:ieliścieieliśmy ilialiajcie:iliali ęszącie:ęszą
+liścieiemuę:liścieiemu ymiejszaszę:ymiejszas imisząceszą:imiszące iejsząiemłeś:iejsząiemł
+sząceiejszłaś:sząceiejszł iowibyliśmy:iowibył ieeśćłyśmy:ieeśćł iachałamliście:iachałamł
+źiałłyście:źiałł eszałyśmyy:eszałyśmy icieiliego:icieil ąćłaśiego:ąćłaś iałamimemu:iałamim
+iałaśającąiemu:iałaśającą
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

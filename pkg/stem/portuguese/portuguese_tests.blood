@@ -1,0 +1,93 @@
+namespace concordance.stem.portuguese
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a abertos:abert abrir:abrir acalmar:acalm acessórias:acessór acompanhados:acompanh acreditavam:acredit
+adeptos:adept admiradores:admir adultas:adult afetam:afet agência:agênc agressivamente:agress ajudava:ajud
+alcoolismo:alcool alforria:alforr almoçou:almoc alugo:alug amazonas:amazon amiguinho:amiguinh
+anamburucu:anamburucu angariar:angari anote:anot antiinflamatório:antiinflamatóri apalpação:apalp
+apertado:apert aposentos:aposent apresentassem:apresent apurou:apur árduo:árdu armstrong:armstrong
+arrebatadores:arrebat arrumo:arrum áspero:ásper assinaturas:assinatur astro:astro ática:átic
+atraído:atraíd atualizo:atualiz autenticidade:autent avaliados:avali avistara:avist bagunçar:bagunc
+banais:ban barbalho:barbalh basicamente:basic beatificados:beatific bellsouth:bellsouth bert:bert
+bilhetes:bilhet blecher:blech bolas:bol bordão:bordã branca:branc brilho:brilh bruscamente:brusc buscar:busc
+caçaram:cac cairo:cair caloura:calour campearam:camp canhonear:canhon capítulo:capítul cardeais:card
+carolina:carolin casablancas:casablanc casulo:casul cavava:cav cemitério:cemitéri certifica:certif
+champanha:champanh chegam:cheg chiyoda:chiyod cibernética:cibernét cintra:cintr cívico:cívic clima:clim
+cobrava:cobr colaterais:colater colocarmos:coloc combiná:combin comercializam:comercializ comparados:compar
+completou:complet compressor:compressor concede:conced concretos:concret confiabilidade:confiabil
+congestiona:congestion conscientes:conscient consiga:consig construiu:constru contar:cont continuidade:continu
+contraventores:contraventor converter:convert cópia:cóp corporativismo:corporativ cortados:cort
+couraça:courac crença:crenc cristalinas:cristalin ct:ct cumpri:cumpr custar:cust danielle:daniell
+debatem:debat declarada:declar defendesse:defend deixasse:deix demitido:demit denunciando:denunc
+dermatologistas:dermatolog desaparecendo:desaparec descertificação:descertific descrevera:descrev
+desenhada:desenh desfilava:desfil deslizar:desliz despachá:despach desqualificada:desqualific
+desvantajosas:desvantaj detonadores:deton diabetes:diabet difícieis:difíc dinorah:dinorah discórdia:discórd
+displicentemente:displicent distribuída:distribuíd divisões:divisõ doenças:doenc dorfman:dorfman
+droga:drog duvidosos:duvid editoriais:editori elaborados:elabor elevado:elev email:email embrulhada:embrulh
+empiricamente:empir empuxo:empux encastelados:encastel encrencas:encrenc enfraquecimento:enfraquec
+engravidar:engravid entediante:entedi entreguei:entregu enxaqueca:enxaquec ergueram:ergu escalam:escal
+escolho:escolh escutar:escut espanhol:espanhol espermatozóides:espermatozóid esquecê:esquec
+establishment:establishment esteja:estej estipulado:estipul estrelados:estrel eternamente:etern evitaria:evit
+excessivamente:excess exibido:exib expedida:exped exportação:export extraordinários:extraordinári
+facilidade:facil falsificaram:falsific faroestes:faro faxineiros:faxineir félix:félix festas:fest
+figueiredo:figueired finalmente:final físico:físic fliperama:fliperam folhas:folh formatura:formatur
+fotografias:fotograf frases:fras fresta:frest fulgurante:fulgur furacão:furacã galos:gal garganta:gargant
+gay:gay gentil:gentil ghia:ghi globeleza:globel goró:gor gráfico:gráfic graziano:grazian guararema:guararem
+guru:guru hartmann:hartmann hera:her hilton:hilton holtz:holtz horrorosa:horror húngaro:húngar
+identificados:identific ilícita:ilícit imirim:imirim implantado:implant impressões:impressõ
+incendiou:incendi incompreendida:incompreend independência:independent indivíduo:indivídu
+infelizmente:infeliz informava:inform ininterruptamente:ininterrupt insistido:insist insubstituível:insubstitu
+interdesign:interdesign intérpretes:intérpret invadi:invad invista:invist irresponsável:irrespons
+itaporã:itaporã jantamos:jant jô:jô josué:josu junho:junh kai:kai kowloon:kowloon lamaísmo:lamaísm
+largaria:larg leandra:leandr lembravam:lembr leuzzi:leuzz liberal:liberal ligue:lig liquidaram:liquid
+localizado:localiz lotação:lotaçã lucrou:lucr maçante:maçant magalhães:magalhã mala:mal mammas:mamm
+manipulações:manipul maracanãzinho:maracanãzinh mariel:mariel maryland:maryland maternidade:matern
+mecanicista:mecanic megastores:megastor meneghine:meneghin merecia:merec metia:met microscópico:microscóp
+minaretes:minaret mirian:mirian mocinhas:mocinh moldou:mold montagens:montagens morou:mor motorista:motor
+mula:mul museu:mus namoramos:namor natura:natur negado:neg nesses:ness nilópolis:nilópol nominais:nomin
+novcar:novc obesas:obes obtive:obtiv odeiam:ode oleosas:oleos opcionais:opcion orçamento:orçament
+originárias:originár otimista:otim pacata:pacat paint:paint panfletário:panfletári paralisou:paralis
+parisiense:parisiens passadas:pass pataxó:patax payot:payot pedrosa:pedros penetrar:penetr perceber:perceb
+performance:performanc permitia:permit pertencer:pertenc petardo:petard pilares:pil pisarão:pis
+plástico:plástic põe:põ pontal:pontal porteiras:porteir postura:postur praticada:pratic precoces:precoc
+preju:preju preparos:prepar prestes:prest primor:primor processamento:process profanação:profan
+proletário:proletári propiciará:propic protecionismo:protecion provocasse:provoc pubs:pubs quadrado:quadr
+quêêê:quêê químicas:químic rádio:rádi rápido:ráp reabsorção:reabsorçã reboque:reboqu
+recheou:rech reconvidar:reconvid redimensionando:redimension refilmagem:refilmag registrado:registr
+relacionado:relacion remessas:remess renunciar:renunc representaram:represent residem:resid respirou:respir
+resultados:result retratar:retrat revigoradas:revigor rígida:ríg roberto:robert roll:roll rosemberg:rosemberg
+ruins:ruins sacerdotisa:sacerdotis sajot:sajot sambísticas:sambíst saques:saqu schank:schank sediar:sedi
+selecionam:selecion senhora:senhor separo:separ servi:serv show:show silviôô:silviôô síndromes:síndrom
+slogan:slogan soccer:socc soledade:soledad sono:son specific:specific subempregadas:subempreg
+subterrâneas:subterrân sui:sui supérfluo:supérflu surja:surj sustentou:sustent talento:talent task:task
+telecomunicações:telecomunic temperamentais:temperament teologia:teolog terrestres:terrestr
+thomazini:thomazin tiraria:tir tomada:tom torce:torc tóxicas:tóxic trágica:trágic transbordou:transbord
+transportar:transport tre:tre triplos:tripl truque:truqu tv:tv unfucked:unfucked urna:urna utopistas:utop
+valido:val variedade:variedad vela:vel venerados:vener vertente:vertent vianna:viann vilã:vilã
+viracopos:viracop vita:vit vocábulos:vocábul vovó:vov wheelock:wheelock xingada:xing zilberman:zilberman
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

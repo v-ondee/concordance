@@ -1,0 +1,9 @@
+/// `concordance`: an embedded full-text search: documents ranked by a query, narrowed by filters and
+/// sorted and counted by their values.
+Package {
+    name: "concordance"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    test_deps: [Dep { name: "verify", source: .Blood }]
+}

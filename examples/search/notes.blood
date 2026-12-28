@@ -1,0 +1,134 @@
+namespace search
+
+// The documents: every `.md` and `.txt` file under a folder, and the index of them.
+
+/// What is indexed of a note. A line `Tags: a, b` in the file gives its tags.
+@derive(concordance.Document)
+pub struct Note {
+    @concordance.Document(weight: 3) pub title: str
+    @concordance.Document(filter: false) pub body: str
+    pub folder: str
+    pub tags: Vec<str>
+    pub words: u64
+}
+
+/// A file as it is shown; the index keeps no texts.
+pub struct Page {
+    pub path: str
+    pub title: str
+    pub body: str
+}
+
+pub struct Library {
+    pub pages: Vec<Page>
+    pub index: concordance.Index<u64, Note>
+}
+
+pub fn analyzer() -> concordance.Analyzer {
+    let out = concordance.Analyzer.words()
+    out.stems = [concordance.stem.english.stemmer(), concordance.stem.russian.stemmer()]
+    out.yo = true
+    out.stop = ["a", "an", "the", "of", "and", "и", "в", "на"]
+    out
+}
+
+/// The title, tags and body of a file. The title is its first `# ` heading, else its name.
+pub fn read_note(path: str, text: str) -> Note {
+    let title: str = ""
+    let tags: Vec<str> = []
+    let body: str = ""
+    for line in text.lines() {
+        if title.is_empty() && line.starts_with("# ") {
+            title = line[2..line.len()].trim()
+        } else if line.starts_with("Tags:") {
+            let listed: str = line[5..line.len()].clone()
+            for tag in listed.split(",") {
+                let tag = tag.trim()
+                if !tag.is_empty() { tags.push(move tag) }
+            }
+        } else {
+            if !body.is_empty() || !line.trim().is_empty() {
+                body.push(line)
+                body.push("\n")
+            }
+        }
+    }
+    if title.is_empty() { title = try { std.path.file_name(path)? } catch { std.NotFound { .. } => path.clone() } }
+    let folder: str = if path.contains("/") { try { std.path.parent(path)? } catch { std.NotFound { .. } => path.clone() } } else { "" }
+    let words = concordance.words(body).len()
+    Note { title: move title, body: move body, folder: move folder, tags: move tags, words }
+}
+
+priv fn is_note(name: str) -> bool { name.ends_with(".md") || name.ends_with(".txt") }
+
+/// The notes under `root`, their paths relative to it, in the order of the paths. Hidden entries and
+/// links are passed over.
+pub fn find_notes(root: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out: Vec<str> = []
+    let folders: Vec<str> = [""]
+    loop {
+        let at = try { folders.pop()? } catch { std.NotFound { .. } => break }
+        for entry in std.sys.Fs.list(std.path.join(root, at))? {
+            if entry.name.starts_with(".") { continue }
+            let path: str = if at.is_empty() { entry.name.clone() } else { std.path.join(at, entry.name) }
+            match entry.kind {
+                .Dir => folders.push(move path),
+                .File => if is_note(entry.name) { out.push(move path) },
+                _ => {},
+            }
+        }
+    }
+    out.sort()
+    out
+}
+
+/// One line for each file, which changes when the file does.
+priv fn stamp(root: str, paths: Vec<str>) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out: str = ""
+    for path in paths {
+        let stat = std.sys.Fs.lstat(std.path.join(root, path))?
+        out.push("$path\t${stat.len}\t${stat.modified.ns}\n")
+    }
+    out
+}
+
+/// Reads the folder and indexes it. With `saved`, the index is kept in that file and read back from
+/// it while no note has changed.
+pub fn open_library(root: str, saved: Option<str>) -> Library needs { std.sys.Fs } fails { std.sys.IoError } {
+    let paths = find_notes(root)?
+    let pages: Vec<Page> = []
+    let notes: Vec<Note> = []
+    for path in paths {
+        // A file that is not text is passed over.
+        let text = try { std.sys.Fs.read_text(std.path.join(root, path))? } catch {
+            std.Malformed { .. } => continue,
+            _ => ?,
+        }
+        let note = read_note(path, text)
+        pages.push(Page { path: path.clone(), title: note.title.clone(), body: note.body.clone() })
+        notes.push(move note)
+    }
+    if saved is .Some(file) {
+        let mark = stamp(root, paths)?
+        let mark_file: str = "$file.stamp"
+        if std.sys.Fs.exists(mark_file)? && std.sys.Fs.exists(file)? {
+            if std.sys.Fs.read(mark_file)? == std.bytes.of_str(mark) {
+                // An index of another version or damaged bytes are made again.
+                let bytes = std.sys.Fs.read(file)?
+                let loaded = try concordance.Index.from_bytes<u64, Note>(bytes.view_of(), analyzer())
+                if loaded is .Ok(index) { return Library { pages: move pages, index: index.clone() } }
+            }
+        }
+        let index = index_of(notes)
+        concordance.fs.save(index, file)?
+        std.sys.write_text(mark_file, mark)?
+        return Library { pages: move pages, index: move index }
+    }
+    Library { pages: move pages, index: index_of(notes) }
+}
+
+pub fn index_of(notes: Vec<Note>) -> concordance.Index<u64, Note> {
+    let index: concordance.Index<u64, Note> = concordance.Index.new(analyzer())
+    for i in 0..notes.len() { index.add(i, notes[i]) }
+    index
+}

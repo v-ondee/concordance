@@ -1,0 +1,189 @@
+namespace concordance
+
+// Drawn histories of changes: after each, the index answers as an index built anew from the
+// documents it should hold.
+
+/// How the harness may mistreat the thing under test.
+@derive(Copy, Eq)
+priv enum Fault {
+    None
+    ForgetsToRemove
+    KeepsTheOld
+    KeepsTheOldValues
+    SavesTooEarly
+}
+
+priv const IDS: u64 = 4
+priv const CHANGES: u64 = 12
+
+/// A document put under an id, or the id dropped.
+priv struct Change {
+    id: u64
+    put: Option<Paper>
+}
+
+/// A paper with more made up fields, so that some text fields are past those kept in arrays.
+priv fn wide_paper(mut t: std.Tape) -> Paper {
+    let paper = some_paper(mut t)
+    for _ in 0..t.pick(7) {
+        let name: str = "f${t.pick(12)}"
+        paper.more.push((move name, some_text(mut t)))
+    }
+    paper
+}
+
+priv fn some_changes(mut t: std.Tape) -> Vec<Change> {
+    let out: Vec<Change> = []
+    for _ in 0..t.pick(CHANGES + 1) {
+        let id = t.pick(IDS)
+        let put: Option<Paper> = if t.pick(4) == 0 { .None } else { .Some(wide_paper(mut t)) }
+        out.push(Change { id, put: move put })
+    }
+    out
+}
+
+/// With stemmers, so that the words under each stem are kept as words come and go.
+priv fn stemmed() -> Analyzer {
+    let out = Analyzer.words()
+    out.stems = [toy_russian(), toy_english()]
+    out
+}
+
+/// The words under each stem of each stemmer.
+priv fn forms_of(index: Index<u64, Paper>) -> Vec<str> {
+    let out: Vec<str> = []
+    for n in 0..index.forms.len() {
+        index.forms[n].for_each { stem, terms =>
+            let under: Vec<str> = []
+            for term in terms { under.push(index.lexicon.words[term].clone()) }
+            under.sort()
+            out.push("$n $stem ${std.text.join(under, ",")}")
+        }
+    }
+    out.sort()
+    out
+}
+
+/// The hits of a query as lines that do not depend on the order of ties.
+priv fn told(index: Index<u64, Paper>, query: Query, filter: Filter) -> Vec<str> {
+    let out: Vec<str> = []
+    for hit in index.find(query, filter) {
+        let matched: Vec<str> = []
+        for m in hit.matched { matched.push("${m.word}/${m.field}") }
+        matched.sort()
+        // The words of a stem are added up in the order they came, which changes the last bits.
+        out.push("${hit.id} ${std.f64.round(hit.score * 1000000.0)} ${std.text.join(matched, ",")}")
+    }
+    out.sort()
+    out
+}
+
+priv fn passing(index: Index<u64, Paper>, filter: Filter) -> Vec<u64> {
+    let out = index.matching(filter)
+    out.sort()
+    out
+}
+
+/// Which document writes a name first depends on the order, so only the names are compared.
+priv fn folded_names(index: Index<u64, Paper>) -> Vec<str> {
+    let out: Vec<str> = []
+    for name in index.field_names() { out.push(fold(name)) }
+    out
+}
+
+/// The postings of every word are in the order of the documents, and counted right for each field.
+priv fn listed_well(index: Index<u64, Paper>) -> bool {
+    for term in index.terms {
+        for i in 1..term.postings.len() {
+            if term.postings[i - 1].doc > term.postings[i].doc { return false }
+        }
+        let counted: u64 = 0
+        for h in term.having {
+            let n: u64 = 0
+            for p in term.postings {
+                if p.field == h.field { n += 1 }
+            }
+            if n != h.docs.to_u64() { return false }
+            counted += n
+        }
+        if counted != term.postings.len() { return false }
+        let docs: Set<u32> = Set.new()
+        for p in term.postings { let _ = docs.insert(p.doc) }
+        if docs.len() != term.docs.to_u64() { return false }
+    }
+    true
+}
+
+priv fn counted(index: Index<u64, Paper>, field: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for f in index.facets(index.ids(), field, 10) { out.push("${fold(f.value)}:${f.count}") }
+    out
+}
+
+priv fn read_alike(bytes: Vec<u8>, index: Index<u64, Paper>, query: Query) -> bool {
+    let .Ok(back) = try Index.from_bytes<u64, Paper>(bytes.view_of(), stemmed()) else { return false }
+    back.ids() == index.ids() && forms_of(back) == forms_of(index) && back.field_names() == index.field_names() && listed_well(back) && told(back, query, .All([])) == told(index, query, .All([])) && counted(back, "tag") == counted(index, "tag")
+}
+
+priv fn like_new(fault: Fault) -> verify.Proof<()> {
+    verify.check(.{ name: "like-new", trials: 3000 }) { mut t =>
+        let index: Index<u64, Paper> = Index.new(stemmed())
+        let kept: Map<u64, Paper> = Map.new()
+        let saved: Vec<u8> = []
+        for change in some_changes(mut t) {
+            if fault == .SavesTooEarly { saved = index.to_bytes() }
+            let id = change.id
+            if change.put is .Some(paper) {
+                let added = paper.clone()
+                if fault == .KeepsTheOldValues {
+                    if kept.lookup(id) is .Some(old) { added.props = old.props.clone() }
+                }
+                if !(fault == .KeepsTheOld && kept.contains(id)) { index.add(id, added) }
+                kept.insert(id, paper.clone())
+            } else {
+                if fault != .ForgetsToRemove { let _ = index.remove(id) }
+                let _ = kept.remove(id)
+            }
+        }
+        let fresh: Index<u64, Paper> = Index.new(stemmed())
+        let distinct: Set<str> = Set.new()
+        let columns: Set<str> = Set.new()
+        for id in 0..IDS {
+            let .Some(paper) = kept.lookup(id) else { continue }
+            fresh.add(id, paper)
+            for text in texts_in(paper) {
+                let _ = columns.insert(text.0.clone())
+                for w in words(text.1) { let _ = distinct.insert(w.clone()) }
+            }
+        }
+        let held: Vec<u64> = index.ids()
+        held.sort()
+        if index.len() != kept.len() || held != fresh.ids() { return false }
+        if index.word_count() != distinct.len() { return false }
+        if folded_names(index) != folded_names(fresh) { return false }
+        // A field, a name or a value no document has is forgotten.
+        if index.fields.len() != columns.len() || index.pool.ids.len() != fresh.pool.ids.len() { return false }
+        if forms_of(index) != forms_of(fresh) || !listed_well(index) { return false }
+        for field in ["tag", "in", "a b"] {
+            if counted(index, field) != counted(fresh, field) { return false }
+        }
+        for _ in 0..4 {
+            let query = some_query(mut t, 2)
+            let filter = some_filter(mut t, 2)
+            if passing(index, filter) != passing(fresh, filter) { return false }
+            if told(index, query, .All([])) != told(fresh, query, .All([])) { return false }
+            if told(index, query, filter) != told(fresh, query, filter) { return false }
+        }
+        // Read back, it is the same index, ties and all. An empty history has saved nothing.
+        if fault != .SavesTooEarly { saved = index.to_bytes() }
+        saved.is_empty() || read_alike(saved, index, some_query(mut t, 2))
+    }
+}
+
+test "an index after any changes answers like one built anew" {
+    like_new(.None).assert_ok()
+    verify.breaks("forgets to remove", like_new(.ForgetsToRemove), .{}).assert_caught()
+    verify.breaks("keeps the old document", like_new(.KeepsTheOld), .{}).assert_caught()
+    verify.breaks("keeps the old values", like_new(.KeepsTheOldValues), .{}).assert_caught()
+    verify.breaks("saves too early", like_new(.SavesTooEarly), .{}).assert_caught()
+}

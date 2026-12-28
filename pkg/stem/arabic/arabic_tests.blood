@@ -1,0 +1,42 @@
+namespace concordance.stem.arabic
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+ـ٥ٌ:5 ٦ﺌٍ:6ء ﺇﺑَ:اب ﺂﺙُ:اث ﺑﺥِ:بخ ﺖﺴْ:تس ﺝﺿّ:جض ﺨﻆـ:خظ
+ﺭﻑ٠:رف0 ﺲﻠ١:سل1 ﺹﻫ٢:صه2 ﻄﻲ٣:طي3 ﻋآ٤:عا4 ﻎأإ٥:غاا5
+ﻕيست٦:قيست6 ﻠكما٧:لكما7 ﻧتن٨:نتن8 ﻪٍ٩:ه9 ﻱ٤ﺀ:ي4ء ﻺﺋﺃ:لايء
+ئﺐﺄ:يبء أؤﺚﺇ:اثء ببﺨﺈ:بخء نستﺳﺋ:استسء هاﺺﺌ:هاصء
+اتﻅﺉ:اتظء تنﻔﺊ:تنفء تموﻟﺁ:تمولء ِﻦﺂ:نء ٣ﻱﺅ:3يء ﺀإﺆ:ءاء
+ﺉأاﺍ:ياا ﺎسأﺎ:اسء ﺗهمﺏ:تهمب ﺙتاﺐ:ثتاب ﺡٌﺑ:حب ﺪ٣ﺒ:د3ب
+ﺳﺈﺓ:ساة ﺶﺏﺔ:شبة ﺽﺜﺗ:ضثت ﻈﺧﺘ:ظخت ﻏﺰﺕ:غزت ﻒﺹﺖ:فصت
+ﻙﻈﺛ:كظث ﻤﻓﺜ:مفث ﻫﻚﺚ:هكث ﻰﻥﺙ:ىنث ﻷﻴﺟ:لايج إأﺠ:ااج
+الأؤﺝ:اوج وسنﺞ:سنج سنهنﺣ:نهنح هكموﺤ:هكموح هماًﺡ:هماح
+كن٢ﺢ:كن2ح تماﺇﺧ:تمااخ ٍﺎﺨ:اخ ٠ﺛﺥ:0ثخ ٧ﺢﺦ:7حخ ﺈﺯﺩ:ازد
+ﺅﺼﺪ:وصد ﺒﻇﺫ:بظذ ﺛﻎﺬ:ثغذ ﺞﻙﺭ:جكر ﺥﻨﺮ:خنر ﺮﻳﺯ:ريز
+ﺷﻶﺰ:شلاز ﺺأآﺳ:صااس ﻁستﺴ:طستس ﻌهاﺱ:عهاس ﻓكنﺲ:كنس
+ﻖىﺷ:قىش ﻝ١ﺸ:ل1ش ﻨﺄﺵ:ناش ﻭﺍﺶ:واش ﻲﺖﺻ:يتص ﻵﺡﺼ:لاحص
+بالﺮﺹ:بالرص أاﺻﺺ:اصص
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

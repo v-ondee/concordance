@@ -1,0 +1,52 @@
+namespace concordance.stem.estonian
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+kinuksimegi:kinu ksimedakski:ksime akseiinuksin:akseii blasinuksime:blasi öölenuksid:ööle
+lasisidnuksite:lasisid linekkksin:linekk ksjoovadksid:ksjoovad ikesaanksime:ikesaan lissainksite:lissain
+ttviidmata:ttviid jooteviisitetakse:jooteviisite jõitekeemedakse:jõitekeeme saadkeedaksetaks:saadkeedakse
+saakslööksitedaks:saakslööksite saimelõiteakse:saimelõitea viidlooksitesime:viidlooksite
+viikskäitesite:viikskäite viiaksekäimasin:viiaksekäima keessööksiteme:keessööksite
+keeksimesüüada:keeksimesüüa löödtooksimen:löödtooksime lööksvõinb:lööksvõinb
+löömavõiksiteaa:löömavõiksiteaa loonjäävadee:loonjäävadee looksidjäämataii:looksidjäämatai
+luuamüüvadoo:luuamüüvadoo käiteloebuu:käiteloebuu käimatapõenää:käimatapõenää
+söödlaonöö:söödlaonöö sööksimeteeksinüü:sööksimeteeksinüü
+söömatategemataõõ:söömatategemataõõ toodnäeksini:toodnäeksini tookskilasse:tookskilase
+tõitedakselast:tõitedakselase võidaalane:võidaalase võiksidlastlasi:võiksidlastlase
+võidassemisse:võidassemise jäävadikkemist:jäävadikkemise jäitedumine:jäitedumise
+jäämajootemisi:jäämajootemise müütejuualisse:müütejuualise müümatasaaksitelist:müümatasaaksitelise
+loedsaadaline:loedsaadalise loeksimeviiksimelisi:loeksimeviiksimelise põevadkeedsse:põevadkeedsse
+laobkeemast:laobkee laoksidlööksle:laoksidlööksle teeksitelõilt:teeksitelõi
+tegematalooksga:tegematalooksga näedkäisks:näedkäisks näeksimekäidita:näeksimekäidi
+gisööksidt:gisöök ksidsöödis:ksidsöödi dakstooksl:dakstooksl ntoomaikkude:ntoomaiku
+äävõiksikke:äävõiksiku lanejäämeike:lanejäämeiku listjäidsid:listjäid gamüümete:gamüüme
+ikkemüüade:ikkemüüa lasloeksimed:lasloeksime pppõeksimemis:pppõeksimemi jooblaoksimelas:jooblaoksimela
+jõimeteetelis:jõimeteeteli saannäetenu:saannäete saaksidnägematu:saaksidnägema saitematadu:saitemata
+viinnva:viinn viiksidikk:viiksidikk viimatalinepp:viimatalinepp keedltt:keedlt keeksidnumai:keeksid
+löönjoodma:löönjood lööksidjuuaksem:lööksidjuuakse löödisaaksidjoon:löödisaaksidjoo
+lõitesaadijood:lõitesaadijoo looksinviiksjoob:looksinviiksjoo loodikeenjoote:loodikeenjoo
+käimekeeksitejoome:käimekeeksitejoo
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

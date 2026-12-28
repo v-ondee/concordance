@@ -1,0 +1,59 @@
+namespace search
+
+// One typed line, answered. Nothing here knows of a terminal.
+
+pub const SHOWN: u64 = 5
+
+pub struct Answer {
+    pub query: concordance.Query
+    /// The best of the notes that answer: indexes of `Library.pages`.
+    pub hits: Vec<u64>
+    pub total: u64
+    pub folders: Vec<concordance.Facet>
+    pub tags: Vec<concordance.Facet>
+    /// What is unfinished or unknown in the line, a line for each.
+    pub notes: Vec<str>
+    /// The line with its last word made whole, when there is one to offer.
+    pub completion: Option<str>
+}
+
+pub fn ask(library: Library, line: str) -> Answer {
+    let options = concordance.cql.Options {
+        aliases: [("tag", "tags")],
+        words: concordance.How { fuzzy: .ByLength },
+        last: concordance.How { prefix: true, fuzzy: .ByLength },
+    }
+    let parsed = concordance.cql.parse(line, library.index, options)
+    let page = library.index.search(parsed.query, concordance.Options { filter: parsed.filter.clone(), limit: SHOWN })
+    let found: Vec<u64> = []
+    for hit in library.index.find(parsed.query, parsed.filter) { found.push(hit.id) }
+    let hits: Vec<u64> = []
+    for hit in page.hits { hits.push(hit.id) }
+    let notes: Vec<str> = []
+    for issue in parsed.issues {
+        let said: str = line[issue.start..issue.end].clone()
+        notes.push(match issue.kind {
+            .UnknownField => "no field `$said`: read as words",
+            .Unfinished => "`$said` waits for a value",
+            .Unclosed => "the quote is not closed",
+        })
+    }
+    let completion = complete(library, line, parsed.parts, parsed.filter)
+    let folders = library.index.facets(found, "folder", 6)
+    let tags = library.index.facets(found, "tags", 8)
+    Answer { query: parsed.query.clone(), hits: move hits, total: page.total, folders: move folders, tags: move tags, notes: move notes, completion: move completion }
+}
+
+/// The last word made whole, from the notes the filter lets through.
+priv fn complete(library: Library, line: str, parts: Vec<concordance.cql.Part>, filter: concordance.Filter) -> Option<str> {
+    if parts.is_empty() { return .None }
+    let part = parts[parts.len() - 1].clone()
+    if !(part.kind is .Word) || part.end != line.len() || part.excluded { return .None }
+    for suggestion in library.index.suggest(part.text, 2, filter) {
+        if suggestion.text != concordance.fold(part.text) {
+            let before: str = line[0..part.start].clone()
+            return .Some("$before${suggestion.text}")
+        }
+    }
+    .None
+}

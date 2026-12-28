@@ -1,0 +1,94 @@
+namespace concordance.stem.swedish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a afbryta:afbryt afskedskopp:afskedskopp ak:ak allmän:allmän amarant:amarant andres:andr anklagande:anklag
+ansa:ans ansvaret:ansvar apotekarens:apotek armband:armband askenbergs:askenberg avdelning:avdelning
+avsatsen:avsats avundsvärd:avundsvärd bak:bak barmhärtige:barmhärt barsk:barsk bedröfvade:bedröfv
+begaf:begaf begå:begå behöva:behöv beler:bel benämner:benämn berättelsen:berätt beskt:besk
+bestört:bestört betlehem:betlehem beundransvärdt:beundransvärd bidrog:bidrog biskop:biskop
+blacksuddare:blacksud blinken:blink blomsterskörden:blomsterskörd blyn:blyn bodkammaren:bodkamm
+bondesjäl:bondesjäl bortdog:bortdog bragte:bragt broar:broar brumma:brumm brända:bränd
+bröstvärk:bröstvärk buss:buss bän:bän böjlig:böj cell:cell cldrött:cldrött dal:dal dc:dc
+departement:departement diktare:dikt djupsinnigaste:djupsinn domareuppsyn:domareuppsyn draperingen:drapering
+drummel:drummel duger:dug dygden:dygd därigenorm:därigenorm dödsdag:dödsdag eftel:eftel egenhet:egen
+elakaste:elak emellan:emellan ensamhetens:ensam erfordrade:erfordr et:et fackman:fackman famntag:famntag
+fasoner:fason feberns:feb fiat:fiat finhet:fin fjortonårig:fjortonår flickans:flickan flux:flux flög:flög
+forcerat:forcer fortgått:fortgåt fraga:frag framskjuten:framskjut frasande:fras frikostighet:frikost
+fruktat:frukt frände:fränd fukta:fukt furorna:fur fällda:fälld fåfängan:fåfängan föga:fög
+förargade:förarg förbrinna:förbrin föredrag:föredrag föreställt:föreställt förfärligare:förfär
+förhoppningsfull:förhoppningsfull förlama:förlam förmadde:förmad förnuftet:förnuftet förråda:förråd
+förskrämda:förskrämd förstucken:förstuck försyn:försyn förtroliga:förtro förvandlades:förvandl
+föräldragården:föräldragård galenskaper:galenskap garnerade:garner generös:generös gestalten:gestalt
+gissat:giss glaspärlor:glaspärl glödde:glödd godsaker:godsak grannare:grann grevlige:grev
+grundlagda:grundlag gräva:gräv gudfruktiga:gudfrukt gummorna:gumm gäspa:gäsp gödsel:gödsel half:half
+halvkvävda:halvkvävd handlingssätt:handlingssät hastl:hastl hejdlöst:hejdlös hemkommit:hemkommit
+henrika:henrik hets:het hittar:hitt hjältemodigt:hjältemod holmströms:holmström hot:hot humanist:humanist
+huset:hus huvu:huvu hvirflar:hvirfl häftigare:häft hänga:häng härmande:härm hånande:hån
+högmodiga:högmod hörande:hör ick:ick ihopkrupen:ihopkrup illsskolan:illsskolan incestuös:incestuös
+ingivelsenl:ingivelsenl innebär:innebär inskjuta:inskjut intaga:intag invecklad:inveckl isynnerhet:isynner
+iös:iös jemte:jemt judiske:judisk jämmerlig:jämmer kaffepanna:kaffepan kamma:kamm kantrade:kantr
+kaross:kaross kedja:kedj klaga:klag klibbade:klibb klumpig:klump klådde:klådd knotighet:knot kollin:kollin
+konceptet:konceptet kontinuitet:kontinuitet korsdragande:korsdrag kraftigt:kraft kristin:kristin krusar:krus
+krökt:krökt kurage:kurag kvarnen:kvarn kvittra:kvittr kyrktornet:kyrktornet känslans:känslan kärv:kärv
+laddad:ladd landets:landet lat:lat legitimitet:legitimitet levde:levd lifvade:lifv
+liljekonvaljerna:liljekonvalj lister:list ljufligt:ljuf llsa:llsa lova:lov lundarnas:lund
+lyckligtvis:lyckligtvis lystrade:lystr länd:länd lärvtskramhandlarns:lärvtskramhandlarn långan:långan
+löjtnanten:löjtnant madde:madd mallas:mall marknad:markn matoset:matos medgåfvo:medgåfvo mena:men
+middagen:middag minnelse:minn misstankar:misstank mjölnarne:mjöln molnskockarna:molnskock mosaik:mosaik
+mull:mull muskötskott:muskötskot mängden:mäng mätt:mätt månskensnatt:månskensnat mörker:mörk
+namn:namn nattrocksfragmenterna:nattrocksfragment nedgrävd:nedgrävd nekande:nek njuta:njut notariens:notari
+nyligen:nyl närheten:när någondera:någonder oansenliga:oansen obetänksamhet:obetänksam oer:oer
+oförsvarligt:oförsvar okroppsligt:okropps olägenheter:olägen omkriug:omkriug omänskligt:omänsk
+orangutang:orangutang orimlig:orim osanning:osanning otrevligaste:otrev ovanlig:ovan paa:paa
+pappersstadga:pappersstadg pastorsadjunkten:pastorsadjunk penningsumman:penningsumman pickar:pick
+piskslag:piskslag plockar:plock pojken:pojk postdag:postdag pressat:press prolongation:prolongation
+pränt:pränt pudra:pudr pälskappa:pälskapp påsens:pås qväljande:qvälj rank:rank redighet:red
+regnskur:regnskur reseda:resed revers:rever rimligtvis:rimligtvis rod:rod rosen:ros rullade:rull ryckig:ryck
+räckvidden:räckvid rättsuppfattning:rättsuppfattning rödbrusige:rödbrus rörlighet:rör saknar:sakn
+sammanbitna:sammanbitn samtycker:samtyck sats:sat seende:seend ser:ser sidokammarn:sidokammarn
+silverpapper:silverpapp sista:sist sjunge:sjung sjöfoglarne:sjöfogl skakningen:skakning skeden:sked
+skiljas:skilj skog:skog skraltiga:skralt skrivna:skrivn skuggan:skuggan skyddade:skydd skäggig:skägg
+skärt:skärt slaganfall:slaganfall slipper:slipp sluten:slut släppt:släppt smekningar:smekning
+smäcker:smäck småtrippande:småtripp snubbla:snubbl snöping:snöping soldaterna:soldat somnen:somn
+spade:spad spektakler:spektakl spiralfjädrar:spiralfjädr spruckit:spruckit spårvagnarnas:spårvagn
+stamfränderna:stamfränd steinlens:steinl stillastående:stillaståend stoj:stoj storätande:storät
+strunt:strunt strödd:strödd stupade:stup städes:städ stång:stång suckarna:suck sval:sval
+svartsjukan:svartsjukan svägerska:svägersk svårt:svårt synpunkt:synpunk sägas:säg säng:säng sång:sång
+söndagarna:söndag tacksammaste:tacksamm tallrikar:tallrik tassar:tass templet:templet tidlös:tidlös
+tilldragelser:tilldrag tillkännager:tillkännag tilltagsenhet:tilltagsen tinningar:tinning tjuguett:tjuguet
+toaletten:toalet torcl:torcl trampa:tramp trettiofemte:trettiofemt trollade:troll tryckte:tryck
+trästubbe:trästubb tu:tu turen:tur tvärs:tvär tyngda:tyng tänktc:tänktc tölpen:tölp unde:und
+understyrmannen:understyrman ungdomsminnen:ungdomsmin uppdrager:uppdrag uppför:uppför upplefde:upplefd
+uppoffra:uppoffr uppslaget:uppslag upptäckas:upptäck ursäktar:ursäk uteblivande:utebliv utkastade:utkast
+uträkning:uträkning utstått:utståt utvärtes:utvärt vakandet:vak vandla:vandl varav:varav varsamt:varsamt
+veckade:veck verkat:verk vice:vic viktigare:vikt vind:vind vintern:vint viskositet:viskositet vivör:vivör
+väckelse:väck välbärgad:välbärg välvde:välvd värde:värd värvar:värv vågskålar:vågskål
+vördade:vörd ylldes:ylld yå:yå älskliga:älsk ängarna:äng ärmu:ärmu åklagare:åklag årtal:årtal
+återkom:återkom åtrådda:åtråd öfvergifven:öfvergifv ögonblickligt:ögonblick önskan:önskan
+överblivna:överblivn överlåtit:överlåtit överösa:överös
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

@@ -1,0 +1,2208 @@
+namespace concordance.stem.tamil
+
+// Made by `tools/snowball` from `tamil.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Tamil, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "tamil", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    b_found_a_match: bool = false
+    b_found_vetrumai_urupu: bool = false
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 224 {
+            if w.eq("வோ") {
+                return 1
+            }
+            if w.eq("வொ") {
+                return 2
+            }
+            if w.eq("வு") {
+                return 3
+            }
+            if w.eq("வூ") {
+                return 4
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 224 {
+            if w.eq("க") {
+                return 1
+            }
+            if w.eq("ச") {
+                return 1
+            }
+            if w.eq("த") {
+                return 1
+            }
+            if w.eq("வ") {
+                return 1
+            }
+            if w.eq("ந") {
+                return 1
+            }
+            if w.eq("ப") {
+                return 1
+            }
+            if w.eq("ம") {
+                return 1
+            }
+            if w.eq("ய") {
+                return 1
+            }
+            if w.eq("ங") {
+                return 1
+            }
+            if w.eq("ஞ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("னு") {
+                return 10
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("ுக்க்") {
+                return 8
+            }
+            if w.eq_b("ந்த்") {
+                return 1
+            }
+            if w.eq_b("ட்ப்") {
+                return 3
+            }
+            if w.eq_b("ட்க்") {
+                return 3
+            }
+            if w.eq_b("ன்ற்") {
+                return 4
+            }
+            if w.eq_b("ற்க்") {
+                return 5
+            }
+            if w.eq_b("ட்ட்") {
+                return 6
+            }
+            if w.eq_b("த்த்") {
+                return 7
+            }
+            if w.eq_b("ுக்") {
+                return 8
+            }
+            if w.eq_b("ந்") {
+                return 1
+            }
+            if w.eq_b("ய்") {
+                return 2
+            }
+            if w.eq_b("வ்") {
+                return 9
+            }
+            if w.eq_b("ங்") {
+                return 11
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("ந்த") {
+                return 1
+            }
+        }
+        else if byte == 175 {
+            if w.eq_b("ய") {
+                return 9
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("வ") {
+                return 9
+            }
+        }
+    }
+    0
+}
+
+priv fn among_3(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_4(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ு") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ூ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ெ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_5(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("்") {
+                return 2
+            }
+        }
+    }
+    return 3
+}
+
+priv fn among_6(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 149 {
+            if w.eq_b("க") {
+                return 1
+            }
+        }
+        else if byte == 154 {
+            if w.eq_b("ச") {
+                return 1
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("ட") {
+                return 1
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("த") {
+                return 1
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("ப") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ற") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_7(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 149 {
+            if w.eq_b("க") {
+                return 1
+            }
+        }
+        else if byte == 154 {
+            if w.eq_b("ச") {
+                return 1
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("ட") {
+                return 1
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("த") {
+                return 1
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("ப") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ற") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_8(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 158 {
+            if w.eq_b("ஞ") {
+                return 1
+            }
+        }
+        else if byte == 163 {
+            if w.eq_b("ண") {
+                return 1
+            }
+        }
+        else if byte == 168 {
+            if w.eq_b("ந") {
+                return 1
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("ன") {
+                return 1
+            }
+        }
+        else if byte == 174 {
+            if w.eq_b("ம") {
+                return 1
+            }
+        }
+        else if byte == 175 {
+            if w.eq_b("ய") {
+                return 1
+            }
+        }
+        else if byte == 176 {
+            if w.eq_b("ர") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("ல") {
+                return 1
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("ள") {
+                return 1
+            }
+        }
+        else if byte == 180 {
+            if w.eq_b("ழ") {
+                return 1
+            }
+        }
+        else if byte == 181 {
+            if w.eq_b("வ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_9(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ு") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ூ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ெ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("்") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_10(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 224 {
+            if w.eq("அ") {
+                return 1
+            }
+            if w.eq("இ") {
+                return 1
+            }
+            if w.eq("உ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_11(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 224 {
+            if w.eq("க") {
+                return 1
+            }
+            if w.eq("ச") {
+                return 1
+            }
+            if w.eq("த") {
+                return 1
+            }
+            if w.eq("வ") {
+                return 1
+            }
+            if w.eq("ந") {
+                return 1
+            }
+            if w.eq("ப") {
+                return 1
+            }
+            if w.eq("ம") {
+                return 1
+            }
+            if w.eq("ய") {
+                return 1
+            }
+            if w.eq("ங") {
+                return 1
+            }
+            if w.eq("ஞ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_12(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 141 {
+            if w.eq_b("ுங்கள்") {
+                return 1
+            }
+            if w.eq_b("ற்கள்") {
+                return 2
+            }
+            if w.eq_b("ட்கள்") {
+                return 3
+            }
+            if w.eq_b("கள்") {
+                return 4
+            }
+        }
+    }
+    0
+}
+
+priv fn among_13(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 149 {
+            if w.eq_b("க") {
+                return 1
+            }
+        }
+        else if byte == 154 {
+            if w.eq_b("ச") {
+                return 1
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("ட") {
+                return 1
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("த") {
+                return 1
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("ப") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ற") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_14(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 139 {
+            if w.eq_b("ோ") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_15(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 191 {
+            if w.eq_b("பி") {
+                return 1
+            }
+            if w.eq_b("வி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_16(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("பட்டது") {
+                return 3
+            }
+            if w.eq_b("விட்டு") {
+                return 3
+            }
+            if w.eq_b("ென்று") {
+                return 1
+            }
+            if w.eq_b("பட்டு") {
+                return 3
+            }
+            if w.eq_b("விடு") {
+                return 3
+            }
+            if w.eq_b("படு") {
+                return 3
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ில்லை") {
+                return 1
+            }
+            if w.eq_b("ுடை") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("ெல்லாம்") {
+                return 3
+            }
+            if w.eq_b("ெனும்") {
+                return 1
+            }
+            if w.eq_b("ுடன்") {
+                return 1
+            }
+            if w.eq_b("ிடம்") {
+                return 1
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("பட்ட") {
+                return 3
+            }
+        }
+        else if byte == 163 {
+            if w.eq_b("பட்டண") {
+                return 3
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("படிதான") {
+                return 3
+            }
+            if w.eq_b("தான") {
+                return 3
+            }
+            if w.eq_b("ென") {
+                return 1
+            }
+        }
+        else if byte == 175 {
+            if w.eq_b("குரிய") {
+                return 3
+            }
+            if w.eq_b("ாகிய") {
+                return 1
+            }
+            if w.eq_b("ுடைய") {
+                return 1
+            }
+        }
+        else if byte == 178 {
+            if w.eq_b("ல்ல") {
+                return 2
+            }
+        }
+        else if byte == 179 {
+            if w.eq_b("ுள்ள") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ின்றி") {
+                return 1
+            }
+            if w.eq_b("பற்றி") {
+                return 3
+            }
+            if w.eq_b("ாகி") {
+                return 1
+            }
+            if w.eq_b("படி") {
+                return 3
+            }
+        }
+    }
+    0
+}
+
+priv fn among_17(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ு") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ூ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ெ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_18(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 8
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ிருந்து") {
+                return 2
+            }
+            if w.eq_b("ின்று") {
+                return 2
+            }
+            if w.eq_b("ொடு") {
+                return 2
+            }
+            if w.eq_b("ோடு") {
+                return 2
+            }
+            if w.eq_b("து") {
+                return 7
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ுடை") {
+                return 2
+            }
+            if w.eq_b("னை") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("ாமல்") {
+                return 2
+            }
+            if w.eq_b("ிடம்") {
+                return 4
+            }
+            if w.eq_b("முன்") {
+                return 6
+            }
+            if w.eq_b("மேல்") {
+                return 6
+            }
+            if w.eq_b("மேற்") {
+                return 6
+            }
+            if w.eq_b("கீழ்") {
+                return 6
+            }
+            if w.eq_b("ில்") {
+                return 2
+            }
+            if w.eq_b("ிற்") {
+                return 2
+            }
+            if w.eq_b("ால்") {
+                return 2
+            }
+            if w.eq_b("ுள்") {
+                return 2
+            }
+            if w.eq_b("ின்") {
+                return 3
+            }
+            if w.eq_b("கண்") {
+                return 6
+            }
+            if w.eq_b("ல்") {
+                return 5
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("விட") {
+                return 2
+            }
+        }
+    }
+    0
+}
+
+priv fn among_19(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ு") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ூ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ெ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_20(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ு") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ூ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ெ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_21(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 149 {
+            if w.eq_b("்க") {
+                return 2
+            }
+            if w.eq_b("க") {
+                return 1
+            }
+        }
+        else if byte == 154 {
+            if w.eq_b("்ச") {
+                return 2
+            }
+            if w.eq_b("ச") {
+                return 1
+            }
+        }
+        else if byte == 159 {
+            if w.eq_b("்ட") {
+                return 2
+            }
+            if w.eq_b("ட") {
+                return 1
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("்த") {
+                return 2
+            }
+            if w.eq_b("த") {
+                return 1
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("்ப") {
+                return 2
+            }
+            if w.eq_b("ப") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("்ற") {
+                return 2
+            }
+            if w.eq_b("ற") {
+                return 1
+            }
+        }
+    }
+    return 2
+}
+
+priv fn among_22(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 129 {
+            if w.eq_b("ிற்று") {
+                return 1
+            }
+            if w.eq_b("படு") {
+                return 1
+            }
+            if w.eq_b("து") {
+                return 3
+            }
+            if w.eq_b("கு") {
+                return 6
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("னை") {
+                return 1
+            }
+            if w.eq_b("வை") {
+                return 1
+            }
+        }
+        else if byte == 141 {
+            if w.eq_b("கொண்டிர்") {
+                return 1
+            }
+            if w.eq_b("மார்") {
+                return 1
+            }
+            if w.eq_b("மின்") {
+                return 1
+            }
+            if w.eq_b("னான்") {
+                return 1
+            }
+            if w.eq_b("னாள்") {
+                return 1
+            }
+            if w.eq_b("னார்") {
+                return 1
+            }
+            if w.eq_b("தும்") {
+                return 1
+            }
+            if w.eq_b("றும்") {
+                return 1
+            }
+            if w.eq_b("கும்") {
+                return 1
+            }
+            if w.eq_b("னென்") {
+                return 1
+            }
+            if w.eq_b("டும்") {
+                return 5
+            }
+            if w.eq_b("னிர்") {
+                return 5
+            }
+            if w.eq_b("ீயர்") {
+                return 5
+            }
+            if w.eq_b("னன்") {
+                return 1
+            }
+            if w.eq_b("னள்") {
+                return 1
+            }
+            if w.eq_b("வள்") {
+                return 1
+            }
+            if w.eq_b("னர்") {
+                return 1
+            }
+            if w.eq_b("வர்") {
+                return 1
+            }
+            if w.eq_b("பன்") {
+                return 1
+            }
+            if w.eq_b("பள்") {
+                return 1
+            }
+            if w.eq_b("பர்") {
+                return 1
+            }
+            if w.eq_b("பம்") {
+                return 1
+            }
+            if w.eq_b("னம்") {
+                return 1
+            }
+            if w.eq_b("வன்") {
+                return 2
+            }
+            if w.eq_b("ான்") {
+                return 4
+            }
+            if w.eq_b("ாள்") {
+                return 5
+            }
+            if w.eq_b("ார்") {
+                return 5
+            }
+            if w.eq_b("ேன்") {
+                return 5
+            }
+            if w.eq_b("ாம்") {
+                return 5
+            }
+            if w.eq_b("ெம்") {
+                return 5
+            }
+            if w.eq_b("ேம்") {
+                return 5
+            }
+            if w.eq_b("ோம்") {
+                return 5
+            }
+            if w.eq_b("ாய்") {
+                return 5
+            }
+            if w.eq_b("ீர்") {
+                return 5
+            }
+        }
+        else if byte == 149 {
+            if w.eq_b("க") {
+                return 1
+            }
+        }
+        else if byte == 164 {
+            if w.eq_b("த") {
+                return 1
+            }
+        }
+        else if byte == 169 {
+            if w.eq_b("ன") {
+                return 1
+            }
+        }
+        else if byte == 170 {
+            if w.eq_b("ப") {
+                return 1
+            }
+        }
+        else if byte == 175 {
+            if w.eq_b("ய") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 5
+            }
+        }
+    }
+    0
+}
+
+priv fn among_23(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 133 {
+            if w.eq_b("அ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ஆ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("இ") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ஈ") {
+                return 1
+            }
+        }
+        else if byte == 137 {
+            if w.eq_b("உ") {
+                return 1
+            }
+        }
+        else if byte == 138 {
+            if w.eq_b("ஊ") {
+                return 1
+            }
+        }
+        else if byte == 142 {
+            if w.eq_b("எ") {
+                return 1
+            }
+        }
+        else if byte == 143 {
+            if w.eq_b("ஏ") {
+                return 1
+            }
+        }
+        else if byte == 144 {
+            if w.eq_b("ஐ") {
+                return 1
+            }
+        }
+        else if byte == 146 {
+            if w.eq_b("ஒ") {
+                return 1
+            }
+        }
+        else if byte == 147 {
+            if w.eq_b("ஓ") {
+                return 1
+            }
+        }
+        else if byte == 148 {
+            if w.eq_b("ஔ") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_24(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 128 {
+            if w.eq_b("ீ") {
+                return 1
+            }
+        }
+        else if byte == 129 {
+            if w.eq_b("ு") {
+                return 1
+            }
+        }
+        else if byte == 130 {
+            if w.eq_b("ூ") {
+                return 1
+            }
+        }
+        else if byte == 134 {
+            if w.eq_b("ெ") {
+                return 1
+            }
+        }
+        else if byte == 135 {
+            if w.eq_b("ே") {
+                return 1
+            }
+        }
+        else if byte == 136 {
+            if w.eq_b("ை") {
+                return 1
+            }
+        }
+        else if byte == 190 {
+            if w.eq_b("ா") {
+                return 1
+            }
+        }
+        else if byte == 191 {
+            if w.eq_b("ி") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_25(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 141 {
+            if w.eq_b("ாநின்ற்") {
+                return 1
+            }
+            if w.eq_b("கின்ற்") {
+                return 1
+            }
+            if w.eq_b("கிற்") {
+                return 1
+            }
+        }
+        else if byte == 177 {
+            if w.eq_b("ாநின்ற") {
+                return 1
+            }
+            if w.eq_b("கின்ற") {
+                return 1
+            }
+            if w.eq_b("கிற") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_has_min_length(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (w.len() > 4)
+}
+
+priv fn r_fix_va_start(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a0 = among_0(mut w, mut v)
+        a0 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && match a0 {
+        1 => {
+            w.replace_slice("ஓ")
+            true
+        },
+        2 => {
+            w.replace_slice("ஒ")
+            true
+        },
+        3 => {
+            w.replace_slice("உ")
+            true
+        },
+        4 => {
+            w.replace_slice("ஊ")
+            true
+        },
+        _ => false,
+    })
+}
+
+priv fn r_fix_endings(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        let m1 = w.c
+        let _ = {
+            loop {
+                let m2 = w.c
+                if !(r_fix_ending(mut w, mut v)) {
+                    w.c = m2
+                    break
+                }
+            }
+            true
+        }
+        w.c = m1
+        true
+    }
+}
+
+priv fn r_remove_question_prefixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && w.eq("எ")
+        && ({
+        a1 = among_1(mut w, mut v)
+        a1 != 0
+    }
+        && a1 != 0)
+        && w.eq("்")
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = r_fix_va_start(mut w, mut v)
+        w.c = m1
+        true
+    })
+}
+
+priv fn r_fix_ending(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    let a3: u64 = 0
+    let a4: u64 = 0
+    let a5: u64 = 0
+    let a6: u64 = 0
+    let a7: u64 = 0
+    let a8: u64 = 0
+    let a9: u64 = 0
+    ((w.len() > 3)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = {
+            let m3 = w.l - w.c
+            ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a2 = among_2(mut w, mut v)
+                a2 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a2 {
+                1 => {
+                    w.replace_slice("")
+                    true
+                },
+                2 => ({
+                    let m4 = w.l - w.c
+                    let m5 = ({
+                        a3 = among_3(mut w, mut v)
+                        a3 != 0
+                    }
+                        && a3 != 0)
+                    if m5 { w.c = w.l - m4 }
+                    m5
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                3 => {
+                    w.replace_slice("ள்")
+                    true
+                },
+                4 => {
+                    w.replace_slice("ல்")
+                    true
+                },
+                5 => {
+                    w.replace_slice("ல்")
+                    true
+                },
+                6 => {
+                    w.replace_slice("டு")
+                    true
+                },
+                7 => (v.b_found_vetrumai_urupu
+                    && {
+                    let m6 = w.l - w.c
+                    if w.eq_b("ை") {
+                        false
+                    } else {
+                        w.c = w.l - m6
+                        true
+                    }
+                }
+                    && {
+                    w.replace_slice("ம்")
+                    true
+                }),
+                8 => {
+                    w.replace_slice("்")
+                    true
+                },
+                9 => {
+                    w.replace_slice("")
+                    true
+                },
+                10 => ({
+                    let m7 = w.l - w.c
+                    if ({
+                        a4 = among_4(mut w, mut v)
+                        a4 != 0
+                    }
+                        && a4 != 0) {
+                        false
+                    } else {
+                        w.c = w.l - m7
+                        true
+                    }
+                }
+                    && {
+                    w.replace_slice("")
+                    true
+                }),
+                11 => ({
+                    a5 = among_5(mut w, mut v)
+                    a5 != 0
+                }
+                    && match a5 {
+                    1 => {
+                        w.replace_slice("")
+                        true
+                    },
+                    2 => {
+                        w.replace_slice("")
+                        true
+                    },
+                    3 => {
+                        w.replace_slice("ம்")
+                        true
+                    },
+                    _ => false,
+                }),
+                _ => false,
+            })
+                || {
+                w.c = w.l - m3
+                ({
+                    w.ket = w.c
+                    true
+                }
+                    && w.eq_b("்")
+                    && {
+                    let m8 = w.l - w.c
+                    (({
+                        a6 = among_6(mut w, mut v)
+                        a6 != 0
+                    }
+                        && a6 != 0)
+                        && {
+                        let m9 = w.l - w.c
+                        if !((w.eq_b("்")
+                            && ({
+                            a7 = among_7(mut w, mut v)
+                            a7 != 0
+                        }
+                            && a7 != 0))) { w.c = w.l - m9 }
+                        true
+                    }
+                        && {
+                        w.bra = w.c
+                        true
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    })
+                        || {
+                        w.c = w.l - m8
+                        (({
+                            a8 = among_8(mut w, mut v)
+                            a8 != 0
+                        }
+                            && a8 != 0)
+                            && {
+                            w.bra = w.c
+                            true
+                        }
+                            && w.eq_b("்")
+                            && {
+                            w.replace_slice("")
+                            true
+                        })
+                    }
+                        || {
+                        w.c = w.l - m8
+                        ({
+                            let m10 = w.l - w.c
+                            let m11 = ({
+                                a9 = among_9(mut w, mut v)
+                                a9 != 0
+                            }
+                                && a9 != 0)
+                            if m11 { w.c = w.l - m10 }
+                            m11
+                        }
+                            && {
+                            w.bra = w.c
+                            true
+                        }
+                            && {
+                            w.replace_slice("")
+                            true
+                        })
+                    }
+                })
+            }
+        }
+        w.c = w.lb
+        w.lb = m1
+        m2
+    })
+}
+
+priv fn r_remove_pronoun_prefixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a10: u64 = 0
+    let a11: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && ({
+        a10 = among_10(mut w, mut v)
+        a10 != 0
+    }
+        && a10 != 0)
+        && ({
+        a11 = among_11(mut w, mut v)
+        a11 != 0
+    }
+        && a11 != 0)
+        && w.eq("்")
+        && {
+        w.ket = w.c
+        true
+    }
+        && {
+        w.replace_slice("")
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = r_fix_va_start(mut w, mut v)
+        w.c = m1
+        true
+    })
+}
+
+priv fn r_remove_plural_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a12: u64 = 0
+    let a13: u64 = 0
+    {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a12 = among_12(mut w, mut v)
+            a12 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a12 {
+            1 => {
+                let m3 = w.l - w.c
+                (({
+                    a13 = among_13(mut w, mut v)
+                    a13 != 0
+                }
+                    && a13 != 0)
+                    && {
+                    w.replace_slice("ுங்")
+                    true
+                })
+                    || {
+                    w.c = w.l - m3
+                    {
+                        w.replace_slice("்")
+                        true
+                    }
+                }
+            },
+            2 => {
+                w.replace_slice("ல்")
+                true
+            },
+            3 => {
+                w.replace_slice("ள்")
+                true
+            },
+            4 => {
+                w.replace_slice("")
+                true
+            },
+            _ => false,
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+}
+
+priv fn r_remove_question_suffixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a14: u64 = 0
+    (r_has_min_length(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = {
+            let m3 = w.l - w.c
+            let _ = ({
+                w.ket = w.c
+                true
+            }
+                && ({
+                a14 = among_14(mut w, mut v)
+                a14 != 0
+            }
+                && a14 != 0)
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                w.replace_slice("்")
+                true
+            })
+            w.c = w.l - m3
+            true
+        }
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+        && {
+        let m4 = w.c
+        let _ = r_fix_endings(mut w, mut v)
+        w.c = m4
+        true
+    })
+}
+
+priv fn r_remove_command_suffixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a15: u64 = 0
+    (r_has_min_length(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            w.ket = w.c
+            true
+        }
+            && ({
+            a15 = among_15(mut w, mut v)
+            a15 != 0
+        }
+            && a15 != 0)
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("")
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    })
+}
+
+priv fn r_remove_um(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_has_min_length(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            w.ket = w.c
+            true
+        }
+            && w.eq_b("ும்")
+            && {
+            w.bra = w.c
+            true
+        }
+            && {
+            w.replace_slice("்")
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+        && {
+        let m3 = w.c
+        let _ = r_fix_ending(mut w, mut v)
+        w.c = m3
+        true
+    })
+}
+
+priv fn r_remove_common_word_endings(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a16: u64 = 0
+    let a17: u64 = 0
+    (r_has_min_length(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            w.ket = w.c
+            true
+        }
+            && {
+            a16 = among_16(mut w, mut v)
+            a16 != 0
+        }
+            && {
+            w.bra = w.c
+            true
+        }
+            && match a16 {
+            1 => {
+                w.replace_slice("்")
+                true
+            },
+            2 => ({
+                let m3 = w.l - w.c
+                if ({
+                    a17 = among_17(mut w, mut v)
+                    a17 != 0
+                }
+                    && a17 != 0) {
+                    false
+                } else {
+                    w.c = w.l - m3
+                    true
+                }
+            }
+                && {
+                w.replace_slice("்")
+                true
+            }),
+            3 => {
+                w.replace_slice("")
+                true
+            },
+            _ => false,
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+        && {
+        let m4 = w.c
+        let _ = r_fix_endings(mut w, mut v)
+        w.c = m4
+        true
+    })
+}
+
+priv fn r_remove_vetrumai_urupukal(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a18: u64 = 0
+    let a19: u64 = 0
+    let a20: u64 = 0
+    let a21: u64 = 0
+    ({
+        v.b_found_vetrumai_urupu = false
+        true
+    }
+        && r_has_min_length(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            let m3 = w.l - w.c
+            {
+                let m4 = w.l - w.c
+                let m5 = ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    a18 = among_18(mut w, mut v)
+                    a18 != 0
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && match a18 {
+                    1 => {
+                        w.replace_slice("")
+                        true
+                    },
+                    2 => {
+                        w.replace_slice("்")
+                        true
+                    },
+                    3 => ({
+                        let m6 = w.l - w.c
+                        if w.eq_b("ம") {
+                            false
+                        } else {
+                            w.c = w.l - m6
+                            true
+                        }
+                    }
+                        && {
+                        w.replace_slice("்")
+                        true
+                    }),
+                    4 => ((w.len() >= 7)
+                        && {
+                        w.replace_slice("்")
+                        true
+                    }),
+                    5 => ({
+                        let m7 = w.l - w.c
+                        if ({
+                            a19 = among_19(mut w, mut v)
+                            a19 != 0
+                        }
+                            && a19 != 0) {
+                            false
+                        } else {
+                            w.c = w.l - m7
+                            true
+                        }
+                    }
+                        && {
+                        w.replace_slice("்")
+                        true
+                    }),
+                    6 => {
+                        w.replace_slice("")
+                        true
+                    },
+                    7 => ({
+                        let m8 = w.l - w.c
+                        if ({
+                            a20 = among_20(mut w, mut v)
+                            a20 != 0
+                        }
+                            && a20 != 0) {
+                            false
+                        } else {
+                            w.c = w.l - m8
+                            true
+                        }
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    }),
+                    8 => {
+                        w.replace_slice("ி")
+                        true
+                    },
+                    _ => false,
+                })
+                if m5 { w.c = w.l - m4 }
+                m5
+            }
+                || {
+                w.c = w.l - m3
+                {
+                    let m9 = w.l - w.c
+                    let m10 = ({
+                        w.ket = w.c
+                        true
+                    }
+                        && w.eq_b("ை")
+                        && {
+                        w.bra = w.c
+                        true
+                    }
+                        && ({
+                        a21 = among_21(mut w, mut v)
+                        a21 != 0
+                    }
+                        && match a21 {
+                        1 => false,
+                        2 => true,
+                        _ => false,
+                    })
+                        && {
+                        w.replace_slice("்")
+                        true
+                    })
+                    if m10 { w.c = w.l - m9 }
+                    m10
+                }
+            }
+        }
+            && {
+            v.b_found_vetrumai_urupu = true
+            true
+        }
+            && {
+            let m11 = w.l - w.c
+            let _ = ({
+                w.ket = w.c
+                true
+            }
+                && w.eq_b("ின்")
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                w.replace_slice("்")
+                true
+            })
+            w.c = w.l - m11
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+        && {
+        let m12 = w.c
+        let _ = r_fix_endings(mut w, mut v)
+        w.c = m12
+        true
+    })
+}
+
+priv fn r_remove_tense_suffixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    {
+        loop {
+            let m1 = w.c
+            if !(r_remove_tense_suffix(mut w, mut v)) {
+                w.c = m1
+                break
+            }
+        }
+        true
+    }
+}
+
+priv fn r_remove_tense_suffix(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a22: u64 = 0
+    let a23: u64 = 0
+    let a24: u64 = 0
+    let a25: u64 = 0
+    ({
+        v.b_found_a_match = false
+        true
+    }
+        && r_has_min_length(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            let m3 = w.l - w.c
+            let _ = {
+                let m4 = w.l - w.c
+                let m5 = ({
+                    w.ket = w.c
+                    true
+                }
+                    && {
+                    a22 = among_22(mut w, mut v)
+                    a22 != 0
+                }
+                    && {
+                    w.bra = w.c
+                    true
+                }
+                    && match a22 {
+                    1 => {
+                        w.replace_slice("")
+                        true
+                    },
+                    2 => ({
+                        let m6 = w.l - w.c
+                        if ({
+                            a23 = among_23(mut w, mut v)
+                            a23 != 0
+                        }
+                            && a23 != 0) {
+                            false
+                        } else {
+                            w.c = w.l - m6
+                            true
+                        }
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    }),
+                    3 => ({
+                        let m7 = w.l - w.c
+                        if ({
+                            a24 = among_24(mut w, mut v)
+                            a24 != 0
+                        }
+                            && a24 != 0) {
+                            false
+                        } else {
+                            w.c = w.l - m7
+                            true
+                        }
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    }),
+                    4 => ({
+                        let m8 = w.l - w.c
+                        if w.eq_b("ச") {
+                            false
+                        } else {
+                            w.c = w.l - m8
+                            true
+                        }
+                    }
+                        && {
+                        w.replace_slice("்")
+                        true
+                    }),
+                    5 => {
+                        w.replace_slice("்")
+                        true
+                    },
+                    6 => ({
+                        let m9 = w.l - w.c
+                        let m10 = w.eq_b("்")
+                        if m10 { w.c = w.l - m9 }
+                        m10
+                    }
+                        && {
+                        w.replace_slice("")
+                        true
+                    }),
+                    _ => false,
+                }
+                    && {
+                    v.b_found_a_match = true
+                    true
+                })
+                if m5 { w.c = w.l - m4 }
+                m5
+            }
+            w.c = w.l - m3
+            true
+        }
+            && {
+            let m11 = w.l - w.c
+            let _ = ({
+                w.ket = w.c
+                true
+            }
+                && ({
+                a25 = among_25(mut w, mut v)
+                a25 != 0
+            }
+                && a25 != 0)
+                && {
+                w.bra = w.c
+                true
+            }
+                && {
+                w.replace_slice("")
+                true
+            }
+                && {
+                v.b_found_a_match = true
+                true
+            })
+            w.c = w.l - m11
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+        && {
+        let m12 = w.c
+        let _ = r_fix_endings(mut w, mut v)
+        w.c = m12
+        true
+    }
+        && v.b_found_a_match)
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        v.b_found_vetrumai_urupu = false
+        true
+    }
+        && {
+        let m1 = w.c
+        let _ = r_fix_ending(mut w, mut v)
+        w.c = m1
+        true
+    }
+        && r_has_min_length(mut w, mut v)
+        && {
+        let m2 = w.c
+        let _ = r_remove_question_prefixes(mut w, mut v)
+        w.c = m2
+        true
+    }
+        && {
+        let m3 = w.c
+        let _ = r_remove_pronoun_prefixes(mut w, mut v)
+        w.c = m3
+        true
+    }
+        && {
+        let m4 = w.c
+        let _ = r_remove_question_suffixes(mut w, mut v)
+        w.c = m4
+        true
+    }
+        && {
+        let m5 = w.c
+        let _ = r_remove_um(mut w, mut v)
+        w.c = m5
+        true
+    }
+        && {
+        let m6 = w.c
+        let _ = r_remove_common_word_endings(mut w, mut v)
+        w.c = m6
+        true
+    }
+        && {
+        let m7 = w.c
+        let _ = r_remove_vetrumai_urupukal(mut w, mut v)
+        w.c = m7
+        true
+    }
+        && {
+        let m8 = w.c
+        let _ = r_remove_plural_suffix(mut w, mut v)
+        w.c = m8
+        true
+    }
+        && {
+        let m9 = w.c
+        let _ = r_remove_command_suffixes(mut w, mut v)
+        w.c = m9
+        true
+    }
+        && {
+        let m10 = w.c
+        let _ = r_remove_tense_suffixes(mut w, mut v)
+        w.c = m10
+        true
+    })
+}
+

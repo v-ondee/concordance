@@ -1,0 +1,125 @@
+namespace concordance.stem.hungarian
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+abazinok:abazin abszolutisztikus:abszolutisztikus adatait:adat adatbázis-kezelőket:adatbázis-kezelő
+adatlapja:adatlap adatállomány-továbbítás:adatállomány-továbbítás adományozás:adományozás
+adásvételben:adásvétel adókedvezményekkel:adókedvezmény afférban:affér
+agrárexport-tevékenység:agrárexport-tevékenység agyonverni:agyonvern ajtónk:ajtó ajánlatos:ajánlatos
+akarat:akar akarókat:akaró aknákkal:akna alacsony:alacsony alakulnod:alakuln alapanyagú:alapanyagú
+alaphoz:alap alapozni:alapozn alaptőkeleszállítás:alaptőkeleszállítás alkonyzónában:alkonyzón
+alkotására:alkotás almenüből:almenü aludhassunk:aludhass alább:alább aláírását:aláírás
+amennyire:amenny amúgy:amúgy antenna:antenn anyagszerkezeti:anyagszerkezet anyukánkat:anyuka
+apropóján:apropó apát:ap aratja:arat arzénvegyületek:arzénvegyület asztaladót:asztaladó atomi:atom
+bajai:ba balkezestől:balkezes bankjegyet:bankjegy barcsi:barcs barát:bar barátnőt:barátnő
+becsípve:becsípv bedugult:bedugul befektetésének:befektetés befogadásra:befogadás
+begyakorolására:begyakorolás behálózva:behálózv bekezdésében:bekezdés belaktunk:belakt
+belegondolunk:belegondol belenéznie:belenézn beleunnánk:beleunna beltaghoz:beltag beruházással:beruházás
+beszerzést:beszerzés beszédével:beszéd beszélgetők:beszélgető betakaró:betakaró
+betelepített:betelepítet betéteknek:betét betűk:betű bevezetett:bevezetet bevonás:bevonás
+bevételek:bevétel beállítottuk:beállított beérkezése:beérkezés biciklire:bicikl
+billentyűzeten:billentyűzet bizalmasságnak:bizalmasság bizonyítja:bizonyít biztatásával:biztatás
+biztosítsa:biztosíts bocsásson:bocsáss bokszkesztyűk:bokszkesztyű boltocska:boltocs bontása:bontás
+borotva:borotv borítóján:borító botlása:botlás brókercégek:brókercég bulin:bul
+buszmegállóba:buszmegálló bácsinál:bács bántalmazott:bántalmazot bárhonnan:bárhonn
+bátorítson:bátoríts békét:bék béremelésben:béremelés bírná:bírna bíznom:bízn
+bőröndben:bőrön börtöntöltelék:börtöntöltele búzatermesztéssel:búzatermesztés
+bűnüldöző:bűnüldöző büntetőügyben:büntetőügy javaslattal:javasl
+jegyzőkönyv-vezetési:jegyzőkönyv-vezetés játékban:játe játékterek:játékter
+jóhiszeműségemet:jóhiszeműség jósol:jósol józsefvárosi:józsefváros jövedelmeikből:jövedelm
+július:július kadétjának:kadét kalandozni:kalandozn kamarai:kamar kamatostól:kamatos
+kancellárt:kancellár kapacitásigény:kapacitásigény kapcsolatával:kapcsolat kapcsolódóan:kapcsolódó
+kapjak:kapj kapus:kapus karbantarthatóságát:karbantarthatóság karlánc:karlánc kasszába:kassz
+kategória:kategór kattintásra:kattintás kecskelábú:kecskelábú kedvesének:kedves
+kegyeskedjék:kegyeskedje kellemetlenül:kellemetlen keltve:keltv kenőcsöt:kenőcs kereskedni:kereskedn
+keresztapák:keresztapa keresztülhajította:keresztülhajított kerettel:ker kertészkedésen:kertészkedés
+kerületének:kerület kesztek:keszt keverék:kevere kezdetétől:kezdet kezelhetik:kezelhet
+kezünküleg:kezünküleg kiadáscsökkentés:kiadáscsökkentés kialakítania:kialakítan
+kibocsátásához:kibocsátás kicsalogattuk:kicsalogatt kidekorálja:kidekorál
+kiegyenlítenünk:kiegyenlíten kielégítésben:kielégítés kijöttem:kijött kikiáltásos:kikiáltásos
+kikötőváros:kikötőváros kilesse:kiless kilépett:kilépet kimenetet:kimenet kimondott:kimondot
+kintlét:kintl kié:ki kipróbálhat:kipróbálh kirekesztett:kirekesztet kirándulásra:kirándulás
+kisdiákot:kisdia kishatalmi:kishatalm kislányok:kislány kisvártatva:kisvártatv
+kiszolgálófarmnak:kiszolgálófar kiszálláshoz:kiszállás kitaláltak:kitalált
+kiterjesztésnek:kiterjesztés kitöltése:kitöltés kiutalás:kiutalás kivizsgáló:kivizsgáló
+kivált:kivál kivételezett:kivételezet kiáll:kiáll kiáltványában:kiáltvány kiöblített:kiöblítet
+klippek:klipp kockát:koc kocsinkat:kocs kollekciós:kollekciós komfortosoké:komfortos komolyzenei:komolyzen
+kompromisszumokra:kompromisszum koncertélményem:koncertélmény konfliktusában:konfliktus konszern:konszer
+kontúrok:kontúr konzorciumban:konzorciu koprodukcióban:koprodukció korlátozhatja:korlátozhat
+kormánybiztossága:kormánybiztosság kormányzathoz:kormányzat korongjuk:korong
+korszerűsítési:korszerűsítés kosárlabdáról:kosárlabd krokodilpofájút:krokodilpofájú
+kulcskérdés:kulcskérdés kupamérkőzésén:kupamérkőzés kutatása:kutatás kutyájáról:kutyá
+kábelinfrastruktúrája:kábelinfrastruktúrá kárbaveszte:kárbaveszt kártétele:kártétel kéklik:kékl
+kényszernek:kényszer képeknél:kép képességű:képességű képmásának:képmás
+képviseltessem:képviseltess képzelőereje:képzelőere kérdezted:kérdezt
+kérdőjelezhető:kérdőjelezhető kértél:kértél késleltetnék:késleltetne készítenem:készíten
+készülve:készülv kételkednek:kétel kétszázan:kétszáz kezünkön:kez kézimunkával:kézimun
+kínlódva:kínlódv kísérel:kísérel kísérőzenéi:kísérőzen kívülállóra:kívülálló
+kórházba:kórház kőrestaurálási:kőrestaurálás kölnivizes:kölnivizes
+költségtérítést:költségtérítés kölyök:köly könyvemhez:könyv könyvtárakhoz:könyvtár
+könyvvásár:könyvvásár körökre:kör környezetemnek:környezet körvonalazódni:körvonalazódn
+körülményeitől:körülmény köszönettel:köszön kötelességemnek:kötelesség kötelezze:kötelezz
+kötvényeiket:kötvény kötöttségével:kötöttség követeléseik:követelés következtet:következt
+közük:köz közeledek:közeled közgazdász:közgazdász lebeszélni:lebeszéln
+lecsökkentheti:lecsökkenthet lefektette:lefektett lefényképeztük:lefényképezt legelemibb:legelemibb
+leggyakoribb:leggyakoribb legkiforrottabb:legkiforrottabb legnagyobbika:legnagyobb legszigorúbb:legszigorúbb
+legyen:legy legújabbváltozatára:legújabbváltozat lehetőségekre:lehetőség lejegyzendő:lejegyzendő
+lekapcsolja:lekapcsol leletek:lelet lelküket:lel lement:lemen lemeztartalomból:lemeztartal
+lendítése:lendítés lenéz:lenéz leragadtam:leragadt leszakadt:lesz leszármazott:leszármazot
+letartóztatásom:letartóztatás letétkezelőnél:letétkezelő levegőzök:levegőz lezuhanok:lezuhan
+leányvállalatra:leányvállalat leírást:leírás licencszerződésekben:licencszerződés
+listaállomány:listaállomány locsolták:locsolta lopta:lopt lovász:lovász lábaink:láb ládákon:láda
+lángol:lángol látná:látna látogatja:látogat látszólagos:látszólagos lázálom:lázál
+légtérbe:légtér lényeglátó:lényeglátó lépkedett:lépkedet létesített:létesítet
+lézerszike:lézersz lökdösődés:lökdösődés maffiaellenes:maffiaellenes magaslatán:magaslat
+magnózással:magnózás magyarázatuk:magyarázat magánházak:magánház magánzárkában:magánzár
+makulátlan:makulátl manővert:manőver maradványát:maradvány markába:mar matematizálás:matematizálás
+mechanizmusoknak:mechanizmus megadottnak:megadott megalapozhatja:megalapozhat megbecsülhetik:megbecsülhet
+megbolondul:megbolon megbízhatja:megbízhat megerősített:megerősítet megfelelőségi:megfelelőség
+megfogadta:megfogadt megfossza:megfossz meggyaláztak:meggyalázt meghajtott:meghajtot meghalnánk:meghalna
+meghatározottnak:meghatározott meghosszabbíthatja:meghosszabbíthat meghódítás:meghódítás
+megjelentetésének:megjelentetés megjelöléséről:megjelölés megkeresheti:megkereshet
+megkorbácsoltak:megkorbácsolt megkívánt:megkív megközelítése:megközelítés megleptek:meglept
+megmagyarázni:megmagyarázn megmászott:megmászot megnyilvánulása:megnyilvánulás megnyíltak:megnyílt
+megoldani:megoldan megosztani:megosztan megpróbálkozok:megpróbálkoz megrekedni:megrekedn
+megrohamozott:megrohamozot megsemmisítése:megsemmisítés megszegheti:megszeghet megszerzés:megszerzés
+megszárított:megszárítot megszűnésükig:megszűnés megsültünk:megsült megtanulhattam:megtanulhatt
+megtehet:megteh megtárgyalására:megtárgyalás megtörténtének:megtörtént
+megvalósításába:megvalósítás megvizsgálni:megvizsgáln
+megváltoztathatóságáról:megváltoztathatóság megvédelmezni:megvédelmezn
+megállapodásukat:megállapodás megállíthatatlanul:megállíthatatlan megérdemelném:megérdemelne
+megértést:megértés mikrochipeket:mikrochip milliósban:milliós mindenért:minden mindezt:mindez
+miniszoknyát:miniszokny mintáit:minta minősüljön:minősülj mobileszközök:mobileszköz
+mobiltársaságban:mobiltársaság mozduljon:mozdulj mozgóképszerkesztő:mozgóképszerkesztő mulatnak:mulat
+munkadarabot:munkadarab munkakapcsolatban:munkakapcsolat munkatársaimmal:munkatárs munkájukba:munka
+munkásosztály:munkásosztály mutatóujja:mutatóuj mákültetvényei:mákültetvény mása:más
+másodfokú:másodfokú másolják:másolja mávön:máv méhükben:méh mélyrepülését:mélyrepülés
+méreten:méret mérlegelésére:mérlegelés mérésében:mérés módonkénti:módonként módszerek:módszer
+múlthoz:múlt műfajok:műfaj működni:működn működőtőke-beáramlás:működőtőke-beáramlás
+műsoraik:műsor műtétre:műtét műveletről:művelet művészi:művész nagyságrendben:nagyságren
+nagyítás:nagyítás napjáig:nap nayári:nayár negyvenen:negyven objektíve:objektív perccel:perc
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

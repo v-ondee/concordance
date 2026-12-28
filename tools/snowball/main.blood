@@ -1,0 +1,57 @@
+namespace snowball
+
+// `maker SOURCE.sbl OUTPUT.blood LANGUAGE TITLE` writes the stemmer of a language.
+// `maker words SOURCE.sbl` prints words to test it on.
+// `maker pins LANGUAGE ORIGIN PAIRS.tsv OUTPUT.blood` writes its test from `word<tab>stem` lines.
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.NotFound } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let first = args.get(0)?
+        if first == "words" {
+            let program = parse(std.sys.Fs.read_text(args.get(1)?)?)?
+            std.sys.Stdio.write_out("${std.text.join(made_words(program, 80), "\n")}\n")?
+        } else if first == "pins" {
+            let pairs = std.sys.Fs.read_text(args.get(3)?)?
+            std.sys.write_text(args.get(4)?, pinned(args.get(1)?, args.get(2)?, pairs))?
+        } else {
+            write_stemmer(Request { from: first, to: args.get(1)?, language: args.get(2)?, title: args.get(3)? })?
+        }
+    }
+}
+
+priv struct Request {
+    from: str
+    to: str
+    language: str
+    title: str
+}
+
+priv fn write_stemmer(request: Request)
+    needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed }
+{
+    let program = parse(std.sys.Fs.read_text(request.from)?)?
+    let out: str = """
+namespace concordance.stem.LANGUAGE
+
+// Made by `tools/snowball` from `LANGUAGE.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of TITLE, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "LANGUAGE", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+
+""".replace("LANGUAGE", request.language).replace("TITLE", request.title).clone()
+    out.push(emit(move program))
+    std.sys.write_text(request.to, out)?
+}

@@ -1,0 +1,95 @@
+namespace search
+
+// `search [FOLDER] [--index FILE]` opens the screen; with words after the folder, it prints what
+// answers them and leaves.
+
+priv const SAMPLE: str = "examples/search/sample"
+
+priv struct Asked {
+    folder: str
+    saved: Option<str> = .None
+    line: str = ""
+}
+
+priv fn read_args(args: Vec<str>) -> Asked {
+    let asked = Asked { folder: SAMPLE.clone() }
+    let words: Vec<str> = []
+    let i: u64 = 0
+    while i < args.len() {
+        if args[i] == "--index" && i + 1 < args.len() {
+            asked.saved = .Some(args[i + 1].clone())
+            i += 2
+            continue
+        }
+        words.push(args[i].clone())
+        i += 1
+    }
+    if !words.is_empty() {
+        asked.folder = words[0].clone()
+        asked.line = std.text.join(words.slice(1, words.len()), " ")
+    }
+    asked
+}
+
+priv fn printed(library: Library, line: str) -> str {
+    let answer = ask(library, line)
+    let out: str = "${answer.total} found\n"
+    for id in answer.hits {
+        let page = library.pages[id].clone()
+        let cut = library.index.snippet(answer.query, "body", page.body, 12)
+        let part: str = page.body[cut.span.start..cut.span.end].clone()
+        let passage: str = part.replace("\n", " ")
+        out.push("\n${page.title}  (${page.path})\n  $passage\n")
+    }
+    out
+}
+
+priv fn screen(library: Library) -> u8 needs { std.sys.Env, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys } {
+    let config = tui.RunConfig { title: "concordance" }
+    let rt = tui.Runtime.new<Msg>(80, 24, ui.tokens.Theme.Dark, terminal.caps_from_env(), config)
+    let wake = terminal.WakeChannel.open()
+    defer terminal.WakeChannel.close(move wake)
+    let inbox = std.sync.Channel.new<Msg>(1)
+    defer std.sync.Channel.release(inbox)
+    let state = State.new(library, "")
+    let status = tui.run(
+        mut rt, mut state, config, wake, inbox,
+        { mut s, mut v => draw(library, mut s, mut v) },
+        { _, move _ => tui.Action.None },
+        { mut s, ev, rx => on_event(library, mut s, ev, rx) },
+    )
+    if status == 0 { 0 } else { 1 }
+}
+
+priv fn on_event(library: Library, mut state: State, ev: terminal.Event, rx: [u8]) -> tui.Action {
+    match ev {
+        .Key { code, mods, kind, key: _, us_key: _ } => {
+            if kind == terminal.KEY_RELEASE { .None } else { press(library, mut state, code, mods) }
+        },
+        .Paste { span } => {
+            let text = std.text.from_utf8_lossy(rx[span.off.to_u64()..span.off.to_u64() + span.len.to_u64()])
+            let _ = state.input.paste(text)
+            refresh(library, mut state)
+            .Redraw
+        },
+        _ => .None,
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys } {
+        let asked = read_args(std.os.args())
+        let library = try { open_library(asked.folder, asked.saved)? } catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("cannot read the folder `${asked.folder}`")
+                return 1
+            },
+        }
+        if asked.line.is_empty() {
+            screen(library)
+        } else {
+            try { std.sys.Stdio.write_out(printed(library, asked.line))? } catch { std.sys.IoError { .. } => return 1 }
+            0
+        }
+    }
+}

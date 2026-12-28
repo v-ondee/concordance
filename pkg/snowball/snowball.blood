@@ -1,0 +1,218 @@
+namespace concordance.snowball
+
+// What the stemmers made from Snowball's algorithms run on: a word, a cursor in it and the slice to be
+// replaced. The meaning of each operation is that of the Snowball runtime. Snowball is Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// A word being stemmed. Positions are bytes of UTF-8 and stand between characters.
+pub struct Word {
+    pub s: str
+    /// The cursor.
+    pub c: u64 = 0
+    /// Where forward reading stops.
+    pub l: u64 = 0
+    /// Where backward reading stops.
+    pub lb: u64 = 0
+    /// The ends of the slice.
+    pub bra: u64 = 0
+    pub ket: u64 = 0
+}
+
+pub fn Word.new(text: str) -> Word {
+    let s: str = text.clone()
+    let l = s.len()
+    Word { s: move s, l, ket: l }
+}
+
+priv fn continues(b: u8) -> bool { b >= 128 && b < 192 }
+
+/// How many characters the word has.
+pub fn Word.len(w: Word) -> i64 {
+    let n: i64 = 0
+    for i in 0..w.s.len() {
+        if !continues(w.s.byte(i)) { n += 1 }
+    }
+    n
+}
+
+/// One character on; false at the limit.
+pub fn Word.next(mut w: Word) -> bool {
+    if w.c >= w.l { return false }
+    w.c += 1
+    while w.c < w.l && continues(w.s.byte(w.c)) { w.c += 1 }
+    true
+}
+
+/// One character back; false at the limit.
+pub fn Word.next_b(mut w: Word) -> bool {
+    if w.c <= w.lb { return false }
+    w.c -= 1
+    while w.c > w.lb && continues(w.s.byte(w.c)) { w.c -= 1 }
+    true
+}
+
+/// `n` characters on; false, with the cursor where it was, when there are not so many.
+pub fn Word.hop(mut w: Word, n: i64) -> bool {
+    if n < 0 { return false }
+    let from = w.c
+    for _ in 0..n.to_u64() {
+        if !w.next() {
+            w.c = from
+            return false
+        }
+    }
+    true
+}
+
+pub fn Word.hop_b(mut w: Word, n: i64) -> bool {
+    if n < 0 { return false }
+    let from = w.c
+    for _ in 0..n.to_u64() {
+        if !w.next_b() {
+            w.c = from
+            return false
+        }
+    }
+    true
+}
+
+/// Passes `text` if it stands after the cursor.
+pub fn Word.eq(mut w: Word, text: str) -> bool {
+    let n = text.len()
+    if w.l < w.c + n { return false }
+    for i in 0..n {
+        if w.s.byte(w.c + i) != text.byte(i) { return false }
+    }
+    w.c += n
+    true
+}
+
+/// Passes `text` if it stands before the cursor.
+pub fn Word.eq_b(mut w: Word, text: str) -> bool {
+    let n = text.len()
+    if w.c < w.lb + n { return false }
+    let from = w.c - n
+    for i in 0..n {
+        if w.s.byte(from + i) != text.byte(i) { return false }
+    }
+    w.c = from
+    true
+}
+
+/// The character that starts at `at`, and where it ends.
+priv fn Word.after(w: Word, at: u64) -> (u32, u64) {
+    let first = w.s.byte(at).to_u32()
+    if first < 128 { return (first, at + 1) }
+    let more: u64 = if first >= 240 { 3 } else if first >= 224 { 2 } else { 1 }
+    let c: u32 = if first >= 240 { first - 240 } else if first >= 224 { first - 224 } else { first - 192 }
+    let i = at + 1
+    while i <= at + more && i < w.s.len() {
+        c = c * 64 + w.s.byte(i).to_u32() - 128
+        i += 1
+    }
+    (c, i)
+}
+
+/// Passes the next character if it is of the group.
+pub fn Word.in_group(mut w: Word, group: fn(u32) -> bool) -> bool {
+    if w.c >= w.l { return false }
+    let (c, end) = w.after(w.c)
+    if !group(c) { return false }
+    w.c = end
+    true
+}
+
+/// Passes the next character if it is not of the group.
+pub fn Word.out_group(mut w: Word, group: fn(u32) -> bool) -> bool {
+    if w.c >= w.l { return false }
+    let (c, end) = w.after(w.c)
+    if group(c) { return false }
+    w.c = end
+    true
+}
+
+priv fn Word.start_before(w: Word) -> u64 {
+    let at = w.c - 1
+    while at > w.lb && continues(w.s.byte(at)) { at -= 1 }
+    at
+}
+
+pub fn Word.in_group_b(mut w: Word, group: fn(u32) -> bool) -> bool {
+    if w.c <= w.lb { return false }
+    let at = w.start_before()
+    let (c, _) = w.after(at)
+    if !group(c) { return false }
+    w.c = at
+    true
+}
+
+pub fn Word.out_group_b(mut w: Word, group: fn(u32) -> bool) -> bool {
+    if w.c <= w.lb { return false }
+    let at = w.start_before()
+    let (c, _) = w.after(at)
+    if group(c) { return false }
+    w.c = at
+    true
+}
+
+/// Puts `text` in place of the bytes from `from` to `to`; the cursor and the limit move with what
+/// follows them.
+priv fn Word.put(mut w: Word, from: u64, to: u64, text: str) {
+    let out: str = w.s[0..from].clone()
+    out.push(text)
+    out.push(w.s[to..w.s.len()].clone())
+    let n = text.len()
+    w.l = w.l + n - (to - from)
+    if w.c >= to {
+        w.c = w.c + n - (to - from)
+    } else if w.c > from {
+        w.c = from
+    }
+    w.s = move out
+}
+
+/// Puts `text` in place of the slice.
+pub fn Word.replace_slice(mut w: Word, text: str) {
+    let from = std.num.min(w.bra, w.ket)
+    let to = std.num.min(std.num.max(w.bra, w.ket), w.s.len())
+    w.put(from, to, text)
+    w.ket = from + text.len()
+}
+
+/// Puts `text` at the cursor, which ends up after it; the ends of the slice at or after it move on.
+pub fn Word.insert(mut w: Word, text: str) {
+    let at = w.c
+    w.put(at, at, text)
+    if at <= w.bra { w.bra += text.len() }
+    if at <= w.ket { w.ket += text.len() }
+}
+
+/// Puts `text` in place of what is from the cursor to the limit, and leaves the cursor.
+pub fn Word.assign(mut w: Word, text: str) {
+    let at = w.c
+    w.put(at, w.l, text)
+    w.c = at
+}
+
+/// Puts `text` in place of what is from the backward limit to the cursor.
+pub fn Word.assign_b(mut w: Word, text: str) { w.put(w.lb, w.c, text) }
+
+/// What the slice holds.
+pub fn Word.slice(w: Word) -> str {
+    let out: str = w.s[w.bra..w.ket].clone()
+    out
+}
+
+/// Moves the cursor on to `mark`; false when it is past it.
+pub fn Word.to_mark(mut w: Word, mark: i64) -> bool {
+    if w.c.to_i64() > mark { return false }
+    w.c = mark.to_u64()
+    true
+}
+
+/// Moves the cursor back to `mark`; false when it is before it.
+pub fn Word.to_mark_b(mut w: Word, mark: i64) -> bool {
+    if w.c.to_i64() < mark { return false }
+    w.c = mark.to_u64()
+    true
+}

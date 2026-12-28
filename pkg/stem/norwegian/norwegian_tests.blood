@@ -1,0 +1,38 @@
+namespace concordance.stem.norwegian
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+eandea:eande enese:enes edesersede:edesers etppande:etpp ammeigende:amm ppandeane:ppande vtesene:vtes
+elsershetene:elsers edeppen:edepp heteneigheten:heten endesandear:endesande heteser:hetes indersheter:inders
+vppas:vppas legeiges:leg lovandeedes:lovande andeesendes:andees arersenes:arers enespphetenes:enespp
+asteigens:ast kapandehetens:kapande østesets:østes elegerset:elegers elovpphet:elovpp endeeigast:ende
+erandeers:erande hetenesess:hetenesess erserserte:erserser kkppert:kkppert giveigamm:giveigamm
+igandeind:igandeind sloveskap:sloveskap aneerskk:aneerskk heterpplt:heterpplt enseignk:enseignk
+sandeomm:sandeomm ltespp:ltespp haversv:haversv eigppøst:eigppøst hetsloveiggiv:hetsloveiggiv
+eneandehav:eneandehav asesskap:asesskap hetensersdt:hetensersd erteppvt:erteppv nkeigleg:nkeig
+skapandeeleg:skapande ligesig:liges aerseig:aers hetenepplig:hetenepp eseigelig:eseig etsandeels:etsandeel
+erteslov:erte ommerselov:ommers dtppslov:dtppslov eligeighetslov:eligeig
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

@@ -1,0 +1,198 @@
+namespace concordance
+
+// What one document goes before another by: the score, how the query was answered, and values. A
+// value is compared by the number it begins with and then by the rest of it, so that `9` comes before
+// `10` and `2026-12-28` before `2027`. One that begins with no number comes after those that do.
+
+/// What `search` puts documents in order by. Each is asked only where those before it are equal.
+pub enum Rule {
+    /// The better score first.
+    Score
+    /// The document that answers more of the words and phrases of the query first.
+    Words
+    /// The document that has more of the words of the query as they are written first: not only
+    /// longer, misspelled or in another form.
+    Exactness
+    /// The smaller value of this field first: the smallest, of a document that has several. A document
+    /// without one comes last.
+    Ascending(str)
+    /// The greater value first: the greatest, of a document that has several. A document without one
+    /// comes last.
+    Descending(str)
+}
+
+/// One end of a range of values.
+pub enum Bound {
+    /// There is no end here.
+    Open
+    /// Up to this value, itself too.
+    Including(str)
+    /// Up to this value, without it.
+    Excluding(str)
+}
+
+/// The number a value begins with: what it is, and how many bytes it is written in, none where there
+/// is no number.
+@derive(Copy)
+priv struct Numeral {
+    value: f64 = 0.0
+    len: u64 = 0
+}
+
+/// Where the digits that start at `from` end.
+priv fn digits_end(text: str, from: u64) -> u64 {
+    let at = from
+    while at < text.len() && text.byte(at) >= '0' && text.byte(at) <= '9' { at += 1 }
+    at
+}
+
+/// The number `text` begins with: a sign, digits, a fraction and a power of ten.
+priv fn numeral(text: str) -> Numeral {
+    let start: u64 = if text.len() > 0 && text.byte(0) == '-' { 1 } else { 0 }
+    let end = digits_end(text, start)
+    if end == start { return Numeral {} }
+    if end < text.len() && text.byte(end) == '.' {
+        let fraction = digits_end(text, end + 1)
+        if fraction > end + 1 { end = fraction }
+    }
+    if end < text.len() && text.byte(end) == 'e' {
+        let from = end + 1
+        if from < text.len() && (text.byte(from) == '-' || text.byte(from) == '+') { from += 1 }
+        let power = digits_end(text, from)
+        if power > from { end = power }
+    }
+    let written: str = text[0..end].clone()
+    let value = std.num.parse_f64(written) catch { std.Malformed { .. } => return Numeral {} }
+    Numeral { value, len: end }
+}
+
+/// Two whole numbers too large to be told apart as `f64`, by their digits.
+priv fn digits_order(a: str, b: str) -> std.Ordering {
+    let negative = a.byte(0) == '-'
+    if negative != (b.byte(0) == '-') { return std.Ordering.Equal }
+    let i: u64 = if negative { 1 } else { 0 }
+    let j = i
+    while i < a.len() && a.byte(i) == '0' { i += 1 }
+    while j < b.len() && b.byte(j) == '0' { j += 1 }
+    let order = (a.len() - i).cmp(b.len() - j)
+    if order == std.Ordering.Equal { order = a[i..a.len()].cmp(b[j..b.len()]) }
+    if !negative { return order }
+    match order {
+        .Less => .Greater,
+        .Greater => .Less,
+        .Equal => .Equal,
+    }
+}
+
+priv fn whole(number: str) -> bool { digits_end(number, if number.byte(0) == '-' { 1 } else { 0 }) == number.len() }
+
+/// The order of two folded values, each with the number it begins with.
+priv fn value_order(a: str, x: Numeral, b: str, y: Numeral) -> std.Ordering {
+    if x.len == 0 || y.len == 0 {
+        if x.len != 0 { return std.Ordering.Less }
+        if y.len != 0 { return std.Ordering.Greater }
+        return a.cmp(b)
+    }
+    if x.value < y.value { return std.Ordering.Less }
+    if x.value > y.value { return std.Ordering.Greater }
+    let first: str = a[0..x.len].clone()
+    let second: str = b[0..y.len].clone()
+    if whole(first) && whole(second) {
+        let order = digits_order(first, second)
+        if order != std.Ordering.Equal { return order }
+    }
+    a[x.len..a.len()].cmp(b[y.len..b.len()])
+}
+
+/// A bound made ready: its value folded.
+priv struct Limit {
+    open: bool = false
+    including: bool = false
+    text: str = ""
+    number: Numeral = Numeral {}
+}
+
+priv fn limit_of(bound: Bound) -> Limit {
+    match bound {
+        .Open => Limit { open: true },
+        .Including(value) => {
+            let text = fold(value)
+            let number = numeral(text)
+            Limit { including: true, text: move text, number }
+        }
+        .Excluding(value) => {
+            let text = fold(value)
+            let number = numeral(text)
+            Limit { text: move text, number }
+        }
+    }
+}
+
+/// Whether a value is on the inner side of an end of a range: `outer` is the order that leaves it
+/// out. A value is compared only with an end of its own kind, a number or not.
+priv fn within_end(text: str, number: Numeral, end: Limit, outer: std.Ordering) -> bool {
+    if end.open { return true }
+    if (number.len == 0) != (end.number.len == 0) { return false }
+    let order = value_order(text, number, end.text, end.number)
+    if order == std.Ordering.Equal { end.including } else { order != outer }
+}
+
+/// One rule made ready to compare the documents of an answer, by what each has, by slot.
+priv enum Key {
+    Score
+    /// The more the better.
+    Count(Vec<u64>)
+    /// The number in the pool of the value the document is put in order by, `UNHELD` for none.
+    Value { chosen: Vec<u32>, descending: bool }
+}
+
+/// A document slot and its score.
+@derive(Copy)
+priv struct Ranked {
+    slot: u64
+    score: f64
+}
+
+/// Better scores first.
+@inline(always)
+priv fn by_score(a: Ranked, b: Ranked) -> std.Ordering {
+    if a.score > b.score { std.Ordering.Less } else if a.score < b.score { std.Ordering.Greater } else { std.Ordering.Equal }
+}
+
+/// The order of the values two documents are put in order by; one without a value comes last
+/// either way.
+priv fn chosen_order(pool: Pool, a: u32, b: u32, descending: bool) -> std.Ordering {
+    if a == b { return std.Ordering.Equal }
+    if a == UNHELD { return std.Ordering.Greater }
+    if b == UNHELD { return std.Ordering.Less }
+    let first = if descending { b.to_u64() } else { a.to_u64() }
+    let second = if descending { a.to_u64() } else { b.to_u64() }
+    value_order(pool.texts[first], pool.numbers[first], pool.texts[second], pool.numbers[second])
+}
+
+/// The better score, then the order of the slots.
+@inline(always)
+priv fn by_slot(a: Ranked, b: Ranked) -> std.Ordering {
+    let order = by_score(a, b)
+    if order != std.Ordering.Equal { return order }
+    a.slot.cmp(b.slot)
+}
+
+/// What the rules say, and `by_slot` where they say nothing.
+@inline(always)
+priv fn better(pool: Pool, keys: Vec<Key>, a: Ranked, b: Ranked) -> std.Ordering {
+    if keys.is_empty() { return by_slot(a, b) }
+    by_keys(pool, keys, a, b)
+}
+
+priv fn by_keys(pool: Pool, keys: Vec<Key>, a: Ranked, b: Ranked) -> std.Ordering {
+    for key in keys {
+        let order = match key {
+            .Score => by_score(a, b),
+            .Count(counts) => counts[b.slot].cmp(counts[a.slot]),
+            .Value { chosen, descending } => chosen_order(pool, chosen[a.slot], chosen[b.slot], descending),
+        }
+        if order != std.Ordering.Equal { return order }
+    }
+    by_slot(a, b)
+}

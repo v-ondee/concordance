@@ -1,0 +1,50 @@
+namespace search
+
+priv fn library() -> Library {
+    let notes: Vec<Note> = [
+        read_note("kitchen/borscht.md", "# Борщ\nTags: soup, weekend\n\nСвёклу тушить отдельно.\n"),
+        read_note("garden/roses.md", "# Pruning roses\nTags: spring\n\nCut back in early spring.\n"),
+    ]
+    let pages: Vec<Page> = []
+    for note in notes { pages.push(Page { path: "${note.folder}/x", title: note.title.clone(), body: note.body.clone() }) }
+    Library { pages: move pages, index: index_of(notes) }
+}
+
+test "a note gives its title, tags and folder" {
+    let note = read_note("garden/roses.md", "# Pruning roses\nTags: spring, plants\n\nCut.\n")
+    assert note.title == "Pruning roses"
+    assert note.tags.len() == 2 && note.tags[1] == "plants"
+    assert note.folder == "garden"
+    assert note.body == "Cut.\n"
+}
+
+test "a file with no heading is titled by its name" {
+    assert read_note("a/quick.txt", "Slice.\n").title == "quick.txt"
+}
+
+test "a typo, a tag and another form find the note" {
+    let books = library()
+    assert ask(books, "prunning").total == 1
+    assert ask(books, "tag:soup").total == 1
+    assert ask(books, "свекла").total == 1
+    assert ask(books, "tag:soup roses").total == 0
+}
+
+test "the screen shows what is typed and opens a note" {
+    let books = library()
+    let state = State.new(books, "")
+    let app = tui.TestApp.new<Msg>(80, 24)
+    for letter in "spri".chars() { let _ = press(books, mut state, letter, 0) }
+    app.draw { mut v => draw(books, mut state, mut v) }
+    assert app.contains("Pruning roses")
+    assert app.contains("1 found")
+    let _ = press(books, mut state, terminal.KEY_ENTER, 0)
+    app.draw { mut v => draw(books, mut state, mut v) }
+    assert app.contains("Esc back")
+}
+
+test "a word is offered only if the filter leaves it something to find" {
+    let books = library()
+    assert ask(books, "tag:soup spr").completion is .None
+    assert ask(books, "tag:spring spr").completion is .Some(_)
+}

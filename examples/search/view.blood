@@ -1,0 +1,181 @@
+namespace search
+
+// The screen: the line that is typed, the notes that answer it and what they can be narrowed by;
+// Enter opens a note with every match marked.
+
+/// The colour of concordance, for what is found and what is chosen.
+priv const RED: u32 = 0xE0435A
+
+@derive(Copy)
+pub enum Msg { Nothing }
+
+pub struct State {
+    pub input: tui.TextInputState
+    pub answer: Answer
+    pub selected: u64
+    /// The note that is open, an index of `Library.pages`.
+    pub open: Option<u64>
+    /// The first line shown of the open note.
+    pub top: u64
+}
+
+pub fn State.new(library: Library, typed: str) -> State {
+    let answer = ask(library, typed)
+    let input = tui.TextInputState.single_line().with_text(typed.clone())
+    State { input: move input, answer: move answer, selected: 0, open: .None, top: 0 }
+}
+
+pub fn refresh(library: Library, mut state: State) {
+    state.answer = ask(library, state.input.text())
+    state.selected = 0
+}
+
+priv fn press_in_note(mut state: State, code: u32) {
+    if code == terminal.KEY_ESCAPE || code == terminal.KEY_ENTER { state.open = .None }
+    if code == terminal.KEY_UP && state.top > 0 { state.top -= 1 }
+    if code == terminal.KEY_DOWN { state.top += 1 }
+}
+
+/// One key pressed.
+pub fn press(library: Library, mut state: State, code: u32, mods: u8) -> tui.Action {
+    if mods & terminal.MOD_CTRL != 0 && code == 'c' { return .Quit }
+    if state.open is .Some(_) {
+        press_in_note(mut state, code)
+        return .Redraw
+    }
+    if code == terminal.KEY_ESCAPE {
+        if state.input.is_empty() { return .Quit }
+        state.input.clear()
+        refresh(library, mut state)
+    } else if code == terminal.KEY_UP {
+        if state.selected > 0 { state.selected -= 1 }
+    } else if code == terminal.KEY_DOWN {
+        if state.selected + 1 < state.answer.hits.len() { state.selected += 1 }
+    } else if code == terminal.KEY_ENTER {
+        if state.selected < state.answer.hits.len() {
+            state.open = .Some(state.answer.hits[state.selected])
+            state.top = 0
+        }
+    } else if code == terminal.KEY_TAB {
+        if state.answer.completion is .Some(line) {
+            state.input.set_text(line.clone())
+            refresh(library, mut state)
+        }
+    } else {
+        if state.input.handle_key(tui.KeyEvent { code, mods }) is .Changed { refresh(library, mut state) }
+    }
+    .Redraw
+}
+
+/// `text[from..to]` as spans of the open rich text, what lies in `marks` marked.
+priv fn flat(text: str, from: u64, to: u64) -> str {
+    let part: str = text[from..to].clone()
+    part.replace("\n", " ")
+}
+
+priv fn marked(mut v: tui.View<Msg>, text: str, from: u64, to: u64, marks: Vec<concordance.Span>) {
+    let mark = tui.Style { foreground: tui.Color.hex(0xF2ECDF), background: tui.Color.hex(0xBA132B), bold: true }
+    let at = from
+    for found in marks {
+        if found.end <= at || found.start >= to { continue }
+        let start = std.num.max(found.start, at)
+        let end = std.num.min(found.end, to)
+        if start > at { v.span(flat(text, at, start)) }
+        v.span(flat(text, start, end), mark)
+        at = end
+    }
+    if to > at { v.span(flat(text, at, to)) }
+}
+
+priv fn result(mut v: tui.View<Msg>, library: Library, state: State, at: u64) {
+    let page_id = state.answer.hits[at]
+    let page = library.pages[page_id].clone()
+    let chosen = at == state.selected
+    let pointer: str = if chosen { "▌ " } else { "  " }
+    let title_marks = library.index.highlight(state.answer.query, "title", page.title)
+    v.row(tui.Box { width: .Fill }) { mut v =>
+        v.text(pointer, tui.TextOptions { foreground: tui.Color.hex(RED) })
+        v.col(tui.Box { width: .Fill }) { mut v =>
+            v.rich(tui.TextOptions { width: .Fill, bold: true }) { mut v =>
+                marked(mut v, page.title, 0, page.title.len(), title_marks)
+                v.span("  ${page.path}", tui.Style { foreground: v.theme.faint.foreground })
+            }
+            let cut = library.index.snippet(state.answer.query, "body", page.body, 14)
+            v.rich(tui.TextOptions { width: .Fill, wrap: true }) { mut v =>
+                if cut.span.start > 0 { v.span("…") }
+                marked(mut v, page.body, cut.span.start, cut.span.end, cut.marks)
+                if cut.span.end < page.body.trim().len() { v.span("…") }
+            }
+        }
+    }
+    v.text(" ")
+}
+
+priv fn facets(mut v: tui.View<Msg>, name: str, of: Vec<concordance.Facet>) {
+    if of.is_empty() { return }
+    v.text(name, tui.TextOptions { bold: true })
+    for facet in of {
+        let value: str = if facet.value.is_empty() { "." } else { facet.value.clone() }
+        v.text("$value ${facet.count}", tui.TextOptions { foreground: v.theme.quiet.foreground })
+    }
+    v.text(" ")
+}
+
+priv fn open_note(mut v: tui.View<Msg>, library: Library, state: State, id: u64) {
+    let page = library.pages[id].clone()
+    v.text(page.title, tui.TextOptions { bold: true, foreground: tui.Color.hex(RED) })
+    v.text(page.path, tui.TextOptions { foreground: v.theme.faint.foreground })
+    v.text(" ")
+    let marks = library.index.highlight(state.answer.query, "body", page.body)
+    v.col(tui.Box { height: .Fill, width: .Fill, clip: true }) { mut v =>
+        let at: u64 = 0
+        let line: u64 = 0
+        for text in page.body.split("\n") {
+            let end = at + text.len()
+            if line >= state.top {
+                v.rich(tui.TextOptions { width: .Fill, wrap: true }) { mut v =>
+                    if text.is_empty() { v.span(" ") } else { marked(mut v, page.body, at, end, marks) }
+                }
+            }
+            at = end + 1
+            line += 1
+        }
+    }
+    v.text("↑↓ scroll · Esc back", tui.TextOptions { foreground: v.theme.faint.foreground })
+}
+
+pub fn draw(library: Library, mut state: State, mut v: tui.View<Msg>) {
+    v.col(tui.Box { width: .Fill, height: .Fill, padding: .all(1) }) { mut v =>
+        if state.open is .Some(id) {
+            open_note(mut v, library, state, id)
+            return
+        }
+        v.rich(tui.TextOptions {}) { mut v =>
+            v.span("concordance", tui.Style { foreground: tui.Color.hex(RED), bold: true })
+            v.span("  ${library.pages.len()} notes", tui.Style { foreground: v.theme.faint.foreground })
+        }
+        tui.text_input_themed(mut v, "line", mut state.input, "search: words, \"a phrase\", tag:soup, -word", tui.TextInputOptions { border: .Rounded })
+        let status: str = if state.answer.notes.is_empty() {
+            "${state.answer.total} found"
+        } else {
+            "${state.answer.total} found · ${std.text.join(state.answer.notes, " · ")}"
+        }
+        v.text(status, tui.TextOptions { foreground: v.theme.quiet.foreground })
+        v.text(" ")
+        v.row(tui.Box { width: .Fill, height: .Fill, gap: 2 }) { mut v =>
+            v.col(tui.Box { width: .Fill, height: .Fill, clip: true }) { mut v =>
+                for at in 0..state.answer.hits.len() { result(mut v, library, state, at) }
+                if state.answer.hits.is_empty() { v.text("Nothing found.") }
+            }
+            v.col(tui.Box { width: tui.Sizing.fixed(18), height: .Fill, clip: true }) { mut v =>
+                facets(mut v, "folders", state.answer.folders)
+                facets(mut v, "tags", state.answer.tags)
+            }
+        }
+        let tab: str = match state.answer.completion {
+            .Some(line) => "Tab: $line · ",
+            .None => "",
+        }
+        v.text("$tab↑↓ choose · Enter open · Esc clear/quit", tui.TextOptions { foreground: v.theme.faint.foreground })
+    }
+}

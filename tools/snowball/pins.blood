@@ -1,0 +1,87 @@
+namespace snowball
+
+// The tests of a generated package: pairs of a word and its stem.
+
+/// Words put together from the strings the algorithm looks for, so that its rules are met without
+/// taking words from anyone's vocabulary.
+pub fn made_words(program: Program, count: u64) -> Vec<str> {
+    let seen: Set<str> = Set.new()
+    let endings: Vec<str> = []
+    for among in program.amongs {
+        for case in among.cases {
+            if !case.text.is_empty() && seen.insert(case.text.clone()) { endings.push(case.text.clone()) }
+        }
+    }
+    let out: Vec<str> = []
+    let n = endings.len()
+    if n == 0 { return out }
+    let made: Set<str> = Set.new()
+    for k in 0..count {
+        let word: str = "${endings[(k * 7 + 1) % n]}${endings[(k * 11 + 3) % n]}${endings[k % n]}"
+        if made.insert(word.clone()) { out.push(move word) }
+    }
+    out
+}
+
+/// Whether a pair can be written in the list of a test.
+priv fn writable(part: str) -> bool {
+    !part.is_empty() && !part.contains(" ") && !part.contains(":") && !part.contains("\"") && !part.contains("\\") && !part.contains("$$")
+}
+
+/// The pairs, several to a line.
+priv fn listed(pairs: str) -> str {
+    let out: str = ""
+    let line: str = ""
+    for row in pairs.lines() {
+        let parts = row.split("\t")
+        if parts.len() != 2 || !writable(parts[0]) || !writable(parts[1]) { continue }
+        let pair: str = "${parts[0]}:${parts[1]}"
+        if !line.is_empty() && line.len() + pair.len() > 110 {
+            out.push("$line\n")
+            line = ""
+        }
+        if !line.is_empty() { line.push(" ") }
+        line.push(pair)
+    }
+    if !line.is_empty() { out.push("$line\n") }
+    out
+}
+
+/// The test file of a package; `origin` says where the words are from.
+pub fn pinned(language: str, origin: str, pairs: str) -> str {
+    let out: str = """
+namespace concordance.stem.LANGUAGE
+
+// Made by `tools/snowball/check.sh`: do not edit.
+ORIGIN
+
+priv const PAIRS: str = \"""
+""".replace("LANGUAGE", language).replace("ORIGIN", origin).clone()
+    // A block string does not keep the line its quotes stand on.
+    if !out.ends_with("\n") { out.push("\n") }
+    out.push(listed(pairs))
+    out.push("""
+\"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}
+""")
+    out
+}

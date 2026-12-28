@@ -1,0 +1,46 @@
+namespace concordance.stem.esperanto
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// The words are put together from the strings the algorithm looks for, and their stems are what it
+// gave after it matched its whole vocabulary.
+
+priv const PAIRS: str = """
+gxjxcx:ĝĵĉ íygx:iyĝ -hihx:-hiĥ ciŝijx:ciŝiĵ libaldsx:libaldŝ ŝitutĉirkux:ŝitutĉirkŭ
+ankorhalelujaá:ankorhalelujaa hodiminusé:hodiminuse preskkelkí:preskkelki disdeoó:disdeoo
+hosanasxú:hosanaŝu maltre-q:maltre-q duiliw:duiliw multŝlix:multŝlix anĉirky:anĉirky jaliu-:jaliu-
+sxholaas:ŝhola qmuui:qmuui ismultis:ismult hiojos:hioj niuxu:niŭ adiasus:adias apeniŝici:apeniŝic
+malbaldvigi:malbaldvig unuhierĝi:unuhierĝ eldeunuhi:eldeunuh malĉihosanaili:malĉihosanail
+muuohoiŝi:muuohoiŝ deknenivi:dekneniv tojnli:tojnl oámalŝi:oamalŝi cximi:ĉim éivini:eivini
+yadioni:yadioni ushodiri:ushodir iviahasi:iviahas sihuraŝi:sihuraŝ anktamenŝli:anktamenŝl
+hiersamtvi:hiersamtv postmorgonadi:postmorgonad dirlididiéalmen:dirlididiealmen holaisamb:holaisamb
+maltraliank:maltraliank uhualmenankor:uhualmenankor kelkkontranstat:kelkkontranstat
+ajnamenantaŭhier:ajnamenantaŭhier onĥaĥaapen:onĥaĥaap jxuhubald:ĵuhubald útĉirk:utĉirk ijhier:ijhier
+ĝiíhodi:ĝiihodi mioskontr:mioskontr vimalŝikvaz:vimalŝikvaz antaŭhierambmalbald:antaŭhierambmalbald
+kvazkvazmalgr:kvazkvazmalgr aliudirlididimorg:aliudirlididimorg ekdemalĉipostmorg:ekdemalĉipostmorg
+ĥaĥadupresk:ĥaĥadupresk minusatutĉirk:minusatutĉirk centjnaliu:centjnali samtóunu:samtounu enuaha:enuah
+nmiamen:nmiam áankdirlididi:aankdirlididi xmalbalddisde:xmalbalddisde udisdeehe:udisdeeh
+iŝimalkajekde:iŝimalkajekd ritrielde:ritrield ambajhaha:ambajhah ĉirknhaleluja:ĉirknhaleluj
+morgúhola:morguhola amenushosana:amenushosan halelujanihura:halelujanihur malpliankorĥaĥa:malpliankorĥaĥ
+tamenmalgrmalĉi:tamenmalgrmalĉ kehemalkaj:kehemalk ajmalplimalpli:ajmalplimalpl ojncentmaltra:ojncentmaltr
+hxajnmaltre:ĥajnmaltr ócxmaltro:oĉmaltro
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

@@ -1,0 +1,9 @@
+/// `concordance.stem.finnish`: the Snowball stemmer of Finnish for `concordance`.
+Package {
+    name: "concordance.stem.finnish"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    deps: [Dep { name: "concordance", caps: [] }, Dep { name: "concordance.snowball", caps: [] }]
+    test_deps: []
+}

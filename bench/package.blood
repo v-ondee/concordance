@@ -1,0 +1,11 @@
+/// Benchmarks of `concordance` on generated collections. Not part of the library.
+Package {
+    name: "bench"
+    src: "."
+    caps: [.Env, .Stdio]
+    deps: [
+        Dep { name: "concordance", caps: [] }
+        Dep { name: "concordance.stem.english", caps: [] }
+        Dep { name: "concordance.stem.russian", caps: [] }
+    ]
+}

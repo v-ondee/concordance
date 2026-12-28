@@ -1,0 +1,35 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blood
+        env:
+          VERSION: 0.0.24
+          HOST: linux-x86_64
+        run: |
+          set -eu
+          archive="blood-$VERSION-$HOST.tar.gz"
+          base="https://github.com/anomalyco/blood/releases/download/v$VERSION"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$archive"
+          curl -fsSLO "$base/SHA256SUMS.txt"
+          grep "  $archive\$" SHA256SUMS.txt | shasum -a 256 -c -
+          mkdir blood
+          tar -xzf "$archive" -C blood
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      # The packages of Blood that the example and the tests use are not part of the toolchain.
+      - run: blood pkg fetch
+      - run: blood test
+      - run: blood check
+      - run: blood lint
+      - run: blood build search.main -o "$RUNNER_TEMP/search"

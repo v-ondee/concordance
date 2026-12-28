@@ -1,0 +1,85 @@
+namespace concordance
+
+// Edit distance over the sorted words. Neighbouring words share their beginnings, so the rows of the
+// table computed for one word are reused for the next; and once a beginning is too far from the word
+// asked for, every word that has it is passed over.
+
+fn scalars(text: str) -> Vec<std.text.Char> {
+    let out: Vec<std.text.Char> = []
+    for c in text.chars() { out.push(c) }
+    out
+}
+
+/// How many bytes a character takes in a `str`.
+fn bytes_of(c: std.text.Char) -> u64 { if c < 0x80 { 1 } else if c < 0x800 { 2 } else if c < 0x10000 { 3 } else { 4 } }
+
+/// Writes the row of the character `c`, the one after the `i` whose rows stand, over any that
+/// followed them; gives the least distance in it.
+priv fn next_row(mut rows: Vec<u64>, wanted: Vec<std.text.Char>, c: std.text.Char, i: u64) -> u64 {
+    let width = wanted.len() + 1
+    rows.truncate((i + 1) * width)
+    let above = i * width
+    rows.push(i + 1)
+    let best = i + 1
+    for j in 1..width {
+        let change: u64 = if c == wanted[j - 1] { 0 } else { 1 }
+        let left = rows[above + width + j - 1]
+        let d = std.num.min(std.num.min(rows[above + j] + 1, left + 1), rows[above + j - 1] + change)
+        best = std.num.min(best, d)
+        rows.push(d)
+    }
+    best
+}
+
+/// Whether `have` is within `limit` edits of `wanted`.
+fn within(have: Vec<std.text.Char>, wanted: Vec<std.text.Char>, limit: u64) -> bool {
+    if have.len().saturating_sub(wanted.len()) > limit || wanted.len().saturating_sub(have.len()) > limit { return false }
+    let rows: Vec<u64> = []
+    for j in 0..=wanted.len() { rows.push(j) }
+    for i in 0..have.len() {
+        if next_row(mut rows, wanted, have[i], i) > limit { return false }
+    }
+    rows[rows.len() - 1] <= limit
+}
+
+/// The words of the lexicon within `limit` edits of `word`, each with its distance, in order.
+fn near(lexicon: Lexicon, word: str, limit: u64) -> Vec<(u64, u64)> {
+    let wanted = scalars(word)
+    let width = wanted.len() + 1
+    let out: Vec<(u64, u64)> = []
+    // The row for i characters starts at i * width: the distances from the first i characters of
+    // `path` to the beginnings of `wanted`.
+    let rows: Vec<u64> = []
+    for j in 0..width { rows.push(j) }
+    let path: Vec<std.text.Char> = []
+    let place = Place { block: 0, at: 0 }
+    while lexicon.here(place) is .Some(slot) {
+        let have = lexicon.words[slot].clone()
+        let i: u64 = 0
+        let bytes: u64 = 0
+        // Whether the beginning read so far is already too far.
+        let passed = for c in have.chars() {
+            bytes += bytes_of(c)
+            if i < path.len() && path[i] == c {
+                i += 1
+                continue
+            }
+            path.truncate(i)
+            path.push(c)
+            let best = next_row(mut rows, wanted, c, i)
+            i += 1
+            if best > limit { break true }
+        } else {
+            false
+        }
+        if passed {
+            let beginning: str = have[0..bytes].clone()
+            place = lexicon.first({ w => w.starts_with(beginning) || w.cmp(beginning) == std.Ordering.Less })
+        } else {
+            let d = rows[i * width + wanted.len()]
+            if d <= limit { out.push((slot, d)) }
+            place = lexicon.after(place)
+        }
+    }
+    out
+}

@@ -1,0 +1,125 @@
+namespace bench
+
+// What the numbers of `blood bench` are about, for one size: `blood run bench.main -- 10000`.
+// Memory is how much the process grew while the index was built, the documents already being there;
+// so one process measures one size. Times are the mean of a few runs; `blood bench` is the careful
+// measurement.
+
+/// Milliseconds since `start`.
+priv fn since(start: u64) -> f64 { (std.perf.now_ns() - start).to_f64() / 1000000.0 }
+
+priv const REPEATS: u64 = 5
+priv const REPLACED: u64 = 200
+
+/// What may follow each of a few things typed: in all documents, in those `narrow` lets through, and
+/// in none, which is the worst a filter can do, as every word that may come is then read through.
+priv fn suggestions(index: concordance.Index<u64, Article>, narrow: concordance.Filter, mut out: str) {
+    let syllable: str = word(40)
+    let start_of: str = syllable[0..2].clone()
+    let two: str = "${word(0)} "
+    for typed in [move start_of, syllable.clone(), two.clone(), "${two}${word(1)}", "${word(500)} "] {
+        let asking = std.perf.now_ns()
+        let hits: u64 = 0
+        for _ in 0..REPEATS { hits = index.suggest(typed, 10, .All([])).len().black_box() }
+        out.push("suggest '$typed': ${since(asking) / REPEATS.to_f64()} ms, $hits")
+        let narrowed = std.perf.now_ns()
+        for _ in 0..REPEATS { hits = index.suggest(typed, 10, narrow).len().black_box() }
+        out.push("; filtered: ${since(narrowed) / REPEATS.to_f64()} ms, $hits")
+        let shut = std.perf.now_ns()
+        for _ in 0..REPEATS { hits = index.suggest(typed, 10, .Any([])).len().black_box() }
+        out.push("; nothing passes: ${since(shut) / REPEATS.to_f64()} ms\n")
+    }
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow, std.NotFound } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let size = std.num.parse_u64(args.get(0)?)?
+        let made: Vec<Article> = []
+        let text_bytes: u64 = 0
+        let tokens: u64 = 0
+        for id in 0..size {
+            let one = article(id)
+            text_bytes += one.title.len() + one.body.len()
+            tokens += concordance.words(one.title).len() + concordance.words(one.body).len()
+            made.push(move one)
+        }
+        let before = std.perf.rss_bytes() ?? 0
+        let start = std.perf.now_ns()
+        let index: concordance.Index<u64, Article> = concordance.Index.new(concordance.Analyzer.words())
+        for id in 0..size { index.add(id, made[id]) }
+        let built = since(start)
+        let grown = (std.perf.rss_bytes() ?? 0) - before
+        let out: str = "documents $size, words $tokens, different ${index.word_count()}, text ${text_bytes / 1024} KiB, index ${grown / 1024} KiB\nbuild: $built ms\n"
+        for asked in all_queries() {
+            let from = std.perf.now_ns()
+            let hits: u64 = 0
+            for _ in 0..REPEATS { hits = index.find(asked.query, .All([])).len().black_box() }
+            out.push("${asked.name}: ${since(from) / REPEATS.to_f64()} ms, $hits hits")
+            let paged = std.perf.now_ns()
+            for _ in 0..REPEATS { hits = index.search(asked.query, concordance.Options {}).total.black_box() }
+            out.push("; best ten: ${since(paged) / REPEATS.to_f64()} ms\n")
+        }
+        let narrow: concordance.Filter = .Is { field: Article.Field.kind.as_str(), value: "kind3" }
+        let under: concordance.Filter = .Under { field: Article.Field.tag.as_str(), path: "area3" }
+        let ids = index.ids()
+        let filtering = std.perf.now_ns()
+        let hits: u64 = 0
+        for _ in 0..REPEATS { hits = index.find(exact(), narrow).len().black_box() }
+        out.push("find_filtered: ${since(filtering) / REPEATS.to_f64()} ms, $hits hits\n")
+        let listing = std.perf.now_ns()
+        for _ in 0..REPEATS { hits = index.matching(under).len().black_box() }
+        out.push("matching: ${since(listing) / REPEATS.to_f64()} ms, $hits hits\n")
+        let counting = std.perf.now_ns()
+        for _ in 0..REPEATS { hits = index.facets(ids, "tag", 10).len().black_box() }
+        out.push("facets: ${since(counting) / REPEATS.to_f64()} ms, $hits values\n")
+        let one = article(size)
+        let from = std.perf.now_ns()
+        for _ in 0..REPEATS {
+            index.add(size, one)
+            let _ = index.remove(size)
+        }
+        let edited = since(from) / REPEATS.to_f64()
+        // The index is used after the clock stops, so that freeing it is not counted above.
+        out.push("add_remove: $edited ms, ${index.len()} documents left\n")
+        // Documents from all over the collection, not the last one added.
+        let replacing = std.perf.now_ns()
+        for i in 0..REPLACED { index.add(i * 7919 % size, made[i * 104729 % size]) }
+        out.push("replace: ${since(replacing) / REPLACED.to_f64()} ms\n")
+        let saving = std.perf.now_ns()
+        let bytes: Vec<u8> = []
+        for _ in 0..REPEATS { bytes = index.to_bytes() }
+        out.push("to_bytes: ${since(saving) / REPEATS.to_f64()} ms, ${bytes.len() / 1024} KiB\n")
+        let loading = std.perf.now_ns()
+        for _ in 0..REPEATS {
+            let .Ok(back) = try concordance.Index.from_bytes<u64, Article>(bytes.view_of(), concordance.Analyzer.words()) else { assert false }
+            hits = back.len().black_box()
+        }
+        // Each loaded index is dropped inside the clock, as is told below on its own.
+        out.push("from_bytes: ${since(loading) / REPEATS.to_f64()} ms, $hits documents\n")
+        // The best ten as a program shows them: a passage of each body, and its marks.
+        let shown = index.search(exact_common(), concordance.Options {})
+        let cutting = std.perf.now_ns()
+        for _ in 0..REPEATS * 40 {
+            hits = 0
+            for hit in shown.hits { hits += index.snippet(exact_common(), "body", made[hit.id].body, 30).marks.len() }
+        }
+        out.push("snippets of ten: ${since(cutting) / (REPEATS * 40).to_f64()} ms, $hits marks\n")
+        suggestions(index, narrow, mut out)
+        // With everything the analyzer has for Russian and English.
+        let languages = concordance.Analyzer.words()
+        languages.stems = [concordance.stem.russian.stemmer(), concordance.stem.english.stemmer()]
+        let stemming = std.perf.now_ns()
+        let stemmed: concordance.Index<u64, Article> = concordance.Index.new(languages)
+        for id in 0..size { stemmed.add(id, made[id]) }
+        out.push("build with stemmers: ${since(stemming)} ms\n")
+        let asking = std.perf.now_ns()
+        for _ in 0..REPEATS * 100 { hits = stemmed.search(exact(), concordance.Options {}).total.black_box() }
+        out.push("a word with its forms, best ten: ${since(asking) / (REPEATS * 100).to_f64()} ms, $hits hits\n")
+        let dropping = std.perf.now_ns()
+        let gone = move index
+        let _ = gone.len()
+        out.push("drop the index: ${since(dropping)} ms\n")
+        std.sys.Stdio.write_out(out)?
+    }
+}

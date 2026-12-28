@@ -1,0 +1,318 @@
+namespace concordance.stem.sesotho
+
+// Made by `tools/snowball` from `sesotho.sbl` of snowballstem/snowball: do not edit. Copyright (c)
+// 2001 Dr Martin Porter and others, under the BSD 3-clause license in LICENSE beside this file.
+
+/// The stemmer of Sesotho, for `concordance.Analyzer.stems`.
+pub fn stemmer() -> concordance.Stemmer { concordance.Stemmer { name: "sesotho", stem: stem } }
+
+/// The stem of a folded word: what its forms share.
+pub fn stem(word: str) -> str {
+    let w = concordance.snowball.Word.new(word)
+    let v = Vars {}
+    let _ = r_stem(mut w, mut v)
+    let out: str = w.s.clone()
+    out
+}
+
+/// The integers, booleans and strings of the algorithm.
+@derive(Copy)
+priv struct Vars {
+    i_pV: i64 = 0
+}
+
+priv fn g_v(c: u32) -> bool {
+    c == 97
+        || c == 101
+        || c == 105
+        || c == 111
+        || c == 117
+}
+
+priv fn among_0(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c < w.l {
+        let byte = w.s.byte(w.c)
+        if byte == 98 {
+            if w.eq("boi") {
+                return 1
+            }
+            if w.eq("ba") {
+                return 1
+            }
+        }
+        else if byte == 108 {
+            if w.eq("le") {
+                return 1
+            }
+            if w.eq("li") {
+                return 1
+            }
+        }
+        else if byte == 109 {
+            if w.eq("mo") {
+                return 1
+            }
+            if w.eq("me") {
+                return 1
+            }
+            if w.eq("ma") {
+                return 1
+            }
+        }
+        else if byte == 115 {
+            if w.eq("se") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_1(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("isa") {
+                return 1
+            }
+            if w.eq_b("ela") {
+                return 1
+            }
+            if w.eq_b("wa") {
+                return 1
+            }
+            if w.eq_b("a") {
+                return 1
+            }
+        }
+        else if byte == 101 {
+            if w.eq_b("etse") {
+                return 1
+            }
+            if w.eq_b("ile") {
+                return 1
+            }
+        }
+        else if byte == 103 {
+            if w.eq_b("ang") {
+                return 1
+            }
+            if w.eq_b("ong") {
+                return 1
+            }
+            if w.eq_b("eng") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn among_2(mut w: concordance.snowball.Word, mut v: Vars) -> u64 {
+    if w.c > w.lb {
+        let byte = w.s.byte(w.c - 1)
+        if byte == 97 {
+            if w.eq_b("nyana") {
+                return 1
+            }
+            if w.eq_b("ana") {
+                return 1
+            }
+            if w.eq_b("oa") {
+                return 1
+            }
+        }
+        else if byte == 105 {
+            if w.eq_b("i") {
+                return 1
+            }
+        }
+        else if byte == 111 {
+            if w.eq_b("ano") {
+                return 1
+            }
+        }
+    }
+    0
+}
+
+priv fn r_mark_regions(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    ({
+        let m1 = w.c
+        let m2 = (loop {
+            let m3 = w.c
+            if w.in_group(g_v) {
+                break true
+            }
+            w.c = m3
+            if !w.next() { break false }
+        }
+            && {
+            v.i_pV = w.c.to_i64()
+            true
+        })
+        if m2 { w.c = m1 }
+        m2
+    }
+        && {
+        let m4 = w.c
+        let m5 = (w.hop(2)
+            && {
+            let m6 = w.c
+            let _ = ((w.c.to_i64() > v.i_pV)
+                && {
+                v.i_pV = w.c.to_i64()
+                true
+            })
+            w.c = m6
+            true
+        })
+        if m5 { w.c = m4 }
+        m5
+    })
+}
+
+priv fn r_remove_noun_prefixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a0: u64 = 0
+    ({
+        w.bra = w.c
+        true
+    }
+        && {
+        a0 = among_0(mut w, mut v)
+        a0 != 0
+    }
+        && {
+        w.ket = w.c
+        true
+    }
+        && a0 != 0
+        && {
+        let m1 = w.c
+        let m2 = (w.next()
+            && {
+            let m3 = w.c
+            if (w.c >= w.l) {
+                false
+            } else {
+                w.c = m3
+                true
+            }
+        })
+        if m2 { w.c = m1 }
+        m2
+    }
+        && loop {
+        let m4 = w.c
+        if w.in_group(g_v) {
+            break true
+        }
+        w.c = m4
+        if !w.next() { break false }
+    }
+        && {
+        w.replace_slice("")
+        true
+    })
+}
+
+priv fn r_remove_verb_suffixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a1: u64 = 0
+    {
+        let m1 = w.l - w.c
+        if !(w.to_mark_b(v.i_pV)) {
+            false
+        } else {
+            let m3 = w.lb
+            w.lb = w.c
+            w.c = w.l - m1
+            let m2 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a1 = among_1(mut w, mut v)
+                a1 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a1 {
+                1 => {
+                    w.replace_slice("")
+                    true
+                },
+                _ => false,
+            })
+            w.lb = m3
+            m2
+        }
+    }
+}
+
+priv fn r_remove_nominal_suffixes(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    let a2: u64 = 0
+    {
+        let m1 = w.l - w.c
+        if !(w.to_mark_b(v.i_pV)) {
+            false
+        } else {
+            let m3 = w.lb
+            w.lb = w.c
+            w.c = w.l - m1
+            let m2 = ({
+                w.ket = w.c
+                true
+            }
+                && {
+                a2 = among_2(mut w, mut v)
+                a2 != 0
+            }
+                && {
+                w.bra = w.c
+                true
+            }
+                && match a2 {
+                1 => {
+                    w.replace_slice("")
+                    true
+                },
+                _ => false,
+            })
+            w.lb = m3
+            m2
+        }
+    }
+}
+
+priv fn r_stem(mut w: concordance.snowball.Word, mut v: Vars) -> bool {
+    (r_mark_regions(mut w, mut v)
+        && {
+        let m1 = w.lb
+        w.lb = w.c
+        w.c = w.l
+        let m2 = ({
+            let m3 = w.l - w.c
+            let _ = r_remove_nominal_suffixes(mut w, mut v)
+            w.c = w.l - m3
+            true
+        }
+            && {
+            let m4 = w.l - w.c
+            let _ = r_remove_verb_suffixes(mut w, mut v)
+            w.c = w.l - m4
+            true
+        })
+        w.c = w.lb
+        w.lb = m1
+        m2
+    }
+        && {
+        let m5 = w.c
+        let _ = r_remove_noun_prefixes(mut w, mut v)
+        w.c = m5
+        true
+    })
+}
+

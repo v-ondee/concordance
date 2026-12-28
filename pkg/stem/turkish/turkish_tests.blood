@@ -1,0 +1,107 @@
+namespace concordance.stem.turkish
+
+// Made by `tools/snowball/check.sh`: do not edit.
+// Every few hundredth word of the vocabulary of snowballstem/snowball-data with its stem,
+// Copyright (c) 2001 Dr Martin Porter and 2004, 2005 Richard Boulton, under the BSD 3-clause license
+// in LICENSE beside this file.
+
+priv const PAIRS: str = """
+a:a acty:acty adayımıza:aday afganistan'la:afganis ait:ait akova:akov akýþýnýn:akýþýnýn alanda:ala
+alençon:alenço almamaları:almama altındakilere:alt alınış:alınış ambulansın:ambula ancakbu:ancakbu
+anlatmadan:anlatma anlıyorum:anlıyor anıtkabir'i:anıtkabir arandıkları:arandık ard:ard arsasý:arsasý
+artırılmasını:artırılma asirlik:asirlik atakent'te:atakent atlı:atlı atışlarıyla:atış ayaklar:ayak
+aylığa:aylık ayırabilecekler:ayırabilecek açacağız:açacak açıklamayan:açıklamaya
+aþýndýrýlmasýna:aþýndýrýlmasýna aılem:aıle babamýzdan:babamýz bakanlarlada:bakanlarla
+bakıyorlar:bakıyor bankaoğlu:bankaoğlu basanlara:basan batmanlılar:batmanlı baþaracaðým:baþaracaðý
+bağımlılığımızın:bağımlılık başka':başka başlatacakları:başlatacak başvurularının:başvuru
+beklediğini:bekledik belediyesi'nin:belediyes belirtilmiş:belirtil berfireh:berfireh beyinden:bey
+bildirilmişti:bildirilmiş bilinmektedir:bilinmek biodiversity:biodiversity birleştirilmesiyle:birleştirilme
+bitmişti:bitmiş bollaştı:bollaş bosnaköy:bosnaköy bozuntuya:bozuntu brokratik:brokratik
+buldozerlerle:buldozer bulunmayışı:bulunmayış burnundan:burn bölük:bölük bütünlüğün:bütünlük
+bılerek:bılerek bıçağın:bıçak candaryavuz:candaryavuz cefakar:cefakar cevaplardır:cevap ciddidir:ciddi
+college:collegi cuma':ç dairesini:daire danış'den:danış davranıştı:davranış
+dağıtımını:dağıtım delhi'deki:delhi demokratlarla:demokrat denizi'nin:de derinliklerine:derinlik
+detaylar:detay dezenformasyon:dezenformasyo değinecek:değinecek dialog:dialogu dinamitler:dinamit
+direnme:direnme dizginleri:dizgin dokuz:dok donanımları:donanım doğmuştur:dok dupont:dupont
+durumundadır'':durum duyuracağız:duyuracak dönemiyle:dönem döþeneceðini:döþeneceð
+düzenlenmesinde:düzenlenme düştüğümüz:düştük düşüverdi:düşüver ed:ed
+edilinebilecek:edilinebilecek efsaneye:efsane ekonomi:ekono elemelerinin:eleme emekle:emek endeksleri:endeks
+entegre:entegre eriyor:eriyor esaslı:esaslı etiği:etik etmeyecektir:etmeyecek evcıl:evcıl
+extraordinary:extraordinary eğitimlerle:eğit fabrikası'na:fabrikas farmastotik:farmastotik
+felaketzedelerin:felaketzede fifanın:fifa finlandiyanın:finlandiya fonun:fo frenlemeye:frenleme
+fırsatlarını:fırsat gaspedilen:gaspedile gebe:gep geleneklerinin:gelenek geliştirirseniz:geliştirir
+genişleten:genişle gerekçesine:gerekçe gerçekleştirilmemesi:gerçekleştirilmemes getirseydi:getirse
+geçirdiğim:geçirdik gfco:gfco girdabın:girdap girmesine:girme gişede:gişe gribine:grip gurur:gurur
+gönderildiği:gönderildik görevlendirildi:görevlendiril görünmüş':gör görüşülmesine:görüşülme
+götürdüklerine:götürdük gözümüz:göz gümüşsoy:gümüşsoy güreşseverlerin:güreşsever
+güçlendirme:güçlendirme haddini:haddı haklarını:hak hamilton'ı:hamilto harekatına:harekat
+hastalýðý:hastalýðý hatırlayacakları:hatırlayacak hayli:hayli hazırlanırken:hazırlanır
+hemcinsleri:hemcins heyecanlarıma:heyecan hissedildiği:hissedildik holosko:holosko husniye:husni
+hıncını:hınç iddiamızın:iddiamız ihraçze:ihraçze ilaçla:ilaç ilimizle:il imanuel:imanuel
+inançlar:inanç ineceği:inecek inþaatlarý:inþaatlarý isminiz:ism isterim:ister itirafçının:itirafçı
+izleyebilecekleri:izleyebilecek içlerinde:iç işlemeyen:işlemeye jamea:jamea kabak'ın:kabak
+kadınının:kadın kalanlara:kalan kalkerleşmiş:kalkerleş kama:ka kanaryalı:kanaryal kapanacak:kapanacak
+kapsamýna:kapsamýna karakterleri:karakter kardeşimle:kardeş karþýlaþmanýn:karþýlaþmaný
+karşılaşmasından:karşılaşma kategorisinde:kategori katıldıklarından:katıldık kaya'ya:ka
+kaymakamlığı'na:kaymakamlık kazanacaðý:kazanacaðý kazınmış:kaz kağıtları:kağıt kenelerde:kene
+kesinleşmemiş:kesinleşmemiş kiliseden:kilise kirliliğine:kirlilik klibi:klip kolej:kolej konak'ı:konak
+kontrol:kontrol konuşmada:konuşma korgan:korga korunmasını:korunma koç'a:koç krizi:kriz
+kullanması:kullanmas kupa:kup kurmuşlar:kur kurulmasının:kurulma kutlandı:kutla kyller:kyller
+köylüyle:köylü küçüklerin:küçük kıpır:kıpır kısıtlamaların:kısıtlama kızınız:kız
+latif:latif liderinin:lider listeleri:liste lük:lük mahallemde:mahalle malatya'ya:malatya mantia:mantia
+masak'ın:masak maçlarında:maç medyumlarla:medy memurlarla:memur merkezlerinin:merkez metninden:metn
+mezunlarına:mezun milletlerin:millet misoğlu:misoğlu montoya'nın:monto muhafaza:muhafaz mutlu:mutlu
+müesseselerini:müessese müslümanlığınız:müslümanlık mýsýn:mýsýn nasa:nas nemibe:nemip nihan:niha
+noktalarında:nokta nüfusu:nüfus ogc:ogc okşak:okşak olaylariaçıklamaya:olaylariaçıklama
+olmalıdır':olmal olumsuzlukları:olumsuzluk oluşum:oluş operasyonlarla:operasyo orhon'un:orho
+osbourne:osbourne oturması:oturmas oynayacağım:oynayacak paletli:paletli parkorman'ın:parkorma
+pasajda:pasaj paz:paz pensle:pensle phaselis'te:phaselis piştguhkirin:piştguhkir polikada:polika
+potansiyelimiz:potansiyel programdır:progra puana:puan rahatlayacak:rahatlayacak
+rastlanıldığında:rastlanıldık rehberleri:rehber restorasyonuyla:restorasyon roddick:roddick rupi:rupi
+sabuncu'ya:sabuncu sahtekâr:sahtekâr saldırısıgazze:saldırısıgazze sanatçılardan:sanatçı
+sanırız:sanır sarığoğlu:sarığoğlu savaşından:savaş saymıyorum:saymıyor sağlanamazsa:sağlanamaz
+sebeplerine:sebep selüloz:selüloz serbestleştirilmesi:serbestleştirilmes serın:ser seviyelerdeyken:seviye
+seçeriz:seçer siftah:siftah sinemacı:sinemaç siyahları:siyah sokağındaki:sokak sonuçlarını:sonuç
+sorunlarıyla:sorun spekülâtörlere:spekülâtör standlarda:standı subaylık:subaylık suriye'de:suri
+sömürücülerinin:sömürücü söyleşi:söyleş sürdürmelerini:sürdürme sürülen:sürüle
+sıkılıyorum:sıkılıyor sırbistan:sırbis tabibe:tabip taken:take takır:takır tanesiydi:tanes
+tanıtmalıyız:tanıtmal tarihinizden:tarih tasarımları:tasarım taylandlı:taylandlı taşınır:taşınır
+tehdidinde:tehdidi tekstilden:tekstil temizlikçisinden:temizlikçi tercihlerinin:tercih tespitlerde:tespit
+th:th tmsf'nin:tmsf toplantısında:toplantı trabzon'dan:trabzo trusgaz:trusgaz turnuvası'nın:turnuvas
+tutuldular:tutul tübitak:tübitak türkiye'deyiz:türki tıplerın:tıpler ulaşılması:ulaşılmas
+unutamayacakları:unutamayacak uyardıklarını:uyardık uygularım':uygu uzatabileceğiniz:uzatabilecek
+uçuşunun:uçuş vakasýyla:vakasýyla varlığa:varlık vazgeçmem:vazgeçme verecek:verecek verip:verip
+vida:vida vuranlar:vuran wilde:wil yakalanmayabilir:yakalanmayabilir yakınına:yakın yanlıştan:yanlış
+yapacağı:yapacak yapti':yapti yapılanmalar:yapılanma yaralar:yara yardımcılığını:yardımcılık
+yarışı'na:yarış yatýrdýk:yatýrdýk yayımladılar:yayımladı yazılanlara:yazılan
+yaşamasıdır:yaşamas yaşlıların:yaşlı yenildiler:yenil yerleştirilmeleri:yerleştirilme yetkin'in:yetk
+yobaz:yobaz yorum'la:yor yumurtalıklarının:yumurtalık yöneticilerimizin:yönetici yücesan:yücesa
+yürümekte:yürümek yýlýna:yýlýna yırtılmalar:yırtılma zararsızdır:zararsız zeytinlik:zeytinlik
+zorlanıyor:zorlanıyor çakabilir:çakabilir çalışmaktadır:çalışmak çapýnda:çapý
+çağdaş:çağdaş çekiçle:çekiç çevreci:çevreç çimento:çimento çoluk:çoluk çözücü:çözüç
+çıkarlarken:çıkar çıktım:çık ödendikten:ödendik öldürürüm':öldürür önemli:önemli
+örgüsüne:örgü özbak:özbak özkalelı:özkalel öğrenmekteyiz:öğrenmek ümitleniyorum:ümitleniyor
+ürettiği:ürettik üzerinde:üzer ýzdeniz'in:ýzde ıdaresi:ıdares ılhan:ılha
+ınegölspor'dan:ınegölspor ıskenderun:ıskender ısviçre'ye:ısviçre ıçine:ıç şahısları:şahıs
+şartlarını:şart şekil:şekil şifayı:şifa şubesi'nde:şubes
+"""
+
+priv fn wrong(pairs: str, stem: |str| -> str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in pairs.lines() {
+        for pair in line.split(" ") {
+            if pair.is_empty() { continue }
+            let parts = pair.split(":")
+            let got = stem(parts[0])
+            if got != parts[1] { out.push(got) }
+        }
+    }
+    out
+}
+
+test "the stems are those of Snowball" {
+    let none: Vec<str> = []
+    assert wrong(PAIRS, { w => stem(w) }) == none
+    // A stemmer that does nothing is noticed.
+    assert wrong(PAIRS, { w => w.clone() }) != none
+}

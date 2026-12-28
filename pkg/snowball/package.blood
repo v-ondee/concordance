@@ -1,0 +1,8 @@
+/// `concordance.snowball`: what the Snowball stemmers of `concordance` share.
+Package {
+    name: "concordance.snowball"
+    version: "0.2.0"
+    src: "."
+    caps: []
+    test_deps: []
+}

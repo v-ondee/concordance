@@ -1,0 +1,131 @@
+namespace concordance
+
+// The words of the index, each known by a slot: looked up whole, and walked in sorted order for the
+// words that begin alike and for misspelled ones. The order is kept in blocks, so that a new word
+// moves the entries of one block only.
+
+/// How many words a block holds before it is cut in two.
+priv const BLOCK: u64 = 256
+
+struct Lexicon {
+    slots: Map<str, u64> = Map.new()
+    /// By slot; empty where the slot is free.
+    words: Vec<str> = []
+    free: Vec<u64> = []
+    /// The slots in the order of their words; no block is empty.
+    blocks: Vec<Vec<u32>> = []
+    block: u64 = BLOCK
+}
+
+/// A place in the sorted order. Past the last word, `block` is the number of blocks.
+@derive(Copy)
+struct Place {
+    block: u64
+    at: u64
+}
+
+/// A lexicon of words that are already in order, the slot of each its place among them. `None` when
+/// they are not in order or one is said twice.
+fn Lexicon.sorted(move words: Vec<str>) -> Option<Lexicon> {
+    let lexicon = Lexicon {}
+    // Blocks are left half empty, so that words added later do not cut them at once.
+    let block: Vec<u32> = []
+    for i in 0..words.len() {
+        if i > 0 && words[i - 1].cmp(words[i]) != std.Ordering.Less { return .None }
+        lexicon.slots.insert(words[i].clone(), i)
+        block.push(i.to_u32())
+        if block.len() == BLOCK / 2 { lexicon.blocks.push(std.mem.replace(mut block, [])) }
+    }
+    if !block.is_empty() { lexicon.blocks.push(move block) }
+    lexicon.words = move words
+    .Some(move lexicon)
+}
+
+fn Lexicon.len(lexicon: Lexicon) -> u64 { lexicon.slots.len() }
+
+fn Lexicon.slot(lexicon: Lexicon, word: str) -> Option<u64> { lexicon.slots.lookup(word) }
+
+/// The first place whose word `before` does not hold for. It has to hold for all words up to one and
+/// for none after.
+fn Lexicon.first(lexicon: Lexicon, before: |str| -> bool) -> Place {
+    let low: u64 = 0
+    let high = lexicon.blocks.len()
+    while low < high {
+        let middle = (low + high) / 2
+        let last = lexicon.blocks[middle].len() - 1
+        if before(lexicon.words[lexicon.blocks[middle][last].to_u64()]) { low = middle + 1 } else { high = middle }
+    }
+    if low == lexicon.blocks.len() { return Place { block: low, at: 0 } }
+    let block = low
+    low = 0
+    high = lexicon.blocks[block].len()
+    while low < high {
+        let middle = (low + high) / 2
+        if before(lexicon.words[lexicon.blocks[block][middle].to_u64()]) { low = middle + 1 } else { high = middle }
+    }
+    Place { block, at: low }
+}
+
+/// The slot at a place, if there is a word there.
+fn Lexicon.here(lexicon: Lexicon, place: Place) -> Option<u64> {
+    if place.block >= lexicon.blocks.len() { return .None }
+    .Some(lexicon.blocks[place.block][place.at].to_u64())
+}
+
+fn Lexicon.after(lexicon: Lexicon, place: Place) -> Place {
+    if place.at + 1 < lexicon.blocks[place.block].len() { return Place { block: place.block, at: place.at + 1 } }
+    Place { block: place.block + 1, at: 0 }
+}
+
+/// The slot of a word, taken if the word is new.
+fn Lexicon.add(mut lexicon: Lexicon, word: str) -> u64 {
+    if lexicon.slots.lookup(word) is .Some(known) { return known }
+    let slot: u64 = 0
+    if lexicon.free.len() > 0 {
+        slot = lexicon.free.pop() ?? 0
+        lexicon.words[slot] = word.clone()
+    } else {
+        slot = lexicon.words.len()
+        lexicon.words.push(word.clone())
+    }
+    lexicon.slots.insert(word.clone(), slot)
+    if lexicon.blocks.is_empty() {
+        lexicon.blocks.push([slot.to_u32()])
+        return slot
+    }
+    let place = lexicon.first({ w => w.cmp(word) == std.Ordering.Less })
+    // A word after all of them ends the last block.
+    let block = std.num.min(place.block, lexicon.blocks.len() - 1)
+    let at = if place.block == block { place.at } else { lexicon.blocks[block].len() }
+    // `at` is never past the end.
+    lexicon.blocks[block].insert_copy(at, slot.to_u32()) catch { std.NotFound { .. } => assert false }
+    let len = lexicon.blocks[block].len()
+    if len > lexicon.block {
+        let rest = lexicon.blocks[block].slice(len / 2, len)
+        lexicon.blocks[block].truncate(len / 2)
+        lexicon.blocks.insert(block + 1, move rest) catch { std.NotFound { .. } => assert false }
+    }
+    slot
+}
+
+fn Lexicon.remove(mut lexicon: Lexicon, slot: u64) {
+    let word = lexicon.words[slot].clone()
+    let place = lexicon.first({ w => w.cmp(word) == std.Ordering.Less })
+    let _ = lexicon.blocks[place.block].remove(place.at) catch { std.NotFound { .. } => assert false }
+    if lexicon.blocks[place.block].is_empty() {
+        let _ = lexicon.blocks.remove(place.block) catch { std.NotFound { .. } => assert false }
+    }
+    let _ = lexicon.slots.remove(word)
+    lexicon.words[slot] = ""
+    lexicon.free.push(slot)
+}
+
+/// Calls `each` for the words that begin with `prefix`, in order.
+fn Lexicon.for_each_prefix(lexicon: Lexicon, prefix: str, each: |str, u64| -> ()) {
+    let place = lexicon.first({ w => w.cmp(prefix) == std.Ordering.Less })
+    while lexicon.here(place) is .Some(slot) {
+        if !lexicon.words[slot].starts_with(prefix) { return }
+        each(lexicon.words[slot], slot)
+        place = lexicon.after(place)
+    }
+}

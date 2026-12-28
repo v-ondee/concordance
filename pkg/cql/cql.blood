@@ -1,0 +1,473 @@
+namespace concordance.cql
+
+// CQL, the Concordance Query Language: what a person types, as a query and a filter. There is nothing
+// to get wrong: what cannot be read as a part of the language is words, and what is not finished is
+// reported and left out, so that typing hides nothing.
+
+/// How a line is read, where the index does not say it.
+pub struct Options {
+    /// Other names for fields: the name as it is typed, and the field of the index, as in
+    /// `("tag", "tags")`. An alias is looked for before the fields themselves.
+    pub aliases: Vec<(str, str)> = []
+    /// How a word is looked for.
+    pub words: concordance.How = concordance.How {}
+    /// How the last word is looked for while it may still be typed: nothing stands after it.
+    pub last: concordance.How = concordance.How { prefix: true }
+}
+
+/// What a part of a line is.
+@derive(Copy, Eq, Show)
+pub enum PartKind {
+    Word
+    Phrase
+    /// The name of a field.
+    Name
+    /// `-`, `:`, `>`, `>=`, `<`, `<=`, `..` or `,`.
+    Operator
+    /// A value of a field.
+    Value
+}
+
+/// A piece of a line, to color it and to complete what is under the cursor.
+pub struct Part {
+    pub kind: PartKind
+    /// Its bytes in the line: `start` up to `end`, quotes included.
+    pub start: u64
+    pub end: u64
+    /// What it says, without quotes and escapes.
+    pub text: str
+    /// The field of the index it belongs to, empty for none.
+    pub field: str = ""
+    /// Whether it stands after a `-`.
+    pub excluded: bool = false
+}
+
+/// What is to be told about a line.
+@derive(Copy, Eq, Show)
+pub enum IssueKind {
+    /// A name before `:` that is no field's: it is read as words.
+    UnknownField
+    /// A field without its value: it filters nothing.
+    Unfinished
+    /// A quote that is not closed.
+    Unclosed
+}
+
+@derive(Copy)
+pub struct Issue {
+    pub kind: IssueKind
+    pub start: u64
+    pub end: u64
+}
+
+/// A line taken apart.
+pub struct Parsed {
+    pub query: concordance.Query
+    pub filter: concordance.Filter
+    /// In the order of the line, not overlapping.
+    pub parts: Vec<Part>
+    pub issues: Vec<Issue>
+}
+
+/// What has been read of a line.
+priv struct Reading {
+    of: Vec<concordance.Query> = []
+    /// For each of `of`, whether it asks for stop words only.
+    stopped: Vec<bool> = []
+    without: Vec<concordance.Query> = []
+    filters: Vec<concordance.Filter> = []
+    parts: Vec<Part> = []
+    issues: Vec<Issue> = []
+}
+
+/// Text in quotes, or a run of bytes without them.
+priv struct Item {
+    text: str
+    end: u64
+    closed: bool = true
+}
+
+/// How many bytes the space at `at` takes, zero where there is none.
+priv fn space(text: str, at: u64) -> u64 {
+    if at >= text.len() { return 0 }
+    let b = text.byte(at)
+    if std.text.is_ascii_space(b) { return 1 }
+    // A space that does not break, and the wide one of Chinese and Japanese.
+    if b == 0xC2 && text.byte(at + 1) == 0xA0 { return 2 }
+    if b == 0xE3 && text.byte(at + 1) == 0x80 && text.byte(at + 2) == 0x80 { return 3 }
+    0
+}
+
+priv fn is_at(text: str, at: u64, byte: u8) -> bool { at < text.len() && text.byte(at) == byte }
+
+priv fn slice(text: str, from: u64, to: u64) -> str {
+    let out: str = text[from..to].clone()
+    out
+}
+
+/// The text of the quote that opens at `at`. `\"` is a quote and `\\` a backslash; an open quote
+/// takes the rest of the line.
+priv fn quoted(text: str, at: u64) -> Item {
+    let out: str = ""
+    let from = at + 1
+    let i = from
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == '"' {
+            out.push(slice(text, from, i))
+            return Item { text: move out, end: i + 1 }
+        }
+        if b == '\\' && (is_at(text, i + 1, '"') || is_at(text, i + 1, '\\')) {
+            out.push(slice(text, from, i))
+            from = i + 1
+            i += 2
+        } else {
+            i += 1
+        }
+    }
+    out.push(slice(text, from, text.len()))
+    Item { text: move out, end: text.len(), closed: false }
+}
+
+/// A run of text up to a space. It stops after a `:` that a quote follows.
+priv fn word(text: str, at: u64) -> Item {
+    let end = at
+    while end < text.len() && space(text, end) == 0 {
+        end += 1
+        if text.byte(end - 1) == ':' && is_at(text, end, '"') { break }
+    }
+    Item { text: slice(text, at, end), end }
+}
+
+/// A field a line names: the field of the index, and what it holds.
+priv struct Field {
+    field: str
+    kind: concordance.FieldKind
+}
+
+/// The field a name asks, by an alias or by itself, both without regard to case.
+priv fn asked_field<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: concordance.Index<Id, T>, options: Options, name: str) -> Option<Field> {
+    let folded = concordance.fold(name)
+    let field = folded.clone()
+    for i in 0..options.aliases.len() {
+        if concordance.fold(options.aliases[i].0) == folded {
+            field = options.aliases[i].1.clone()
+            break
+        }
+    }
+    let .Some(kind) = index.field_kind(field) else { return .None }
+    .Some(Field { field: move field, kind })
+}
+
+priv fn stop_only<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: concordance.Index<Id, T>, words: Vec<str>) -> bool {
+    words.all({ w => index.is_stop(w) })
+}
+
+priv fn within(field: str, move query: concordance.Query) -> concordance.Query {
+    if field.is_empty() { return query }
+    .In { field: field.clone(), query: Box.new(move query) }
+}
+
+/// Puts a part of the query where it belongs.
+priv fn ask(mut read: Reading, field: str, excluded: bool, stopped: bool, move query: concordance.Query) {
+    let placed = within(field, move query)
+    if excluded {
+        read.without.push(placed)
+    } else {
+        read.of.push(placed)
+        read.stopped.push(stopped)
+    }
+}
+
+/// Reads words or a phrase at `at`, plain or of a text field, and gives where they end.
+priv fn text_item<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(mut read: Reading, index: concordance.Index<Id, T>, options: Options, text: str, at: u64, field: str, excluded: bool) -> u64 {
+    let phrase = is_at(text, at, '"')
+    let item = if phrase { quoted(text, at) } else { word(text, at) }
+    let kind: PartKind = if phrase { .Phrase } else { .Word }
+    read.parts.push(Part { kind, start: at, end: item.end, text: item.text.clone(), field: field.clone(), excluded })
+    if !item.closed {
+        read.issues.push(Issue { kind: .Unclosed, start: at, end: item.end })
+        // Words that are still being typed exclude nothing.
+        if excluded { return item.end }
+    }
+    let words = index.words_in(item.text)
+    if words.is_empty() { return item.end }
+    // An exclusion is taken as written, so that it does not leave out more than it says.
+    let how: concordance.How = if excluded { concordance.How {} } else { options.words }
+    let unfinished = !excluded && item.end == text.len()
+    if phrase && item.closed {
+        ask(mut read, field, excluded, false, .Phrase(item.text.clone()))
+    } else if phrase {
+        // A phrase takes whole words only, so until it is closed its words are asked for each alone.
+        let open = unfinished && space(item.text, item.text.len().saturating_sub(1)) == 0
+        for i in 0..words.len() {
+            let these: concordance.How = if open && i + 1 == words.len() { options.last } else { how }
+            ask(mut read, field, excluded, false, .Term { text: words[i].clone(), how: these })
+        }
+    } else {
+        let these: concordance.How = if unfinished { options.last } else { how }
+        let stopped = !unfinished && stop_only(index, words)
+        ask(mut read, field, excluded, stopped, .Term { text: item.text.clone(), how: these })
+    }
+    item.end
+}
+
+/// A value at `at`, none where nothing is written. A bare one ends at a space, at a `,` when `listed`,
+/// and at `..` when `ranged`.
+priv fn value(text: str, at: u64, listed: bool, ranged: bool) -> Option<Item> {
+    if is_at(text, at, '"') { return .Some(quoted(text, at)) }
+    let end = at
+    while end < text.len() && space(text, end) == 0 {
+        if listed && text.byte(end) == ',' { break }
+        if ranged && text.byte(end) == '.' && is_at(text, end + 1, '.') { break }
+        end += 1
+    }
+    if end == at { return .None }
+    .Some(Item { text: slice(text, at, end), end })
+}
+
+priv fn operator(mut read: Reading, text: str, at: u64, len: u64, field: str, excluded: bool) {
+    read.parts.push(Part { kind: .Operator, start: at, end: at + len, text: slice(text, at, at + len), field: field.clone(), excluded })
+}
+
+/// Reads a value into `read.parts`, and gives where it ends.
+priv fn note_value(mut read: Reading, at: u64, item: Item, field: str, excluded: bool) -> u64 {
+    if !item.closed { read.issues.push(Issue { kind: .Unclosed, start: at, end: item.end }) }
+    read.parts.push(Part { kind: .Value, start: at, end: item.end, text: item.text.clone(), field: field.clone(), excluded })
+    item.end
+}
+
+/// What has been read after the `:` of a field.
+priv struct Asked {
+    end: u64
+    /// A value stands in a quote that is not closed, so it is not known yet.
+    open: bool = false
+    /// None where no value is written.
+    filter: Option<concordance.Filter> = .None
+}
+
+/// Reads the value after `>`, `>=`, `<` or `<=`, which takes `sign` bytes at `at`.
+priv fn comparison(mut read: Reading, text: str, at: u64, sign: u64, field: str, excluded: bool) -> Asked {
+    operator(mut read, text, at, sign, field, excluded)
+    let from = at + sign
+    let .Some(item) = value(text, from, false, false) else { return Asked { end: from } }
+    let end = note_value(mut read, from, item, field, excluded)
+    let bound: concordance.Bound = if sign == 2 { .Including(item.text.clone()) } else { .Excluding(item.text.clone()) }
+    let filter: concordance.Filter = if text.byte(at) == '>' {
+        .Range { field: field.clone(), from: move bound, to: .Open }
+    } else {
+        .Range { field: field.clone(), from: .Open, to: move bound }
+    }
+    Asked { end, open: !item.closed, filter: .Some(move filter) }
+}
+
+/// Reads the rest of a range from the `..` at `at`; `first` is what stands before it.
+priv fn range(mut read: Reading, text: str, at: u64, first: Option<Item>, field: str, excluded: bool) -> Asked {
+    operator(mut read, text, at, 2, field, excluded)
+    let asked = Asked { end: at + 2 }
+    let low: concordance.Bound = .Open
+    if first is .Some(item) {
+        low = .Including(item.text.clone())
+        asked.open = !item.closed
+    }
+    let high: concordance.Bound = .Open
+    if value(text, asked.end, false, false) is .Some(item) {
+        asked.end = note_value(mut read, asked.end, item, field, excluded)
+        asked.open = asked.open || !item.closed
+        high = .Including(item.text.clone())
+    } else if first.is_none() {
+        return asked
+    }
+    asked.filter = .Some(.Range { field: field.clone(), from: move low, to: move high })
+    asked
+}
+
+/// The value or one under it.
+priv fn single(field: str, value: str) -> concordance.Filter { .Under { field: field.clone(), path: value.clone() } }
+
+/// Reads the values after the first, each behind a `,`; any of them will do.
+priv fn listed(mut read: Reading, text: str, at: u64, first: Option<Item>, field: str, excluded: bool) -> Asked {
+    let asked = Asked { end: at }
+    let any: Vec<concordance.Filter> = []
+    if first is .Some(item) {
+        any.push(single(field, item.text))
+        asked.open = !item.closed
+    }
+    while is_at(text, asked.end, ',') {
+        operator(mut read, text, asked.end, 1, field, excluded)
+        asked.end += 1
+        if value(text, asked.end, true, true) is .Some(item) {
+            asked.end = note_value(mut read, asked.end, item, field, excluded)
+            asked.open = asked.open || !item.closed
+            any.push(single(field, item.text))
+        }
+    }
+    if any.len() > 1 {
+        asked.filter = .Some(.Any(move any))
+    } else if any.len() == 1 {
+        asked.filter = .Some(std.mem.replace(mut any[0], .All([])))
+    }
+    asked
+}
+
+/// What stands after the `:` of a value field, from `at`.
+priv fn asked_values(mut read: Reading, text: str, at: u64, field: str, excluded: bool) -> Asked {
+    if is_at(text, at, '>') || is_at(text, at, '<') {
+        let sign: u64 = if is_at(text, at + 1, '=') { 2 } else { 1 }
+        return comparison(mut read, text, at, sign, field, excluded)
+    }
+    let first = value(text, at, true, true)
+    let end = at
+    if first is .Some(item) { end = note_value(mut read, at, item, field, excluded) }
+    if is_at(text, end, '.') && is_at(text, end + 1, '.') {
+        return range(mut read, text, end, first, field, excluded)
+    }
+    listed(mut read, text, end, first, field, excluded)
+}
+
+/// Reads the filter of a value field, and gives where it ends. `start` is where the
+/// field's name begins.
+priv fn value_item(mut read: Reading, text: str, start: u64, from: u64, field: str, excluded: bool) -> u64 {
+    let asked = asked_values(mut read, text, from, field, excluded)
+    let end = asked.end
+    // A value in an open quote is not known yet.
+    if asked.open { return end }
+    let .Some(wanted) = std.mem.replace(mut asked.filter, .None) else {
+        read.issues.push(Issue { kind: .Unfinished, start, end })
+        return end
+    }
+    if excluded {
+        read.filters.push(.Not(Box.new(move wanted)))
+    } else {
+        read.filters.push(move wanted)
+    }
+    end
+}
+
+/// A field's name at `at` with its `:`.
+priv struct Named {
+    field: Field
+    name: Item
+}
+
+priv fn named<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(index: concordance.Index<Id, T>, options: Options, text: str, at: u64) -> Option<Named> {
+    let name = if is_at(text, at, '"') {
+        quoted(text, at)
+    } else {
+        let end = at
+        while end < text.len() && space(text, end) == 0 && text.byte(end) != ':' { end += 1 }
+        Item { text: slice(text, at, end), end }
+    }
+    if !name.closed || !is_at(text, name.end, ':') { return .None }
+    let .Some(field) = asked_field(index, options, name.text) else { return .None }
+    .Some(Named { field: move field, name: move name })
+}
+
+/// Notes a name before `:` that is no field's, and gives whether the text ends in that `:` and what it
+/// names goes on as a next item.
+priv fn unknown(mut read: Reading, text: str, at: u64, end: u64) -> bool {
+    let colon = at
+    if is_at(text, at, '"') {
+        colon = end
+    } else {
+        while colon < end && text.byte(colon) != ':' { colon += 1 }
+    }
+    if colon == at || !is_at(text, colon, ':') { return false }
+    read.issues.push(Issue { kind: .UnknownField, start: at, end: colon })
+    colon + 1 == end || (colon == end && is_at(text, at, '"'))
+}
+
+/// Takes a typed line apart. The names it may ask for are the fields of the documents of `index`, and
+/// its words are read as `index` reads them.
+pub fn parse<Id: std.Eq + std.Hash + std.Clone + std.Storable, T>(text: str, index: concordance.Index<Id, T>, options: Options) -> Parsed {
+    let read = Reading {}
+    let at: u64 = 0
+    // Whether a `-` before an unknown name goes on to what is quoted after it.
+    let carried = false
+    while at < text.len() {
+        let skip = space(text, at)
+        if skip > 0 {
+            at += skip
+            carried = false
+            continue
+        }
+        let start = at
+        let excluded = carried
+        carried = false
+        if text.byte(at) == '-' && at + 1 < text.len() && space(text, at + 1) == 0 {
+            excluded = true
+            operator(mut read, text, at, 1, "", true)
+            at += 1
+        }
+        if named(index, options, text, at) is .Some(n) {
+            let f = n.field
+            read.parts.push(Part { kind: .Name, start: at, end: n.name.end, text: n.name.text.clone(), field: f.field.clone(), excluded })
+            operator(mut read, text, n.name.end, 1, f.field, excluded)
+            at = n.name.end + 1
+            if f.kind == .Value {
+                at = value_item(mut read, text, start, at, f.field, excluded)
+            } else if at >= text.len() || space(text, at) > 0 {
+                read.issues.push(Issue { kind: .Unfinished, start, end: at })
+            } else {
+                at = text_item(mut read, index, options, text, at, f.field, excluded)
+            }
+            continue
+        }
+        let from = at
+        at = text_item(mut read, index, options, text, at, "", excluded)
+        if unknown(mut read, text, from, at) {
+            if is_at(text, at, ':') { at += 1 }
+            carried = excluded
+        }
+    }
+    finished(move read)
+}
+
+priv fn finished(move read: Reading) -> Parsed {
+    // Stop words are asked for only when there is nothing else.
+    let others = read.stopped.any({ s => !s })
+    let of: Vec<concordance.Query> = []
+    for i in 0..read.of.len() {
+        if !others || !read.stopped[i] { of.push(read.of[i].clone()) }
+    }
+    let without = std.mem.take(mut read.without)
+    let query: concordance.Query = .Every
+    if !without.is_empty() {
+        if of.is_empty() { of.push(.Every) }
+        query = .All { of: move of, without: move without }
+    } else if of.len() == 1 {
+        query = std.mem.replace(mut of[0], .Every)
+    } else if !of.is_empty() {
+        query = .All { of: move of, without: [] }
+    }
+    let filters = std.mem.take(mut read.filters)
+    Parsed {
+        query,
+        filter: .All(move filters),
+        parts: std.mem.take(mut read.parts),
+        issues: std.mem.take(mut read.issues),
+    }
+}
+
+/// Whether a name or a value can be written without quotes.
+priv fn bare(text: str) -> bool {
+    if text.is_empty() || text.contains("..") { return false }
+    for c in text.chars() {
+        let scalar: u32 = c
+        if !std.text.is_alphanumeric(c) && scalar != '-' && scalar != '_' && scalar != '.' && scalar != '/' { return false }
+    }
+    true
+}
+
+priv fn in_quotes(text: str) -> str {
+    let escaped = text.replace("\\", "\\\\").replace("\"", "\\\"")
+    "\"$escaped\""
+}
+
+/// The line that asks a value field for `value`, as for a click on a facet. `name` is the
+/// name as it is typed.
+pub fn write(name: str, value: str) -> str {
+    let field: str = if bare(name) && !name.starts_with("-") { name.clone() } else { in_quotes(name) }
+    let wanted: str = if bare(value) { value.clone() } else { in_quotes(value) }
+    "$field:$wanted"
+}

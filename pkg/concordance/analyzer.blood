@@ -1,0 +1,92 @@
+namespace concordance
+
+// How text is read. `split` says what the words of a text are: it decides what is indexed. The rest
+// is what a query takes for the same word, and what it need not have; none of that is in the index,
+// so it can change without the documents being added again.
+
+/// Brings a word to its stem: what its forms share, `map` for `maps`.
+pub struct Stemmer {
+    /// What it is called, such as `english`.
+    pub name: str
+    /// The stem of a folded word; the word itself when the stemmer has nothing to take from it.
+    pub stem: fn(str) -> str
+}
+
+/// What turns a text into the words that are indexed and looked for.
+pub struct Analyzer {
+    /// Kept with a saved index, which is not read with an analyzer of another name. Change it when
+    /// `split` comes to give other words.
+    pub name: str
+    /// The words in the order the text has them, each with the bytes it was read from.
+    pub split: fn(str) -> Vec<Token>
+    /// `ё` is read as `е`, in documents and queries alike.
+    pub yo: bool = false
+    /// A word of a query finds the other forms of it that these know, under the word itself: the
+    /// words that some stemmer gives its stem.
+    pub stems: Vec<Stemmer> = []
+    /// Words a query of several words does not ask for, such as `the`.
+    pub stop: Vec<str> = []
+    /// Words that mean the same: a query for one of a group finds the others, under the word itself.
+    pub synonyms: Vec<Vec<str>> = []
+}
+
+/// The analyzer that reads with `tokens`: its words are those of `words`.
+pub fn Analyzer.words() -> Analyzer { Analyzer { name: "words/2", split: tokens } }
+
+/// The words of a text as this analyzer reads them.
+fn Analyzer.read(analyzer: Analyzer, text: str) -> Vec<Token> {
+    let split = analyzer.split
+    let found = split(text)
+    // Copied out: what `split` gives may be taken to borrow from the text.
+    let out: Vec<Token> = []
+    out.reserve(found.len())
+    for token in found {
+        let word: str = if analyzer.yo && token.word.contains("ё") { token.word.replace("ё", "е").clone() } else { token.word.clone() }
+        out.push(Token { word: move word, start: token.start, end: token.end })
+    }
+    out
+}
+
+/// What a saved index is known by: the words differ with `yo`.
+fn Analyzer.saved_name(analyzer: Analyzer) -> str {
+    if analyzer.yo { "${analyzer.name}+yo" } else { analyzer.name.clone() }
+}
+
+/// The stem of a word by each stemmer, in their order; the word itself when there are none. Two
+/// words are forms of one when some stemmer gives them one stem.
+fn Analyzer.stems_of(analyzer: Analyzer, word: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for stemmer in analyzer.stems {
+        let stem = stemmer.stem
+        // Copied out, as in `read`.
+        let found = stem(word)
+        out.push(found.clone())
+    }
+    if out.is_empty() { out.push(word.clone()) }
+    out
+}
+
+/// The words of the synonym lists, read as text is: under the stem of each, the others of its group.
+/// An entry that is not one word is passed over. There is a map for each stem `stems_of` gives.
+fn Analyzer.meanings(analyzer: Analyzer) -> Vec<Map<str, Vec<str>>> {
+    let out: Vec<Map<str, Vec<str>>> = []
+    for _ in 0..std.num.max(analyzer.stems.len(), 1) { out.push(Map.new()) }
+    for group in analyzer.synonyms {
+        let single: Vec<str> = []
+        for entry in group {
+            let read = analyzer.read(entry)
+            if read.len() == 1 { single.push(read[0].word.clone()) }
+        }
+        for word in single {
+            let keys = analyzer.stems_of(word)
+            for n in 0..keys.len() {
+                let others: Vec<str> = out[n].lookup(keys[n]) ?? []
+                for other in single {
+                    if other != word && !others.contains(other) { others.push(other.clone()) }
+                }
+                out[n].insert(keys[n].clone(), move others)
+            }
+        }
+    }
+    out
+}

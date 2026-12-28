@@ -1,0 +1,245 @@
+namespace bench
+
+// `blood bench`: every operation on collections of 1, 10 and 100 thousand documents. A collection is
+// built before the clock starts.
+
+priv fn build(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let made: Vec<Article> = []
+    for id in 0..size { made.push(article(id)) }
+    let total: u64 = 0
+    while b.step() {
+        let index: concordance.Index<u64, Article> = concordance.Index.new(concordance.Analyzer.words())
+        for id in 0..size { index.add(id, made[id]) }
+        total += index.word_count()
+    }
+    total
+}
+
+priv fn save(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let total: u64 = 0
+    while b.step() { total += index.to_bytes().len() }
+    total
+}
+
+/// Reading back what `save` writes, and dropping it.
+priv fn load(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let bytes = collection(size).to_bytes()
+    let total: u64 = 0
+    while b.step() {
+        let .Ok(index) = try concordance.Index.from_bytes<u64, Article>(bytes.view_of(), concordance.Analyzer.words()) else { assert false }
+        total += index.len()
+    }
+    total
+}
+
+/// A passage and its marks for each of the best ten.
+priv fn snippets(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let made: Vec<str> = []
+    for hit in index.search(exact_common(), concordance.Options {}).hits { made.push(article(hit.id).body.clone()) }
+    let total: u64 = 0
+    while b.step() {
+        for body in made { total += index.snippet(exact_common(), "body", body, 30).marks.len() }
+    }
+    total
+}
+
+/// What may follow the most common word: every document that has it is read.
+priv fn suggest_next(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let typed: str = "${word(0)} "
+    let total: u64 = 0
+    while b.step() { total += index.suggest(typed, 10, .All([])).len() }
+    total
+}
+
+/// Adds one document to the collection and removes it again.
+priv fn add_remove(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let one = article(size)
+    let total: u64 = 0
+    while b.step() {
+        index.add(size, one)
+        total += index.len()
+        let _ = index.remove(size)
+    }
+    total
+}
+
+/// Replaces a document somewhere in the collection with the text of another.
+priv fn replace(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let made: Vec<Article> = []
+    for id in 0..100 { made.push(article(size + id)) }
+    let total: u64 = 0
+    let i: u64 = 0
+    while b.step() {
+        index.add(i * 7919 % size, made[i % 100])
+        total += index.len()
+        i += 1
+    }
+    total
+}
+
+priv fn find(mut b: std.perf.Bencher, size: u64, query: concordance.Query) -> u64 {
+    let index = collection(size)
+    let total: u64 = 0
+    while b.step() { total += index.find(query, .All([])).len() }
+    total
+}
+
+/// The best ten, as a program would show them.
+priv fn search(mut b: std.perf.Bencher, size: u64, query: concordance.Query) -> u64 {
+    let index = collection(size)
+    let total: u64 = 0
+    while b.step() { total += index.search(query, concordance.Options {}).total }
+    total
+}
+
+/// The query of `exact`, narrowed to one `kind` of ten.
+priv fn find_filtered(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let query = exact()
+    let filter: concordance.Filter = .Is { field: Article.Field.kind.as_str(), value: "kind3" }
+    let total: u64 = 0
+    while b.step() { total += index.find(query, filter).len() }
+    total
+}
+
+priv fn matching(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let filter: concordance.Filter = .Under { field: Article.Field.tag.as_str(), path: "area3" }
+    let total: u64 = 0
+    while b.step() { total += index.matching(filter).len() }
+    total
+}
+
+/// The tags of every document, counted.
+priv fn facets(mut b: std.perf.Bencher, size: u64) -> u64 {
+    let index = collection(size)
+    let ids = index.ids()
+    let total: u64 = 0
+    while b.step() { total += index.facets(ids, "tag", 10).len() }
+    total
+}
+
+pub fn bench_build_1k(mut b: std.perf.Bencher) -> u64 { build(mut b, 1000) }
+
+pub fn bench_snippets_1k(mut b: std.perf.Bencher) -> u64 { snippets(mut b, 1000) }
+
+pub fn bench_suggest_next_1k(mut b: std.perf.Bencher) -> u64 { suggest_next(mut b, 1000) }
+
+pub fn bench_save_1k(mut b: std.perf.Bencher) -> u64 { save(mut b, 1000) }
+
+pub fn bench_load_1k(mut b: std.perf.Bencher) -> u64 { load(mut b, 1000) }
+
+pub fn bench_add_remove_1k(mut b: std.perf.Bencher) -> u64 { add_remove(mut b, 1000) }
+
+pub fn bench_replace_1k(mut b: std.perf.Bencher) -> u64 { replace(mut b, 1000) }
+
+pub fn bench_exact_common_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, exact_common()) }
+
+pub fn bench_exact_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, exact()) }
+
+pub fn bench_prefix_short_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, prefix_short()) }
+
+pub fn bench_prefix_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, prefix()) }
+
+pub fn bench_fuzzy_one_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, fuzzy_one()) }
+
+pub fn bench_fuzzy_two_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, fuzzy_two()) }
+
+pub fn bench_phrase_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, phrase()) }
+
+pub fn bench_rare_and_common_1k(mut b: std.perf.Bencher) -> u64 { find(mut b, 1000, rare_and_common()) }
+
+pub fn bench_find_filtered_1k(mut b: std.perf.Bencher) -> u64 { find_filtered(mut b, 1000) }
+
+pub fn bench_matching_1k(mut b: std.perf.Bencher) -> u64 { matching(mut b, 1000) }
+
+pub fn bench_facets_1k(mut b: std.perf.Bencher) -> u64 { facets(mut b, 1000) }
+
+pub fn bench_search_common_1k(mut b: std.perf.Bencher) -> u64 { search(mut b, 1000, exact_common()) }
+
+pub fn bench_search_prefix_short_1k(mut b: std.perf.Bencher) -> u64 { search(mut b, 1000, prefix_short()) }
+
+pub fn bench_build_10k(mut b: std.perf.Bencher) -> u64 { build(mut b, 10000) }
+
+pub fn bench_snippets_10k(mut b: std.perf.Bencher) -> u64 { snippets(mut b, 10000) }
+
+pub fn bench_suggest_next_10k(mut b: std.perf.Bencher) -> u64 { suggest_next(mut b, 10000) }
+
+pub fn bench_save_10k(mut b: std.perf.Bencher) -> u64 { save(mut b, 10000) }
+
+pub fn bench_load_10k(mut b: std.perf.Bencher) -> u64 { load(mut b, 10000) }
+
+pub fn bench_add_remove_10k(mut b: std.perf.Bencher) -> u64 { add_remove(mut b, 10000) }
+
+pub fn bench_replace_10k(mut b: std.perf.Bencher) -> u64 { replace(mut b, 10000) }
+
+pub fn bench_exact_common_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, exact_common()) }
+
+pub fn bench_exact_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, exact()) }
+
+pub fn bench_prefix_short_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, prefix_short()) }
+
+pub fn bench_prefix_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, prefix()) }
+
+pub fn bench_fuzzy_one_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, fuzzy_one()) }
+
+pub fn bench_fuzzy_two_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, fuzzy_two()) }
+
+pub fn bench_phrase_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, phrase()) }
+
+pub fn bench_rare_and_common_10k(mut b: std.perf.Bencher) -> u64 { find(mut b, 10000, rare_and_common()) }
+
+pub fn bench_find_filtered_10k(mut b: std.perf.Bencher) -> u64 { find_filtered(mut b, 10000) }
+
+pub fn bench_matching_10k(mut b: std.perf.Bencher) -> u64 { matching(mut b, 10000) }
+
+pub fn bench_facets_10k(mut b: std.perf.Bencher) -> u64 { facets(mut b, 10000) }
+
+pub fn bench_search_common_10k(mut b: std.perf.Bencher) -> u64 { search(mut b, 10000, exact_common()) }
+
+pub fn bench_search_prefix_short_10k(mut b: std.perf.Bencher) -> u64 { search(mut b, 10000, prefix_short()) }
+
+pub fn bench_build_100k(mut b: std.perf.Bencher) -> u64 { build(mut b, 100000) }
+
+pub fn bench_snippets_100k(mut b: std.perf.Bencher) -> u64 { snippets(mut b, 100000) }
+
+pub fn bench_suggest_next_100k(mut b: std.perf.Bencher) -> u64 { suggest_next(mut b, 100000) }
+
+pub fn bench_save_100k(mut b: std.perf.Bencher) -> u64 { save(mut b, 100000) }
+
+pub fn bench_load_100k(mut b: std.perf.Bencher) -> u64 { load(mut b, 100000) }
+
+pub fn bench_add_remove_100k(mut b: std.perf.Bencher) -> u64 { add_remove(mut b, 100000) }
+
+pub fn bench_replace_100k(mut b: std.perf.Bencher) -> u64 { replace(mut b, 100000) }
+
+pub fn bench_exact_common_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, exact_common()) }
+
+pub fn bench_exact_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, exact()) }
+
+pub fn bench_prefix_short_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, prefix_short()) }
+
+pub fn bench_prefix_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, prefix()) }
+
+pub fn bench_fuzzy_one_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, fuzzy_one()) }
+
+pub fn bench_fuzzy_two_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, fuzzy_two()) }
+
+pub fn bench_phrase_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, phrase()) }
+
+pub fn bench_rare_and_common_100k(mut b: std.perf.Bencher) -> u64 { find(mut b, 100000, rare_and_common()) }
+
+pub fn bench_find_filtered_100k(mut b: std.perf.Bencher) -> u64 { find_filtered(mut b, 100000) }
+
+pub fn bench_matching_100k(mut b: std.perf.Bencher) -> u64 { matching(mut b, 100000) }
+
+pub fn bench_facets_100k(mut b: std.perf.Bencher) -> u64 { facets(mut b, 100000) }
+
+pub fn bench_search_common_100k(mut b: std.perf.Bencher) -> u64 { search(mut b, 100000, exact_common()) }
+
+pub fn bench_search_prefix_short_100k(mut b: std.perf.Bencher) -> u64 { search(mut b, 100000, prefix_short()) }

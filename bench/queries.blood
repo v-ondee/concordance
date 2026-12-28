@@ -1,0 +1,75 @@
+namespace bench
+
+// What the collections are asked. Ranks 200 and 3000 are Latin words of two and three syllables.
+
+pub struct Asked {
+    pub name: str
+    pub query: concordance.Query
+}
+
+priv fn term(text: str, prefix: bool, edits: u64) -> concordance.Query {
+    let fuzzy: concordance.Fuzzy = if edits == 0 { .Off } else { .Edits(edits) }
+    .Term { text: text.clone(), how: concordance.How { prefix, fuzzy } }
+}
+
+/// The word of rank 3000 with its last letter wrong: `u` stands in no word.
+priv fn misspelled() -> str {
+    let right = word(3000)
+    "${right[0..right.len() - 1]}u"
+}
+
+pub fn exact_common() -> concordance.Query { term(word(0), false, 0) }
+
+pub fn exact() -> concordance.Query { term(word(200), false, 0) }
+
+/// One syllable: a beginning that a large part of the words have.
+pub fn prefix_short() -> concordance.Query { term(word(200)[0..2].clone(), true, 0) }
+
+pub fn prefix() -> concordance.Query { term(word(3000)[0..4].clone(), true, 0) }
+
+pub fn fuzzy_one() -> concordance.Query { term(misspelled(), false, 1) }
+
+pub fn fuzzy_two() -> concordance.Query { term(misspelled(), false, 2) }
+
+/// A word that few documents have and one that nearly all do.
+pub fn rare_and_common() -> concordance.Query { term("${word(3000)} ${word(0)}", false, 0) }
+
+/// The two most common words in a row.
+pub fn phrase() -> concordance.Query { .Phrase("${word(0)} ${word(2)}") }
+
+/// The first letter typed: the widest beginning there is.
+pub fn prefix_letter() -> concordance.Query { term(word(200)[0..1].clone(), true, 0) }
+
+/// The first letter typed, going on to at most a hundred words.
+pub fn prefix_bounded() -> concordance.Query {
+    .Term { text: word(200)[0..1].clone(), how: concordance.How { prefix: true, expansions: 100 } }
+}
+
+/// The two most common words, both asked for.
+pub fn two_common() -> concordance.Query { term("${word(0)} ${word(2)}", false, 0) }
+
+/// Any of three common words.
+pub fn any_common() -> concordance.Query { .Any([term(word(0), false, 0), term(word(2), false, 0), term(word(4), false, 0)]) }
+
+/// What a search box asks: each word may go on or be misspelled.
+pub fn as_typed() -> concordance.Query {
+    .Term { text: "${word(0)} ${word(3000)[0..4]}", how: concordance.How { prefix: true, fuzzy: .ByLength } }
+}
+
+pub fn all_queries() -> Vec<Asked> {
+    [
+        Asked { name: "exact_common", query: exact_common() },
+        Asked { name: "exact", query: exact() },
+        Asked { name: "prefix_short", query: prefix_short() },
+        Asked { name: "prefix", query: prefix() },
+        Asked { name: "fuzzy_one", query: fuzzy_one() },
+        Asked { name: "fuzzy_two", query: fuzzy_two() },
+        Asked { name: "rare_and_common", query: rare_and_common() },
+        Asked { name: "phrase", query: phrase() },
+        Asked { name: "prefix_letter", query: prefix_letter() },
+        Asked { name: "prefix_bounded", query: prefix_bounded() },
+        Asked { name: "two_common", query: two_common() },
+        Asked { name: "any_common", query: any_common() },
+        Asked { name: "as_typed", query: as_typed() },
+    ]
+}

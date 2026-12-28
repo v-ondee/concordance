@@ -1,0 +1,173 @@
+namespace concordance
+
+// Other forms of a word, `ё`, stop words, synonyms and scripts written without spaces: examples, and
+// searches compared with a reading of every document.
+
+priv fn reader() -> Analyzer {
+    let out = Analyzer.words()
+    out.yo = true
+    out.stems = [toy_russian(), toy_english()]
+    out.stop = ["и", "the"]
+    out.synonyms = [["дом", "хата"], ["car", "automobile", "motor car"]]
+    out
+}
+
+priv fn holding(analyzer: Analyzer, texts: Vec<str>) -> Index<u64, Paper> {
+    let index: Index<u64, Paper> = Index.new(analyzer)
+    for i in 0..texts.len() { index.add(i, Paper { head: [], body: [texts[i].clone()], more: [], props: [] }) }
+    index
+}
+
+priv fn found(index: Index<u64, Paper>, text: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for hit in index.find(.Term { text: text.clone(), how: How {} }, .All([])) { out.push(hit.id) }
+    out
+}
+
+test "a word finds its other forms, below itself" {
+    let index = holding(reader(), ["над картой", "старая карта", "maps here", "a map here"])
+    assert found(index, "карта") == [1, 0]
+    assert found(index, "картой") == [0, 1]
+    assert found(index, "map") == [3, 2]
+    // A phrase is taken as written.
+    assert index.find(.Phrase("старой карты"), .All([])).is_empty()
+    // Without stemmers there are no forms.
+    assert found(holding(Analyzer.words(), ["над картой"]), "карта").is_empty()
+}
+
+test "a rarer form stays below the word" {
+    let texts: Vec<str> = ["карта раз", "картой раз"]
+    for _ in 0..20 { texts.push("карта два три") }
+    let got = found(holding(reader(), texts), "карта")
+    assert got[0] == 0 && got[got.len() - 1] == 1
+}
+
+test "ё may be read as е" {
+    let index = holding(reader(), ["Ёлка у дома", "елка"])
+    assert found(index, "елка") == [1, 0] || found(index, "елка") == [0, 1]
+    assert found(index, "ёлка").len() == 2
+    assert index.find(.Term { text: "ёл", how: How { prefix: true } }, .All([])).len() == 2
+    assert found(holding(Analyzer.words(), ["ёлка"]), "елка").is_empty()
+}
+
+test "a stop word is not asked for beside others" {
+    let index = holding(reader(), ["кот", "кот и дом", "the map"])
+    assert found(index, "кот и дом") == [1]
+    assert found(index, "the кот").len() == 2
+    // Alone it is a word like any other, and a phrase keeps it.
+    assert found(index, "the") == [2]
+    assert index.find(.Phrase("кот и"), .All([])).len() == 1
+    // The stemmer takes `ии` to `и`, which is not taken for the same word.
+    assert found(holding(reader(), ["кот и дом"]), "ии").is_empty()
+    assert found(holding(reader(), ["об ии"]), "и").is_empty()
+}
+
+test "synonyms answer for each other, in their forms too" {
+    let index = holding(reader(), ["у хаты", "his automobile", "two cars", "motor car"])
+    assert found(index, "дом") == [0]
+    assert found(index, "automobiles").contains(1) && found(index, "car").contains(1)
+    assert found(index, "automobile").contains(2)
+    // An entry of several words is passed over.
+    assert index.meanings[0].lookup("motor") is .None
+}
+
+test "text without spaces is searched by its letters in a row" {
+    let index = holding(reader(), ["古い地図です", "図と地", "iPhone用"])
+    assert found(index, "地図") == [0]
+    assert found(index, "地").len() == 2
+    assert found(index, "iphone用") == [2]
+    let text: str = "古い地図です"
+    let marks = index.highlight(.Term { text: "地図", how: How {} }, "body", text)
+    assert marks.len() == 1
+    let marked_part: str = text[marks[0].start..marks[0].end].clone()
+    assert marked_part == "地図"
+    let next: Vec<str> = []
+    for s in index.suggest("古い地", 3, .All([])) { next.push(s.text.clone()) }
+    assert next == ["古い地図"]
+}
+
+/// Whether two words are one to `reader`: one stem by some stemmer, or stems of one group of
+/// synonyms. A stop word is only itself.
+priv fn meant(a: str, b: str) -> bool {
+    if a == b { return true }
+    if a == "и" || a == "the" || b == "и" || b == "the" { return false }
+    let groups: Vec<Vec<str>> = [["дом", "хат"], ["car", "automobil"]]
+    let stemmers: Vec<fn(str) -> str> = [toy_russian_stem, toy_english_stem]
+    for stem in stemmers {
+        let one = stem(a)
+        let other = stem(b)
+        if one == other || groups.any({ g => g.contains(one) && g.contains(other) }) { return true }
+    }
+    false
+}
+
+priv fn plain(word: str) -> str { word.replace("ё", "е").clone() }
+
+priv fn some_line(mut t: std.Tape) -> str {
+    drawn(mut t, [
+        "дом", "дома", "домом", "хата", "хаты", "карта", "картой", "карты", "кот", "коты", "map", "maps", "car",
+        "cars", "automobile", "ёж", "еж", "и", "ии", "the", " ", " ", " ", " ", " ", " ", " ",
+    ], 9)
+}
+
+/// The documents with every word of `query` that is not a stop word, or with all of them when each
+/// is one.
+priv fn read_for(texts: Vec<str>, query: str) -> Vec<u64> {
+    let all: Vec<str> = []
+    let needed: Vec<str> = []
+    for w in words(query) {
+        let word = plain(w)
+        all.push(word.clone())
+        if word != "и" && word != "the" { needed.push(move word) }
+    }
+    let wanted = if needed.is_empty() { all } else { needed }
+    let out: Vec<u64> = []
+    if wanted.is_empty() { return out }
+    for id in 0..texts.len() {
+        let have = words(texts[id])
+        if wanted.all({ w => have.any({ h => meant(plain(h), w) }) }) { out.push(id) }
+    }
+    out
+}
+
+priv fn readings_agree(find: |Index<u64, Paper>, str| -> Vec<u64>) -> verify.Proof<()> {
+    verify.check(.{ name: "languages", trials: 3000 }) { mut t =>
+        let texts: Vec<str> = []
+        for _ in 0..t.pick(5) { texts.push(some_line(mut t)) }
+        let index = holding(reader(), texts)
+        let query = some_line(mut t)
+        let got = find(index, query)
+        got.sort()
+        if got != read_for(texts, query) { return false }
+        // What is found is what is marked.
+        for id in got {
+            if index.highlight(.Term { text: query.clone(), how: How {} }, "body", texts[id]).is_empty() { return false }
+        }
+        true
+    }
+}
+
+test "forms, stop words and synonyms answer as a reading of every document does" {
+    readings_agree({ index, query => found(index, query) }).assert_ok()
+    let literal = readings_agree({ index, query =>
+        let out: Vec<u64> = []
+        for hit in index.find(.Phrase(query.clone()), .All([])) { out.push(hit.id) }
+        out
+    })
+    verify.breaks("only as written", literal, .{}).assert_caught()
+}
+
+/// Two languages of one script: each cuts an ending of its own.
+priv fn without_s(word: str) -> str { without(word, ["s"]) }
+
+priv fn without_x(word: str) -> str { without(word, ["x"]) }
+
+test "stemmers of one script do not hide each other's forms" {
+    let analyzer = Analyzer.words()
+    analyzer.stems = [Stemmer { name: "s", stem: without_s }, Stemmer { name: "x", stem: without_x }]
+    // `maxs` is changed by the first, so only the second knows it for `maxsx`.
+    let index = holding(analyzer, ["maxsx", "maxs", "max"])
+    assert found(index, "maxs").contains(0) && found(index, "maxs").contains(2)
+    let text: str = "maxsx"
+    assert index.highlight(.Term { text: "maxs", how: How {} }, "body", text).len() == 1
+}

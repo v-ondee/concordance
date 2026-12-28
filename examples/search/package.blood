@@ -1,0 +1,15 @@
+/// Search a folder of notes in the terminal: an example of `concordance`. Not part of the library.
+Package {
+    name: "search"
+    version: "0.2.0"
+    entry: "search.main"
+    ffi: Ffi {}
+    deps: [
+        Dep { name: "concordance", caps: [] }
+        Dep { name: "concordance.cql", caps: [] }
+        Dep { name: "concordance.fs", caps: [.Fs] }
+        Dep { name: "concordance.stem.english", caps: [] }
+        Dep { name: "concordance.stem.russian", caps: [] }
+        Dep { name: "tui", source: .Blood, caps: [.Env], allow_ffi: true }
+    ]
+}
