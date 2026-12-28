@@ -5,7 +5,7 @@
 **Embedded full-text search for programs written in [Blood](https://github.com/anomalyco/blood).**
 
 [![test](https://github.com/v-ondee/concordance/actions/workflows/test.yml/badge.svg)](https://github.com/v-ondee/concordance/actions/workflows/test.yml)
-[![Blood 0.0.24](https://img.shields.io/badge/Blood-0.0.24-ba132b)](https://github.com/anomalyco/blood)
+[![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-ba132b)](https://github.com/anomalyco/blood)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1d1a16)](LICENSE)
 
 [Quick start](#quick-start) · [Example](#try-the-example) · [Packages](#packages) · [Performance](docs/PERFORMANCE.md) · [Documentation](pkg/concordance/README.md)
@@ -37,7 +37,7 @@ texts of your documents.
 
 ## Quick start
 
-Needs Blood 0.0.24. Add the dependency:
+Needs Blood 0.0.26. Add the dependency:
 
 ```blood
 Dep { name: "concordance", source: .Git { url: "https://github.com/v-ondee/concordance.git", tag: "v0.2.0", path: "pkg/concordance" } }

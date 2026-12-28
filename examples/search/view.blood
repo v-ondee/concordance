@@ -74,7 +74,7 @@ priv fn flat(text: str, from: u64, to: u64) -> str {
 }
 
 priv fn marked(mut v: tui.View<Msg>, text: str, from: u64, to: u64, marks: Vec<concordance.Span>) {
-    let mark = tui.Style { foreground: tui.Color.hex(0xF2ECDF), background: tui.Color.hex(0xBA132B), bold: true }
+    let mark = tui.Style { foreground: ui.tokens.PackedColor.hex(0xF2ECDF), background: ui.tokens.PackedColor.hex(0xBA132B), bold: true }
     let at = from
     for found in marks {
         if found.end <= at || found.start >= to { continue }
@@ -94,7 +94,7 @@ priv fn result(mut v: tui.View<Msg>, library: Library, state: State, at: u64) {
     let pointer: str = if chosen { "▌ " } else { "  " }
     let title_marks = library.index.highlight(state.answer.query, "title", page.title)
     v.row(tui.Box { width: .Fill }) { mut v =>
-        v.text(pointer, tui.TextOptions { foreground: tui.Color.hex(RED) })
+        v.text(pointer, tui.TextOptions { foreground: ui.tokens.PackedColor.hex(RED) })
         v.col(tui.Box { width: .Fill }) { mut v =>
             v.rich(tui.TextOptions { width: .Fill, bold: true }) { mut v =>
                 marked(mut v, page.title, 0, page.title.len(), title_marks)
@@ -123,7 +123,7 @@ priv fn facets(mut v: tui.View<Msg>, name: str, of: Vec<concordance.Facet>) {
 
 priv fn open_note(mut v: tui.View<Msg>, library: Library, state: State, id: u64) {
     let page = library.pages[id].clone()
-    v.text(page.title, tui.TextOptions { bold: true, foreground: tui.Color.hex(RED) })
+    v.text(page.title, tui.TextOptions { bold: true, foreground: ui.tokens.PackedColor.hex(RED) })
     v.text(page.path, tui.TextOptions { foreground: v.theme.faint.foreground })
     v.text(" ")
     let marks = library.index.highlight(state.answer.query, "body", page.body)
@@ -151,7 +151,7 @@ pub fn draw(library: Library, mut state: State, mut v: tui.View<Msg>) {
             return
         }
         v.rich(tui.TextOptions {}) { mut v =>
-            v.span("concordance", tui.Style { foreground: tui.Color.hex(RED), bold: true })
+            v.span("concordance", tui.Style { foreground: ui.tokens.PackedColor.hex(RED), bold: true })
             v.span("  ${library.pages.len()} notes", tui.Style { foreground: v.theme.faint.foreground })
         }
         tui.text_input_themed(mut v, "line", mut state.input, "search: words, \"a phrase\", tag:soup, -word", tui.TextInputOptions { border: .Rounded })
