@@ -7,6 +7,7 @@
 [![test](https://github.com/v-ondee/concordance/actions/workflows/test.yml/badge.svg)](https://github.com/v-ondee/concordance/actions/workflows/test.yml)
 [![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-ba132b)](https://github.com/anomalyco/blood)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1d1a16)](LICENSE)
+[![BloodPkg](https://bloodpkg.org/badge/v-ondee/concordance.svg)](https://bloodpkg.org/pkg/v-ondee/concordance/)
 
 [Quick start](#quick-start) · [Example](#try-the-example) · [Packages](#packages) · [Performance](docs/PERFORMANCE.md) · [Documentation](pkg/concordance/README.md)
 
