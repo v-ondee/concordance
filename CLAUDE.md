@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-`concordance` is an embedded full-text search library in pure Blood, pinned to toolchain 0.0.26.
+`concordance` is an embedded full-text search library in pure Blood, pinned to toolchain 0.0.30.
 Everything written in the repository is in English: documentation, code, comments and commit messages.
 
 ## Commands
